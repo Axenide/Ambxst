@@ -58,6 +58,10 @@ button:focus-visible {
 }
 
 .notch-surface {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
   position: fixed;
   top: 0;
   left: 50%;
@@ -125,11 +129,11 @@ button:focus-visible {
 
 .notch-collapsed {
   position: absolute;
-  top: 0;
+  top: 50%;
   left: 50%;
   width: var(--notch-width);
   height: var(--notch-collapsed-height);
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
 }
 
 .notch-expanded {
