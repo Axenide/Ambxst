@@ -87,7 +87,7 @@ button:focus-visible {
 }
 
 .notch-host.is-closing .notch-expanded {
-  visibility: hidden;
+  pointer-events: none;
 }
 
 .notch-silhouette {
@@ -120,17 +120,32 @@ button:focus-visible {
 .notch-expanded {
   position: relative;
   pointer-events: auto;
+  transition: opacity 150ms ease;
 }
 
 .notch-collapsed {
+  position: absolute;
+  top: 0;
+  left: 50%;
   width: var(--notch-width);
   height: var(--notch-collapsed-height);
+  transform: translateX(-50%);
 }
 
 .notch-expanded {
   width: max-content;
   padding: var(--notch-padding);
+  opacity: 0;
   outline: none;
+}
+
+.notch-host.is-expanded .notch-collapsed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.notch-host.is-expanded .notch-expanded {
+  opacity: 1;
 }
 
 .notch-trigger {
@@ -172,7 +187,9 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .notch-surface {
+  .notch-surface,
+  .notch-collapsed,
+  .notch-expanded {
     transition: none;
   }
 }
