@@ -4,9 +4,10 @@
   color: #f2f3f4;
   --notch-color: #111214;
   --notch-width: 160px;
-  --notch-expanded-width: min(360px, calc(100vw - 32px));
+  --notch-expanded-width: 360px;
   --notch-collapsed-height: 40px;
   --notch-expanded-height: 184px;
+  --notch-shoulder-size: 14px;
 }
 
 * {
@@ -60,40 +61,56 @@ button:focus-visible {
   left: 50%;
   z-index: 1;
   width: var(--notch-width);
+  max-width: calc(100% - 32px - 2 * var(--notch-shoulder-size));
   height: var(--notch-collapsed-height);
   transform: translateX(-50%);
-  color: #f2f3f4;
+  border-radius: 0 0 16px 16px;
   pointer-events: none;
   transition:
     width 220ms ease,
-    height 260ms ease;
+    height 260ms ease,
+    border-radius 220ms ease;
 }
 
 .notch-host.is-expanded .notch-surface {
   width: var(--notch-expanded-width);
   height: var(--notch-expanded-height);
+  border-radius: 0 0 24px 24px;
 }
 
-.notch-vector {
+.notch-silhouette {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  border-radius: inherit;
+  background: var(--notch-color);
   filter: drop-shadow(0 8px 12px #0003);
-  pointer-events: none;
 }
 
-.notch-fill {
+.notch-shoulder {
+  position: absolute;
+  top: 0;
+  width: var(--notch-shoulder-size);
+  height: var(--notch-shoulder-size);
+  overflow: visible;
   fill: var(--notch-color);
+}
+
+.notch-shoulder-left {
+  right: 100%;
+}
+
+.notch-shoulder-right {
+  left: 100%;
+  transform: scaleX(-1);
 }
 
 .notch-collapsed,
 .notch-expanded {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
   pointer-events: auto;
-  clip-path: url(#notch-outline);
 }
 
 .notch-trigger {
