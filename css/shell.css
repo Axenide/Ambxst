@@ -61,23 +61,31 @@ button:focus-visible {
   z-index: 1;
   width: var(--notch-width);
   height: var(--notch-collapsed-height);
-  overflow: hidden;
   transform: translateX(-50%);
-  border-radius: 0 0 18px 18px;
-  background: var(--notch-color);
-  box-shadow: 0 8px 24px #0003;
   color: #f2f3f4;
   pointer-events: none;
   transition:
     width 220ms ease,
-    height 260ms ease,
-    border-radius 220ms ease;
+    height 260ms ease;
 }
 
 .notch-host.is-expanded .notch-surface {
   width: var(--notch-expanded-width);
   height: var(--notch-expanded-height);
-  border-radius: 0 0 24px 24px;
+}
+
+.notch-vector {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 8px 12px #0003);
+  pointer-events: none;
+}
+
+.notch-fill {
+  fill: var(--notch-color);
 }
 
 .notch-collapsed,
@@ -85,6 +93,7 @@ button:focus-visible {
   position: absolute;
   inset: 0;
   pointer-events: auto;
+  clip-path: url(#notch-outline);
 }
 
 .notch-trigger {
