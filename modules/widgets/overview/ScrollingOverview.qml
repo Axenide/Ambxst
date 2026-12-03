@@ -24,7 +24,7 @@ Item {
     // Monitor info
     property var currentScreen: null
     readonly property var monitor: currentScreen ? AxctlService.monitorFor(currentScreen) : AxctlService.focusedMonitor
-    readonly property int monitorId: monitor?.id ?? -1
+    readonly property string monitorId: String(monitor?.id ?? "")
     readonly property var monitors: CompositorData.monitors
     readonly property var monitorData: monitors.find(m => m.id === monitorId) ?? null
 

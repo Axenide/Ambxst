@@ -21,7 +21,7 @@ Item {
     required property real workspaceHeight
     required property real workspacePadding
     required property real scale_
-    required property int monitorId
+    required property string monitorId
     required property var monitorData
     required property string barPosition
     required property int barReserved
