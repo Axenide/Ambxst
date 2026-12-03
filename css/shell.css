@@ -86,6 +86,10 @@ button:focus-visible {
     border-radius 250ms ease;
 }
 
+.notch-host.is-closing .notch-expanded {
+  visibility: hidden;
+}
+
 .notch-silhouette {
   position: absolute;
   inset: 0;
