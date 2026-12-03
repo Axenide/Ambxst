@@ -2,6 +2,7 @@
   color-scheme: dark;
   font: 14px/1.4 system-ui, sans-serif;
   color: #f2f3f4;
+  --top-strip-height: 8px;
   --notch-color: #111214;
   --notch-width: 160px;
   --notch-expanded-width: 360px;
@@ -47,6 +48,14 @@ button:focus-visible {
   pointer-events: none;
 }
 
+.notch-host::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--top-strip-height);
+  background: var(--notch-color);
+  content: "";
+}
+
 .notch-dismiss {
   position: absolute;
   inset: 0;
@@ -88,7 +97,7 @@ button:focus-visible {
 
 .notch-shoulder {
   position: absolute;
-  top: 0;
+  top: var(--top-strip-height);
   width: var(--notch-shoulder-size);
   height: var(--notch-shoulder-size);
   overflow: visible;
