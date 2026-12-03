@@ -5,6 +5,7 @@
   --notch-color: #111214;
   --notch-width: 160px;
   --notch-collapsed-height: 40px;
+  --notch-collapsed-radius: 20px;
   --notch-padding: 16px;
   --notch-content-radius: 16px;
   --notch-radius: calc(var(--notch-content-radius) + var(--notch-padding));
@@ -64,18 +65,23 @@ button:focus-visible {
   max-width: calc(100vw - 32px - var(--notch-radius) - var(--notch-radius));
   height: var(--notch-collapsed-height);
   transform: translateX(-50%);
-  border-radius: 0 0 var(--notch-radius) var(--notch-radius);
+  border-radius: 0 0 var(--notch-collapsed-radius) var(--notch-collapsed-radius);
   pointer-events: none;
   interpolate-size: allow-keywords;
   transition:
     width 250ms ease,
-    height 250ms ease;
+    height 250ms ease,
+    border-radius 250ms ease;
 }
 
 .notch-host.is-expanded .notch-surface {
   width: max-content;
   height: max-content;
-  transition-timing-function: cubic-bezier(0.34, 1.6, 0.64, 1);
+  border-radius: 0 0 var(--notch-radius) var(--notch-radius);
+  transition:
+    width 250ms cubic-bezier(0.34, 1.6, 0.64, 1),
+    height 250ms cubic-bezier(0.34, 1.6, 0.64, 1),
+    border-radius 250ms ease;
 }
 
 .notch-silhouette {
