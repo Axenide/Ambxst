@@ -5,7 +5,7 @@
   --notch-color: #111214;
   --notch-width: 160px;
   --notch-expanded-width: min(360px, calc(100vw - 32px));
-  --notch-collapsed-height: 36px;
+  --notch-collapsed-height: 40px;
   --notch-expanded-height: 184px;
 }
 
