@@ -67,8 +67,8 @@ button:focus-visible {
   border-radius: 0 0 var(--notch-radius) var(--notch-radius);
   pointer-events: none;
   transition:
-    width 200ms cubic-bezier(0.34, 1.2, 0.64, 1),
-    height 200ms cubic-bezier(0.34, 1.2, 0.64, 1);
+    width 250ms cubic-bezier(0.34, 1.6, 0.64, 1),
+    height 250ms cubic-bezier(0.34, 1.6, 0.64, 1);
 }
 
 .notch-host.is-expanded .notch-surface {
