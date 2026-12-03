@@ -1,0 +1,136 @@
+:root {
+  color-scheme: dark;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: #f2f3f4;
+  --notch-color: #111214;
+  --notch-width: 160px;
+  --notch-expanded-width: min(360px, calc(100vw - 32px));
+  --notch-collapsed-height: 36px;
+  --notch-expanded-height: 184px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+}
+
+button:focus-visible {
+  outline: 2px solid #b8c5ff;
+  outline-offset: -4px;
+}
+
+.shell-background {
+  position: fixed;
+  inset: 0;
+  background: #777b80;
+  pointer-events: none;
+}
+
+.notch-host {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.notch-dismiss {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.notch-surface {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  width: var(--notch-width);
+  height: var(--notch-collapsed-height);
+  overflow: hidden;
+  transform: translateX(-50%);
+  border-radius: 0 0 18px 18px;
+  background: var(--notch-color);
+  box-shadow: 0 8px 24px #0003;
+  color: #f2f3f4;
+  pointer-events: none;
+  transition:
+    width 220ms ease,
+    height 260ms ease,
+    border-radius 220ms ease;
+}
+
+.notch-host.is-expanded .notch-surface {
+  width: var(--notch-expanded-width);
+  height: var(--notch-expanded-height);
+  border-radius: 0 0 24px 24px;
+}
+
+.notch-collapsed,
+.notch-expanded {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.notch-trigger {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  padding: 0 18px 2px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.notch-trigger:hover {
+  color: #c9ccd2;
+}
+
+.notch-expanded {
+  padding: 56px 24px 24px;
+  outline: none;
+}
+
+.notch-message {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  border: 1px solid #ffffff1c;
+  border-radius: 14px;
+  background: #ffffff08;
+  color: #d6d8dc;
+}
+
+.notch-message p {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notch-surface {
+    transition: none;
+  }
+}
