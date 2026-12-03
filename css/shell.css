@@ -10,6 +10,7 @@
   --notch-padding: 16px;
   --notch-content-radius: 16px;
   --notch-radius: calc(var(--notch-content-radius) + var(--notch-padding));
+  --notch-collapsed-max-width: calc(100vw - 32px - var(--notch-radius) - var(--notch-radius));
 }
 
 * {
@@ -67,22 +68,23 @@ button:focus-visible {
   left: 50%;
   z-index: 1;
   width: var(--notch-width);
-  max-width: calc(100vw - 32px - var(--notch-radius) - var(--notch-radius));
+  max-width: var(--notch-collapsed-max-width);
   height: var(--notch-collapsed-height);
   transform: translateX(-50%);
   border-radius: 0 0 var(--notch-collapsed-radius) var(--notch-collapsed-radius);
   pointer-events: none;
-  interpolate-size: allow-keywords;
   transition:
     width 250ms ease,
     height 250ms ease,
     border-radius 250ms ease;
 }
 
-.notch-host.is-expanded .notch-surface {
-  width: max-content;
+.notch-host.is-expanded .notch-surface,
+.notch-host.is-closing .notch-surface {
   max-width: none;
-  height: max-content;
+}
+
+.notch-host.is-expanded .notch-surface {
   border-radius: 0 0 var(--notch-radius) var(--notch-radius);
   transition:
     width 250ms cubic-bezier(0.34, 1.6, 0.64, 1),
