@@ -33,7 +33,7 @@ Item {
     // Cache these references
     readonly property var windowList: CompositorData.windowList
     readonly property var monitors: CompositorData.monitors
-    readonly property int monitorId: monitor?.id ?? -1
+    readonly property string monitorId: String(monitor?.id ?? "")
     readonly property var monitorData: monitors.find(m => m.id === monitorId) ?? null
 
     readonly property string barPosition: Config.bar.position
