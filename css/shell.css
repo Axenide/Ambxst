@@ -6,6 +6,7 @@
   --notch-width: 160px;
   --notch-collapsed-height: 40px;
   --notch-collapsed-radius: 20px;
+  --notch-shoulder-radius: 20px;
   --notch-padding: 16px;
   --notch-content-radius: 16px;
   --notch-radius: calc(var(--notch-content-radius) + var(--notch-padding));
@@ -95,8 +96,8 @@ button:focus-visible {
 .notch-shoulder {
   position: absolute;
   top: 0;
-  width: var(--notch-radius);
-  height: var(--notch-radius);
+  width: var(--notch-shoulder-radius);
+  height: var(--notch-shoulder-radius);
   overflow: visible;
   fill: var(--notch-color);
 }
