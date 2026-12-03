@@ -7,7 +7,7 @@
   --notch-collapsed-height: 40px;
   --notch-padding: 16px;
   --notch-content-radius: 16px;
-  --notch-radius: 20px;
+  --notch-radius: calc(var(--notch-content-radius) + var(--notch-padding));
 }
 
 * {
