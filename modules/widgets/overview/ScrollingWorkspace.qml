@@ -12,6 +12,7 @@ import qs.modules.theme
 import qs.modules.services
 import qs.modules.components
 import qs.config
+import "."
 
 Item {
     id: root
@@ -279,13 +280,11 @@ Item {
                     required property var modelData
 
                     readonly property var windowData: modelData
-                    readonly property var toplevel: {
-                        const toplevels = ToplevelManager.toplevels.values;
-                        const cls = windowData.class || "";
-                        if (!cls) return null;
-                        const candidates = toplevels.filter(t => t.appId === cls);
-                        if (candidates.length <= 1) return candidates[0] || null;
-                        return candidates.find(t => t.title === (windowData.title || "")) || candidates[0];
+                    readonly property var toplevel: windowToplevel.toplevel
+
+                    WindowToplevel {
+                        id: windowToplevel
+                        windowData: windowDelegate.windowData
                     }
 
                     // Override position tracking for immediate visual update

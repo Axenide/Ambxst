@@ -312,21 +312,11 @@ Item {
                 const minWs = overviewRoot.workspaceGroup * overviewRoot.workspacesShown;
                 const maxWs = (overviewRoot.workspaceGroup + 1) * overviewRoot.workspacesShown;
                 const monId = overviewRoot.monitorId;
-                const toplevels = ToplevelManager.toplevels.values;
 
                 return overviewRoot.windowList.filter(win => {
                     const wsId = win?.workspace?.id;
                     return wsId > minWs && wsId <= maxWs && win.monitor === monId;
-                }).map(win => ({
-                            windowData: win,
-                            toplevel: (() => {
-                                const cls = win.class || "";
-                                if (!cls) return null;
-                                const candidates = toplevels.filter(t => t.appId === cls);
-                                if (candidates.length <= 1) return candidates[0] || null;
-                                return candidates.find(t => t.title === (win.title || "")) || candidates[0];
-                            })()
-                        }));
+                }).map(windowData => ({windowData}));
             }
 
             Repeater {
@@ -336,7 +326,6 @@ Item {
                     id: window
                     required property var modelData
                     windowData: modelData.windowData
-                    toplevel: modelData.toplevel
                     scale: overviewRoot.scale
                     availableWorkspaceWidth: overviewRoot.workspaceImplicitWidth
                     availableWorkspaceHeight: overviewRoot.workspaceImplicitHeight

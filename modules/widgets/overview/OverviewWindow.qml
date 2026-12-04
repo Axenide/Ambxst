@@ -8,12 +8,12 @@ import qs.modules.theme
 import qs.modules.services
 import qs.modules.components
 import qs.config
+import "."
 
 Item {
     id: root
 
     property var windowData
-    property var toplevel
     property var monitorData: null
     property real scale
     property real availableWorkspaceWidth
@@ -60,6 +60,7 @@ Item {
     readonly property bool compactMode: targetWindowHeight < 60 || targetWindowWidth < 60
     readonly property string iconPath: AppSearch.guessIcon(windowData?.class || "")
     readonly property int calculatedRadius: Styling.radius(-2)
+    readonly property var toplevel: windowToplevel.toplevel
 
     signal dragStarted
     signal dragFinished(int targetWorkspace)
@@ -77,6 +78,11 @@ Item {
     Drag.hotSpot.y: height / 2
 
     clip: true
+
+    WindowToplevel {
+        id: windowToplevel
+        windowData: root.windowData
+    }
 
     // Timer to reset override position after a delay (waiting for AxctlService update)
     Timer {
