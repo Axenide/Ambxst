@@ -22,7 +22,7 @@ Item {
     required property real workspaceHeight
     required property real workspacePadding
     required property real scale_
-    required property int monitorId
+    required property string monitorId
     required property var monitorData
     required property string barPosition
     required property int barReserved
@@ -54,7 +54,7 @@ Item {
     // Filter windows for this workspace and monitor
     readonly property var workspaceWindows: {
         return windowList.filter(win => {
-            return (win && win.workspace ? win.workspace.id : null) === workspaceId && win.monitor === monitorId;
+            return (win && win.workspace ? win.workspace.id : null) === workspaceId && String(win.monitor ?? "") === monitorId;
         });
     }
 

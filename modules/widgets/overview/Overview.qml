@@ -33,8 +33,8 @@ Item {
     // Cache these references
     readonly property var windowList: CompositorData.windowList
     readonly property var monitors: CompositorData.monitors
-    readonly property int monitorId: monitor?.id ?? -1
-    readonly property var monitorData: monitors.find(m => m.id === monitorId) ?? null
+    readonly property string monitorId: String(monitor?.id ?? "")
+    readonly property var monitorData: monitors.find(m => String(m.id ?? "") === monitorId) ?? null
 
     readonly property string barPosition: Config.bar.position
     readonly property var barPanel: monitor ? Visibilities.getBarPanelForScreen(monitor.name) : null
@@ -315,7 +315,7 @@ Item {
 
                 return overviewRoot.windowList.filter(win => {
                     const wsId = win?.workspace?.id;
-                    return wsId > minWs && wsId <= maxWs && win.monitor === monId;
+                    return wsId > minWs && wsId <= maxWs && String(win.monitor ?? "") === monId;
                 }).map(windowData => ({windowData}));
             }
 
