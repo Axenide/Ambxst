@@ -392,7 +392,7 @@ Item {
                         color: windowDelegate.dragging ? Colors.surfaceBright : windowDelegate.hovered ? Colors.surface : Colors.background
                         border.color: windowDelegate.isSelected ? Colors.tertiary : windowDelegate.isMatched ? Styling.srItem("overprimary") : Styling.srItem("overprimary")
                         border.width: windowDelegate.isSelected ? 3 : windowDelegate.isMatched ? 2 : (windowDelegate.hovered ? 2 : 0)
-                        visible: !Config.performance.windowPreview
+                        visible: !Config.performance.windowPreview || !windowPreview.hasContent
 
                         Behavior on color {
                             enabled: (Config.animDuration !== undefined ? Config.animDuration : 0) > 0
@@ -413,7 +413,7 @@ Item {
                         source: windowDelegate.iconPath || Quickshell.iconPath("image-missing")
                         sourceSize: Qt.size(iconSize, iconSize)
                         asynchronous: true
-                        visible: !Config.performance.windowPreview
+                        visible: !Config.performance.windowPreview || !windowPreview.hasContent
                         z: 10
                     }
 
