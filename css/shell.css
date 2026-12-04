@@ -98,28 +98,32 @@ button:focus-visible {
 
 .notch-silhouette {
   position: absolute;
-  inset: 0;
+  inset: 0 calc(-1 * var(--notch-shoulder-radius));
+  border-radius: inherit;
+  filter: drop-shadow(0 8px 12px #0003);
+}
+
+.notch-silhouette::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--notch-shoulder-radius);
   border-radius: inherit;
   background: var(--notch-color);
-  filter: drop-shadow(0 8px 12px #0003);
 }
 
 .notch-shoulder {
   position: absolute;
   top: 0;
-  width: var(--notch-shoulder-radius);
   height: var(--notch-shoulder-radius);
-  overflow: visible;
   fill: var(--notch-color);
 }
 
 .notch-shoulder-left {
-  right: 100%;
+  left: 0;
 }
 
 .notch-shoulder-right {
-  left: 100%;
-  transform: scaleX(-1);
+  right: 0;
 }
 
 .notch-collapsed,
