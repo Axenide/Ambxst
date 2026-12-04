@@ -44,6 +44,9 @@ button:focus-visible {
 }
 
 .notch-host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: start center;
   position: fixed;
   inset: 0;
   z-index: 2;
@@ -63,14 +66,11 @@ button:focus-visible {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
-  position: fixed;
-  top: 0;
-  left: 50%;
+  position: relative;
   z-index: 1;
   width: var(--notch-width);
   max-width: var(--notch-collapsed-max-width);
   height: var(--notch-collapsed-height);
-  transform: translateX(-50%);
   border-radius: 0 0 var(--notch-collapsed-radius) var(--notch-collapsed-radius);
   pointer-events: none;
   transition:
