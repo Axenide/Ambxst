@@ -1,3 +1,4 @@
+import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Wayland
 
