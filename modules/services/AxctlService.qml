@@ -214,10 +214,13 @@ Singleton {
                     focused: mon.is_focused,
                     width: mon.width,
                     height: mon.height,
+                    logicalWidth: mon.logical_width || 0,
+                    logicalHeight: mon.logical_height || 0,
                     refreshRate: mon.refresh_rate,
                     scale: mon.scale,
                     x: metadata.x || 0,
                     y: metadata.y || 0,
+                    transform: Number(metadata.transform ?? 0),
                     overviewOpen: metadata.overview_open === undefined
                         ? Array.isArray(metadata.active_tags) && metadata.active_tags.some(tag => Number(tag) === 0)
                         : Boolean(metadata.overview_open),

@@ -159,8 +159,10 @@ Item {
             return 800;
         const isRotated = (monitorData.transform % 2 === 1);
         const monitorScale = monitorData.scale || 1.0;
-        const width = isRotated ? (monitor?.height || 1920) : (monitor?.width || 1920);
-        let scaledWidth = (width / monitorScale) * scale;
+        const logicalWidth = monitorData.logicalWidth || (monitor?.width || 1920) / monitorScale;
+        const logicalHeight = monitorData.logicalHeight || (monitor?.height || 1080) / monitorScale;
+        const width = isRotated ? logicalHeight : logicalWidth;
+        let scaledWidth = width * scale;
         if (barPosition === "left" || barPosition === "right") {
             scaledWidth -= barReserved * scale;
         }
@@ -172,8 +174,10 @@ Item {
             return 150;
         const isRotated = (monitorData.transform % 2 === 1);
         const monitorScale = monitorData.scale || 1.0;
-        const height = isRotated ? (monitor?.width || 1080) : (monitor?.height || 1080);
-        let scaledHeight = (height / monitorScale) * scale;
+        const logicalWidth = monitorData.logicalWidth || (monitor?.width || 1920) / monitorScale;
+        const logicalHeight = monitorData.logicalHeight || (monitor?.height || 1080) / monitorScale;
+        const height = isRotated ? logicalWidth : logicalHeight;
+        let scaledHeight = height * scale;
         if (barPosition === "top" || barPosition === "bottom") {
             scaledHeight -= barReserved * scale;
         }
