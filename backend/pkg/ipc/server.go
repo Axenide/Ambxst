@@ -126,7 +126,18 @@ func (s *Server) Serve() error {
 	}
 }
 
+const maxPendingRequestBytes = 64 * 1024 * 1024
+
+type queuedRequest struct {
+	request Request
+	bytes   int
+}
+
 func (s *Server) handleConn(conn net.Conn) {
+	s.handleConnWithBudget(conn, maxPendingRequestBytes)
+}
+
+func (s *Server) handleConnWithBudget(conn net.Conn, byteLimit int) {
 	defer conn.Close()
 	scanner := bufio.NewScanner(conn)
 	scanner.Buffer(make([]byte, 0, 64*1024), 64*1024*1024)
@@ -141,7 +152,25 @@ func (s *Server) handleConn(conn net.Conn) {
 	// Keep control commands ordered without letting network or disk services
 	// block them. Bound each lane rather than spawning a goroutine per request.
 	const queueCapacity = 64
-	queues := make(map[string]chan Request)
+	queues := make(map[string]chan queuedRequest)
+	// Account for retained request fields across all lanes, including handlers
+	// still executing or writing responses. Scanner and response buffers are separate.
+	var budgetMu sync.Mutex
+	pendingBytes := 0
+	reserve := func(size int) bool {
+		budgetMu.Lock()
+		defer budgetMu.Unlock()
+		if size > byteLimit-pendingBytes {
+			return false
+		}
+		pendingBytes += size
+		return true
+	}
+	release := func(size int) {
+		budgetMu.Lock()
+		pendingBytes -= size
+		budgetMu.Unlock()
+	}
 	done := make(chan struct{})
 	defer close(done)
 	var workers sync.WaitGroup
@@ -175,12 +204,17 @@ func (s *Server) handleConn(conn net.Conn) {
 			s.handleOne(respond, &req)
 			continue
 		}
+		size := cap(req.ID) + len(req.Method) + cap(req.Params)
+		if !reserve(size) {
+			respond(Response{ID: req.ID, Error: "connection request byte budget exceeded"})
+			continue
+		}
 		queue := queues[svcName]
 		if queue == nil {
-			queue = make(chan Request, queueCapacity)
+			queue = make(chan queuedRequest, queueCapacity)
 			queues[svcName] = queue
 			workers.Add(1)
-			go func(queue <-chan Request) {
+			go func(queue <-chan queuedRequest) {
 				defer workers.Done()
 				for {
 					select {
@@ -195,14 +229,18 @@ func (s *Server) handleConn(conn net.Conn) {
 						if !ok {
 							return
 						}
-						s.handleOne(respond, &req)
+						s.handleOne(respond, &req.request)
+						size := req.bytes
+						req = queuedRequest{}
+						release(size)
 					}
 				}
 			}(queue)
 		}
 		select {
-		case queue <- req:
+		case queue <- queuedRequest{request: req, bytes: size}:
 		default:
+			release(size)
 			respond(Response{ID: req.ID, Error: fmt.Sprintf("service request queue full: %s", svcName)})
 		}
 	}

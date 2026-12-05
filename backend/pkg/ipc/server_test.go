@@ -15,11 +15,16 @@ import (
 
 func testConnection(t *testing.T, server *Server) (net.Conn, *json.Decoder) {
 	t.Helper()
+	return testConnectionWithBudget(t, server, maxPendingRequestBytes)
+}
+
+func testConnectionWithBudget(t *testing.T, server *Server, byteLimit int) (net.Conn, *json.Decoder) {
+	t.Helper()
 	client, peer := net.Pipe()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		server.handleConn(peer)
+		server.handleConnWithBudget(peer, byteLimit)
 	}()
 	t.Cleanup(func() {
 		client.Close()
@@ -140,7 +145,7 @@ func TestFullServiceQueueDoesNotBlockControl(t *testing.T) {
 	server.Register(&Service{Name: "control", Methods: map[string]HandlerFunc{
 		"run": func(json.RawMessage) (any, error) { return true, nil },
 	}})
-	conn, decoder := testConnection(t, server)
+	conn, decoder := testConnectionWithBudget(t, server, 2048)
 	sendRequest(t, conn, 1, "slow.get")
 	select {
 	case <-started:
@@ -153,6 +158,15 @@ func TestFullServiceQueueDoesNotBlockControl(t *testing.T) {
 	response := readResponse(t, decoder)
 	if string(response.ID) != "66" || response.Error != "service request queue full: slow" {
 		t.Fatalf("expected explicit overload response, got %+v", response)
+	}
+	// Rejected queue entries must refund their byte reservation; otherwise
+	// repeated overload would exhaust the shared budget and block control.
+	for id := 100; id < 300; id++ {
+		sendRequest(t, conn, id, "slow.get")
+		response := readResponse(t, decoder)
+		if string(response.ID) != fmt.Sprint(id) || response.Error != "service request queue full: slow" {
+			t.Fatalf("queue rejection leaked byte budget: %+v", response)
+		}
 	}
 	sendRequest(t, conn, 67, "control.run")
 	if response := readResponse(t, decoder); string(response.ID) != "67" || response.Error != "" {
@@ -254,4 +268,71 @@ func TestCloseWriteDrainsAcceptedRequests(t *testing.T) {
 	if err := decoder.Decode(&extra); err != io.EOF {
 		t.Fatalf("expected EOF after responses, got %v", err)
 	}
+}
+
+func TestConnectionRequestByteBudget(t *testing.T) {
+	server := NewServer("")
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var once sync.Once
+	unblock := func() { once.Do(func() { close(release) }) }
+	defer unblock()
+	server.Register(&Service{Name: "slow", Methods: map[string]HandlerFunc{
+		"get": func(json.RawMessage) (any, error) {
+			select {
+			case <-started:
+			default:
+				close(started)
+			}
+			<-release
+			return true, nil
+		},
+	}})
+	server.Register(&Service{Name: "control", Methods: map[string]HandlerFunc{
+		"run": func(json.RawMessage) (any, error) { return true, nil },
+	}})
+	conn, decoder := testConnectionWithBudget(t, server, 512)
+	send := func(id int, method string, payload int) {
+		t.Helper()
+		if err := json.NewEncoder(conn).Encode(map[string]any{
+			"id": id, "method": method, "params": strings.Repeat("x", payload),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(id int, wantError string) {
+		t.Helper()
+		response := readResponse(t, decoder)
+		if string(response.ID) != fmt.Sprint(id) || response.Error != wantError {
+			t.Fatalf("expected id=%d error=%q, got %+v", id, wantError, response)
+		}
+	}
+
+	send(1, "slow.get", 170)
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("slow handler did not start")
+	}
+	send(2, "slow.get", 170)
+	// Both the executing request and the queued request consume the budget.
+	send(3, "slow.get", 170)
+	check(3, "connection request byte budget exceeded")
+	// The budget is shared across services, not allocated separately per lane.
+	send(4, "control.run", 170)
+	check(4, "connection request byte budget exceeded")
+	// A rejected request must not consume budget or prevent smaller commands.
+	sendRequest(t, conn, 5, "control.run")
+	check(5, "")
+	unblock()
+	check(1, "")
+	check(2, "")
+	// Completion releases capacity for another payload of the same size.
+	send(6, "control.run", 170)
+	check(6, "")
+	// A single request larger than the budget is rejected without a handler call.
+	send(7, "control.run", 600)
+	check(7, "connection request byte budget exceeded")
+	sendRequest(t, conn, 8, "control.run")
+	check(8, "")
 }
