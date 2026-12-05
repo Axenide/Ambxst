@@ -65,8 +65,10 @@ func (s *Subscriber) Send(service string, data any) {
 }
 
 // Server is a line-delimited JSON server over a Unix socket.
-// A connection serves request/response while possible. A "subscribe"
-// request on a connection transitions it into a streaming event channel.
+// A connection processes each service's requests in order, independently of
+// other services. Responses from different services may arrive out of order;
+// clients correlate them by ID. A "subscribe" request transitions the connection
+// into a streaming event channel after outstanding requests finish.
 type Server struct {
 	path     string
 	services map[string]*Service
@@ -129,6 +131,20 @@ func (s *Server) handleConn(conn net.Conn) {
 	scanner := bufio.NewScanner(conn)
 	scanner.Buffer(make([]byte, 0, 64*1024), 64*1024*1024)
 	writer := bufio.NewWriter(conn)
+	var writeMu sync.Mutex
+	respond := func(resp Response) {
+		writeMu.Lock()
+		defer writeMu.Unlock()
+		writeMessage(writer, resp)
+	}
+
+	// Keep control commands ordered without letting network or disk services
+	// block them. Bound each lane rather than spawning a goroutine per request.
+	const queueCapacity = 64
+	queues := make(map[string]chan Request)
+	done := make(chan struct{})
+	defer close(done)
+	var workers sync.WaitGroup
 
 	for scanner.Scan() {
 		line := scanner.Bytes()
@@ -137,14 +153,66 @@ func (s *Server) handleConn(conn net.Conn) {
 		}
 		var req Request
 		if err := json.Unmarshal(line, &req); err != nil {
-			writeMessage(writer, Response{ID: nil, Error: "invalid request JSON"})
+			respond(Response{ID: nil, Error: "invalid request JSON"})
 			continue
 		}
 		if req.Method == "subscribe" {
+			for _, queue := range queues {
+				close(queue)
+			}
+			workers.Wait()
 			s.streamSubscribe(conn, writer, &req)
 			return
 		}
-		s.handleOne(writer, &req)
+		if len(req.ID) == 0 {
+			continue
+		}
+		svcName, _ := splitMethod(req.Method)
+		s.mu.RLock()
+		svc := s.services[svcName]
+		s.mu.RUnlock()
+		if svcName == "" || svc == nil {
+			s.handleOne(respond, &req)
+			continue
+		}
+		queue := queues[svcName]
+		if queue == nil {
+			queue = make(chan Request, queueCapacity)
+			queues[svcName] = queue
+			workers.Add(1)
+			go func(queue <-chan Request) {
+				defer workers.Done()
+				for {
+					select {
+					case <-done:
+						return
+					default:
+					}
+					select {
+					case <-done:
+						return
+					case req, ok := <-queue:
+						if !ok {
+							return
+						}
+						s.handleOne(respond, &req)
+					}
+				}
+			}(queue)
+		}
+		select {
+		case queue <- req:
+		default:
+			respond(Response{ID: req.ID, Error: fmt.Sprintf("service request queue full: %s", svcName)})
+		}
+	}
+	if scanner.Err() == nil {
+		// EOF may be CloseWrite: the client can still be reading responses.
+		// Finish accepted requests before closing our side of the connection.
+		for _, queue := range queues {
+			close(queue)
+		}
+		workers.Wait()
 	}
 }
 
@@ -158,43 +226,43 @@ func writeMessage(w *bufio.Writer, resp Response) {
 }
 
 // handleOne processes a single request and writes its response.
-func (s *Server) handleOne(w *bufio.Writer, req *Request) {
+func (s *Server) handleOne(respond func(Response), req *Request) {
 	if len(req.ID) == 0 {
 		return
 	}
 	svcName, method := splitMethod(req.Method)
 	if svcName == "" {
-		writeMessage(w, Response{ID: req.ID, Error: fmt.Sprintf("unknown method: %s", req.Method)})
+		respond(Response{ID: req.ID, Error: fmt.Sprintf("unknown method: %s", req.Method)})
 		return
 	}
 	s.mu.RLock()
 	svc := s.services[svcName]
 	s.mu.RUnlock()
 	if svc == nil {
-		writeMessage(w, Response{ID: req.ID, Error: fmt.Sprintf("unknown service: %s", svcName)})
+		respond(Response{ID: req.ID, Error: fmt.Sprintf("unknown service: %s", svcName)})
 		return
 	}
 	hdl, ok := svc.Methods[method]
 	if !ok {
-		writeMessage(w, Response{ID: req.ID, Error: fmt.Sprintf("unknown method: %s", req.Method)})
+		respond(Response{ID: req.ID, Error: fmt.Sprintf("unknown method: %s", req.Method)})
 		return
 	}
 
 	result, err := hdl(req.Params)
 	if err != nil {
-		writeMessage(w, Response{ID: req.ID, Error: err.Error()})
+		respond(Response{ID: req.ID, Error: err.Error()})
 		return
 	}
 	var raw json.RawMessage
 	if result != nil {
 		data, merr := json.Marshal(result)
 		if merr != nil {
-			writeMessage(w, Response{ID: req.ID, Error: "result marshal failed"})
+			respond(Response{ID: req.ID, Error: "result marshal failed"})
 			return
 		}
 		raw = data
 	}
-	writeMessage(w, Response{ID: req.ID, Result: raw})
+	respond(Response{ID: req.ID, Result: raw})
 }
 
 // marshalEvent serializes a ServiceEvent for the result field.
