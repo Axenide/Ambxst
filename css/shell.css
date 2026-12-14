@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  font: 14px/1.4 system-ui, sans-serif;
+  font: 14px/1.4 "Roboto Condensed", "Nimbus Sans Narrow", "Arial Narrow", sans-serif;
   --shell-foreground-rgb: 217 217 217;
   --shell-foreground: rgb(var(--shell-foreground-rgb));
   --shell-highlight: rgb(var(--shell-foreground-rgb) / 25%);
@@ -258,10 +258,10 @@ button:focus-visible {
 [data-dashboard-pane] { transition: opacity 150ms ease; }
 .is-transparent { opacity: 0; }
 
-.dashboard-panel { width: 768px; height: 128px; padding: 0; font-family: "Roboto Condensed", "Nimbus Sans Narrow", "Arial Narrow", sans-serif; }
+.dashboard-panel { width: 768px; height: 128px; padding: 0; }
 .dashboard-panes { position: relative; width: max-content; height: max-content; }
 .dashboard-tabs { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 24px; margin: 0 0 14px; }
-.dashboard-tabs button { flex: 1 1 0; height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font: 700 14px/1 "Roboto Condensed", "Nimbus Sans Narrow", "Arial Narrow", sans-serif; letter-spacing: -.025em; white-space: nowrap; transition: background 150ms ease,color 150ms ease; }
+.dashboard-tabs button { flex: 1 1 0; height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; white-space: nowrap; transition: background 150ms ease,color 150ms ease; }
 .dashboard-tabs button[aria-pressed="true"] { background: #171717; color: var(--shell-foreground); }
 .dashboard-pane { width: 768px; height: 90px; }
 .widgets-pane { display: grid; grid-template-columns: 252px 334px 142px; gap: 20px; }
@@ -304,24 +304,24 @@ button:focus-visible {
 .launcher-panel { width: 464px; padding: 8px 0 0; }
 .launcher-search { display: flex; height: 48px; align-items: center; padding: 0 13px; border: 0; border-radius: 20px; background: #222323; color: #aaa; }
 .launcher-search:focus-within { box-shadow: inset 0 0 0 1px #ffffff1c; }
-.launcher-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--shell-foreground); font: 12px/13px "Iosevka Fixed", ui-monospace, monospace; }
+.launcher-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--shell-foreground); font: inherit; font-size: 12px; line-height: 13px; }
 .launcher-search input::placeholder { color: #a1a3a3; opacity: 1; }
 .app-list { margin-top: 8px; }
 .app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; cursor: default; }
 .app-row:hover { background: var(--shell-highlight); }
-.app-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 8px; color: #fff; font: 14px/1 "Iosevka Fixed", ui-monospace, monospace; }
+.app-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 8px; color: #fff; font-size: 14px; line-height: 1; }
 .app-librewolf { background: #22c7e5; color: #12343b; }
-.app-zen { background: #242526; color: #a3a4a4; font: 700 16px/1 "Iosevka Fixed", ui-monospace, monospace; }
+.app-zen { background: #242526; color: #a3a4a4; font-size: 16px; font-weight: 700; }
 .app-calc { background: #3979df; font-size: 19px; }
 .app-firefox { background: #e5e2dc; }
 .app-firefox span { width: 17px; height: 17px; border: 3px solid #ed792e; border-top-color: #9b58bb; border-left-color: #e5a534; border-radius: 50%; transform: rotate(-35deg); }
 .app-telegram { background: #229ed9; font-size: 14px; }
-.app-copy { display: grid; grid-template-rows: 13px 13px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font: 12px/13px "Iosevka Fixed", ui-monospace, monospace; }
+.app-copy { display: grid; grid-template-rows: 13px 13px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; line-height: 13px; }
 .app-copy strong,
 .app-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-copy strong { font-size: 12px; font-weight: 400; }
 .app-copy small { min-width: 0; color: #858888; font: inherit; }
-.launcher-empty { margin: 0; padding: 18px 0; color: #858888; text-align: center; font: 12px/13px "Iosevka Fixed", ui-monospace, monospace; }
+.launcher-empty { margin: 0; padding: 18px 0; color: #858888; text-align: center; font-size: 12px; line-height: 13px; }
 
 .music-card { display: grid; }
 .album-art { position: relative; overflow: hidden; background: linear-gradient(140deg,#aeb4b5 0%,#e2e2dc 40%,#58636c 68%,#d9d8d0 100%); }
