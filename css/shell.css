@@ -25,6 +25,11 @@
   --toolbar-button-radius: min(16px, calc(var(--toolbar-button-size) / 2));
   --toolbar-inset: 4px;
   --toolbar-height: calc(var(--toolbar-pill-height) + var(--toolbar-inset));
+  --toolbar-divider-height: 20px;
+  --separator-width: 1px;
+  --separator-color: rgb(255 255 255 / 14%);
+  --widgets-gap: 20px;
+  --widget-separator-inset: 8px;
 }
 
 * {
@@ -329,7 +334,7 @@ button:focus-visible {
   -webkit-mask-image: url("../vendor/phosphor/assets/bold/squares-four-bold.svg");
   mask-image: url("../vendor/phosphor/assets/bold/squares-four-bold.svg");
 }
-.toolbar-divider { width: 1px; height: 20px; flex: 0 0 1px; margin: var(--toolbar-pill-padding); background: #ffffff24; }
+.toolbar-divider { width: var(--separator-width); height: var(--toolbar-divider-height); flex: 0 0 var(--separator-width); margin: var(--toolbar-pill-padding); background: var(--separator-color); }
 .collapsed-mark { width: 36px; height: 4px; border-radius: 4px; background: #ffffff42; }
 .notch-window > [data-notch-panel].is-fading-out,
 .dashboard-panes > [data-dashboard-pane].is-fading-out {
@@ -349,8 +354,23 @@ button:focus-visible {
 .dashboard-tabs button { flex: 1 1 0; height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; white-space: nowrap; transition: background 150ms ease,color 150ms ease; }
 .dashboard-tabs button[aria-pressed="true"] { background: #171717; color: var(--shell-foreground); }
 .dashboard-pane { width: 768px; height: 130px; }
-.widgets-pane { display: grid; grid-template-columns: 252px 334px 142px; gap: 20px; }
-.widgets-pane > article { min-width: 0; height: 130px; }
+.widgets-pane { display: grid; grid-template-columns: 252px 334px 142px; gap: var(--widgets-gap); }
+.widgets-pane > article { position: relative; min-width: 0; height: 130px; }
+.widgets-pane .music-card::after,
+.widgets-pane .usage-card::before {
+  content: "";
+  position: absolute;
+  top: var(--widget-separator-inset);
+  bottom: var(--widget-separator-inset);
+  width: var(--separator-width);
+  background: var(--separator-color);
+}
+.widgets-pane .music-card::after {
+  right: calc(var(--widgets-gap) * -0.5 - var(--separator-width) * 0.5);
+}
+.widgets-pane .usage-card::before {
+  left: calc(var(--widgets-gap) * -0.5 - var(--separator-width) * 0.5);
+}
 .widgets-pane .music-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 24px 30px; column-gap: 16px; row-gap: 8px; padding: 0; }
 .widgets-pane .album-art { grid-row: 1 / 3; height: 100%; aspect-ratio: 1; border-radius: 24px; }
 .widgets-pane .track-info { align-self: center; gap: 0; overflow: visible; white-space: nowrap; }
