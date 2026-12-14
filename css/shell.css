@@ -197,6 +197,23 @@ button:focus-visible {
   transform: translate(-50%, -50%);
 }
 
+.notch-hit-area {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 var(--notch-collapsed-radius) var(--notch-collapsed-radius);
+  background: transparent;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.notch-hit-area:hover {
+  background: var(--shell-highlight);
+}
+
 .notch-expanded {
   width: max-content;
   padding: var(--notch-padding);
@@ -400,6 +417,7 @@ button:focus-visible {
   [data-notch-panel],
   [data-dashboard-pane],
   .toolbar-button,
+  .notch-hit-area,
   .dashboard-tabs button {
     transition: none;
   }
