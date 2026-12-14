@@ -315,8 +315,8 @@ button:focus-visible {
 .widgets-pane .music-controls { display: flex; align-items: center; justify-content: space-between; gap: 0; width: 98px; margin-left: 22px; font-size: 14px; transform: translateY(-3px); }
 .widgets-pane .music-controls > span { display: grid; width: 16px; height: 20px; place-items: center; }
 .media-icon {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   background: currentColor;
   -webkit-mask: var(--media-icon) center / contain no-repeat;
   mask: var(--media-icon) center / contain no-repeat;
