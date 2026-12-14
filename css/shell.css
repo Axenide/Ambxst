@@ -69,32 +69,31 @@ button:focus-visible {
   z-index: 3;
   width: var(--screen-corner-radius);
   height: var(--screen-corner-radius);
-  background: var(--notch-color);
   pointer-events: none;
 }
 
 .screen-corner-tl {
   top: 0;
   left: 0;
-  border-radius: 0 0 var(--screen-corner-radius) 0;
+  background: radial-gradient(circle at bottom right, transparent var(--screen-corner-radius), var(--notch-color) var(--screen-corner-radius));
 }
 
 .screen-corner-tr {
   top: 0;
   right: 0;
-  border-radius: 0 0 0 var(--screen-corner-radius);
+  background: radial-gradient(circle at bottom left, transparent var(--screen-corner-radius), var(--notch-color) var(--screen-corner-radius));
 }
 
 .screen-corner-bl {
   bottom: 0;
   left: 0;
-  border-radius: 0 var(--screen-corner-radius) 0 0;
+  background: radial-gradient(circle at top right, transparent var(--screen-corner-radius), var(--notch-color) var(--screen-corner-radius));
 }
 
 .screen-corner-br {
   bottom: 0;
   right: 0;
-  border-radius: var(--screen-corner-radius) 0 0 0;
+  background: radial-gradient(circle at top left, transparent var(--screen-corner-radius), var(--notch-color) var(--screen-corner-radius));
 }
 
 .notch-host {
