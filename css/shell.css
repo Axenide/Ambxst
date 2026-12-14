@@ -448,7 +448,21 @@ button:focus-visible {
 .widgets-pane .track-info strong { font-size: 19px; line-height: 1.1; font-weight: 750; letter-spacing: -.015em; }
 .widgets-pane .track-info span { color: #c5c5c5; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; }
 .widgets-pane .track-info small { color: #999; font-size: 13px; letter-spacing: -.01em; }
-.widgets-pane .music-controls { display: flex; grid-row: 2; grid-column: 2; align-items: flex-end; justify-content: space-between; gap: 0; width: 98px; margin-left: 22px; font-size: 14px; }
+.widgets-pane .music-controls { display: flex; grid-row: 2; grid-column: 2; align-items: flex-end; justify-content: space-between; gap: 0; width: 142px; margin-left: 4px; font-size: 14px; }
+.transport-button {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #858888;
+  cursor: pointer;
+}
+.transport-button[aria-pressed="true"] {
+  color: var(--shell-foreground);
+}
 .widgets-pane .music-controls > span { display: grid; width: 16px; height: 16px; place-items: center; }
 .media-icon {
   width: 16px;
@@ -460,6 +474,9 @@ button:focus-visible {
 .media-previous { --media-icon: url("../vendor/phosphor/assets/fill/skip-back-fill.svg"); }
 .media-play { --media-icon: url("../vendor/phosphor/assets/fill/play-fill.svg"); }
 .media-next { --media-icon: url("../vendor/phosphor/assets/fill/skip-forward-fill.svg"); }
+.media-shuffle { --media-icon: url("../vendor/phosphor/assets/fill/shuffle-fill.svg"); }
+.media-repeat { --media-icon: url("../vendor/phosphor/assets/fill/repeat-fill.svg"); }
+.repeat-button[data-state="one"] .media-repeat { --media-icon: url("../vendor/phosphor/assets/fill/repeat-once-fill.svg"); }
 .widgets-pane .music-controls .play-button { width: 24px; height: 16px; border-radius: 0; background: transparent; font-size: 10px; }
 .activity-card { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; overflow: hidden; padding: 2px; border: 2px solid #111; border-radius: 13px; }
 .activity-card::after { position: absolute; right: 0; bottom: 0; left: 0; height: 22px; background: linear-gradient(transparent,#050505); content: ""; pointer-events: none; }

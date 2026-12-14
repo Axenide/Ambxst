@@ -179,6 +179,27 @@
     renderPosition();
   }
 
+  const shuffleButton = expanded.querySelector('[data-shuffle-button]');
+  shuffleButton?.addEventListener('click', () => {
+    const pressed = shuffleButton.getAttribute('aria-pressed') !== 'true';
+    shuffleButton.setAttribute('aria-pressed', String(pressed));
+    shuffleButton.setAttribute('aria-label', pressed ? 'Shuffle on' : 'Shuffle off');
+  });
+
+  const repeatButton = expanded.querySelector('[data-repeat-button]');
+  const repeatStates = [
+    { id: 'off', label: 'Repeat off' },
+    { id: 'all', label: 'Repeat all' },
+    { id: 'one', label: 'Repeat one' },
+  ];
+  repeatButton?.addEventListener('click', () => {
+    const current = repeatStates.findIndex((state) => state.id === repeatButton.dataset.state);
+    const next = repeatStates[(current + 1) % repeatStates.length];
+    repeatButton.dataset.state = next.id;
+    repeatButton.setAttribute('aria-pressed', String(next.id !== 'off'));
+    repeatButton.setAttribute('aria-label', next.label);
+  });
+
   search?.addEventListener('input', () => {
     const query = search.value.trim().toLowerCase();
     apps.forEach((app) => {
