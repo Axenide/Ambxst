@@ -270,8 +270,8 @@ button:focus-visible {
 }
 
 .toolbar-icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   background: currentColor;
   -webkit-mask: center / contain no-repeat;
   mask: center / contain no-repeat;
