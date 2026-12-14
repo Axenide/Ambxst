@@ -351,9 +351,52 @@ button:focus-visible {
 .dashboard-pane { width: 768px; height: 90px; }
 .widgets-pane { display: grid; grid-template-columns: 252px 334px 142px; gap: 20px; }
 .widgets-pane > article { min-width: 0; height: 90px; }
-.widgets-pane .music-card { display: grid; grid-template-columns: 90px 1fr; grid-template-rows: 1fr 26px; column-gap: 16px; padding: 0; }
-.widgets-pane .album-art { grid-row: 1 / 3; width: 90px; height: 90px; border-radius: 17px; }
-.widgets-pane .track-info { align-self: end; gap: 0; overflow: visible; white-space: nowrap; transform: translateY(-6px); }
+.widgets-pane .music-card { display: grid; grid-template-columns: 90px 1fr; grid-template-rows: 1fr 14px 26px; column-gap: 16px; padding: 0; }
+.widgets-pane .album-art { grid-row: 1 / 4; width: 90px; height: 90px; border-radius: 17px; }
+.widgets-pane .track-info { align-self: end; gap: 0; overflow: visible; white-space: nowrap; transform: translateY(-3px); }
+.track-position {
+  --position: 34%;
+  position: relative;
+  height: 14px;
+  cursor: pointer;
+  touch-action: none;
+}
+.track-position::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(var(--shell-foreground-rgb) / 18%);
+  transform: translateY(-50%);
+}
+.track-position-fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--position);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--shell-foreground);
+  transform: translateY(-50%);
+}
+.track-position-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--position);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--shell-foreground);
+  transform: translate(-50%, -50%);
+}
+.track-position:focus-visible {
+  outline: 2px solid #b8c5ff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .widgets-pane .track-info strong { font-size: 19px; line-height: 1.1; font-weight: 750; letter-spacing: -.015em; }
 .widgets-pane .track-info span { color: #c5c5c5; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; }
 .widgets-pane .track-info small { color: #999; font-size: 13px; line-height: 1.2; letter-spacing: -.01em; }

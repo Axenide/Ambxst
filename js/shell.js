@@ -137,6 +137,46 @@
     });
   });
 
+  const positionBar = expanded.querySelector('[data-position-bar]');
+  if (positionBar) {
+    const duration = 204;
+    let value = 0.34;
+    let dragging = false;
+    const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const renderPosition = () => {
+      const percent = Math.round(value * 100);
+      positionBar.style.setProperty('--position', `${percent}%`);
+      positionBar.setAttribute('aria-valuenow', String(percent));
+      positionBar.setAttribute('aria-valuetext', `${formatTime(Math.round(value * duration))} of ${formatTime(duration)}`);
+    };
+    const setFromPointer = (event) => {
+      const rect = positionBar.getBoundingClientRect();
+      value = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      renderPosition();
+    };
+    positionBar.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      positionBar.setPointerCapture(event.pointerId);
+      setFromPointer(event);
+    });
+    positionBar.addEventListener('pointermove', (event) => {
+      if (dragging) setFromPointer(event);
+    });
+    const endDrag = () => { dragging = false; };
+    positionBar.addEventListener('pointerup', endDrag);
+    positionBar.addEventListener('pointercancel', endDrag);
+    positionBar.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') value = Math.min(1, value + 0.05);
+      else if (event.key === 'ArrowLeft') value = Math.max(0, value - 0.05);
+      else if (event.key === 'Home') value = 0;
+      else if (event.key === 'End') value = 1;
+      else return;
+      event.preventDefault();
+      renderPosition();
+    });
+    renderPosition();
+  }
+
   search?.addEventListener('input', () => {
     const query = search.value.trim().toLowerCase();
     apps.forEach((app) => {
