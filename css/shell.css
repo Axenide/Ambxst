@@ -319,7 +319,7 @@ button:focus-visible {
 .app-copy { display: grid; grid-template-rows: 13px 13px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; line-height: 13px; }
 .app-copy strong,
 .app-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-copy strong { font-size: 12px; font-weight: 400; }
+.app-copy strong { font-size: 12px; font-weight: 700; }
 .app-copy small { min-width: 0; color: #858888; font: inherit; }
 .launcher-empty { margin: 0; padding: 18px 0; color: #858888; text-align: center; font-size: 12px; line-height: 13px; }
 
