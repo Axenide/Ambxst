@@ -34,7 +34,7 @@
   --separator-width: 1px;
   --separator-color: rgb(255 255 255 / 14%);
   --widgets-gap: 20px;
-  --widget-separator-inset: 8px;
+  --widget-separator-inset: 0px;
 }
 
 * {
