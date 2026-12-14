@@ -1,0 +1,18 @@
+.widgets-pane .usage-card::before {
+  content: "";
+  position: absolute;
+  top: var(--widget-separator-inset);
+  bottom: var(--widget-separator-inset);
+  width: var(--separator-width);
+  background: var(--separator-color);
+}
+.widgets-pane .usage-card::before {
+  left: calc(var(--widgets-gap) * -0.5 - var(--separator-width) * 0.5);
+}
+.usage-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.usage-rings { position: relative; flex: 0 0 90px; width: 90px; height: 90px; }
+.usage-rings i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #f72378 0 87%, #391424 87% 100%); -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px)); mask: radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px)); }
+.usage-rings i:nth-child(2) { inset: 14px; background: conic-gradient(from 0deg, #c5ff00 0 76%, #26300c 76% 100%); -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px)); mask: radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px)); }
+.usage-rings i:nth-child(3) { inset: 28px; background: conic-gradient(from 0deg, #00dce6 0 62%, #0c2c30 62% 100%); -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px)); mask: radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px)); }
+.usage-legend { display: grid; gap: 0; font-size: 14px; font-weight: 400; line-height: 20px; }
+.usage-legend span:nth-child(1) { color: #f72378; }.usage-legend span:nth-child(2) { color: #c5ff00; }.usage-legend span:nth-child(3) { color: #00dce6; }

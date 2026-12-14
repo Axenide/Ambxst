@@ -1,0 +1,9 @@
+.activity-card { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; overflow: hidden; padding: 2px; border: 2px solid #111; border-radius: 13px; }
+.activity-card::after { position: absolute; right: 0; bottom: 0; left: 0; height: 22px; background: linear-gradient(transparent,#050505); content: ""; pointer-events: none; }
+.activity { display: flex; align-items: center; gap: 4px; min-height: 25px; flex: 0 0 25px; padding: 0 4px; border-radius: 8px; background: #141414; }
+.activity > span { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
+.activity strong { flex: 0 0 auto; font-size: 13px; font-weight: 700; }
+.activity strong::after { content: ":"; }
+.activity small { min-width: 0; overflow: hidden; color: #a6a6a6; font-size: 12px; text-overflow: ellipsis; }
+.avatar { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border-radius: 50%; font-size: 9px; font-style: normal; font-weight: 700; }
+.avatar-one { background: linear-gradient(140deg,#be7d7b,#614754); }.avatar-two { background: linear-gradient(140deg,#70968d,#344b4b); }.avatar-three { background: linear-gradient(140deg,#bd9b68,#68523d); }
