@@ -2,6 +2,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   const scroller = root.querySelector('[data-calendar-days]');
   const message = root.querySelector('[data-calendar-message]');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const events = {
     '2024-06-26': 'Design catch-up · 10:30',
@@ -79,33 +80,70 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     if (scroll) scrollToSelected();
   }
 
-  function scrollToSelected() {
+  let scrollAnimationFrame = 0;
+  function scrollToSelected(instant = false) {
     const selected = scroller.querySelector('.is-selected');
-    if (selected && scroller.clientWidth) {
-      scroller.scrollTo({
-        left: selected.offsetLeft - (scroller.clientWidth - selected.offsetWidth) / 2,
-        behavior: 'smooth',
-      });
+    if (!selected || !scroller.clientWidth) return;
+    const target = selected.offsetLeft - (scroller.clientWidth - selected.offsetWidth) / 2;
+    cancelAnimationFrame(scrollAnimationFrame);
+    scrollAnimationFrame = 0;
+    if (instant || reduceMotion.matches) {
+      scroller.scrollLeft = target;
+      return;
     }
+    const from = scroller.scrollLeft;
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 250);
+      const eased = 1 - Math.pow(1 - t, 3);
+      scroller.scrollLeft = from + (target - from) * eased;
+      if (t < 1) scrollAnimationFrame = requestAnimationFrame(step);
+      else scrollAnimationFrame = 0;
+    };
+    scrollAnimationFrame = requestAnimationFrame(step);
   }
 
+  const surface = root.closest('.notch-surface');
+  const centerWhenSettled = () => {
+    const animations = surface?.getAnimations() ?? [];
+    if (animations.length) {
+      Promise.allSettled(animations.map((animation) => animation.finished)).then(() =>
+        scrollToSelected(true),
+      );
+    } else {
+      scrollToSelected(true);
+    }
+  };
   const watchVisibility = (element) => {
     if (!element) return;
     new MutationObserver(() => {
-      if (!element.hidden) requestAnimationFrame(scrollToSelected);
+      if (!element.hidden) requestAnimationFrame(centerWhenSettled);
     }).observe(element, { attributes: true, attributeFilter: ['hidden'] });
   };
   watchVisibility(root.closest('[data-dashboard-pane]'));
   watchVisibility(root.closest('[data-notch-panel]'));
-  requestAnimationFrame(scrollToSelected);
+  requestAnimationFrame(() => scrollToSelected(true));
 
+  let wheelAccumulator = 0;
+  let wheelIdleTimer = 0;
   scroller.addEventListener(
     'wheel',
     (event) => {
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
       if (!delta) return;
       event.preventDefault();
-      scroller.scrollBy({ left: delta, behavior: 'smooth' });
+      wheelAccumulator += delta;
+      clearTimeout(wheelIdleTimer);
+      wheelIdleTimer = setTimeout(() => {
+        wheelAccumulator = 0;
+      }, 150);
+      if (Math.abs(wheelAccumulator) < 40) return;
+      const direction = Math.sign(wheelAccumulator);
+      wheelAccumulator = 0;
+      const days = [...scroller.querySelectorAll('.calendar-day')];
+      const currentIndex = days.findIndex((day) => day.dataset.date === selectedId);
+      const target = days[Math.min(days.length - 1, Math.max(0, currentIndex + direction))];
+      if (target) selectDay(target.dataset.date, true);
     },
     { passive: false },
   );
