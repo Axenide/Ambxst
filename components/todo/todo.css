@@ -16,7 +16,7 @@
   margin: 0;
   padding: 8px;
   border: 1px solid rgb(255 255 255 / 19%);
-  border-radius: 9px;
+  border-radius: var(--shell-radius-base);
   background: rgb(255 255 255 / 4%);
   color: #c9cbcc;
   font: inherit;
@@ -45,8 +45,8 @@
   height: 18px;
   flex: 0 0 18px;
   background: #bfc2c4;
-  -webkit-mask: url("../../vendor/phosphor/assets/regular/plus-circle.svg") center / contain no-repeat;
-  mask: url("../../vendor/phosphor/assets/regular/plus-circle.svg") center / contain no-repeat;
+  -webkit-mask: url("../../vendor/phosphor/assets/bold/plus-circle-bold.svg") center / contain no-repeat;
+  mask: url("../../vendor/phosphor/assets/bold/plus-circle-bold.svg") center / contain no-repeat;
 }
 .todo-composer[hidden] {
   display: none;
@@ -85,7 +85,7 @@
   gap: 0;
   min-width: 0;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: var(--shell-radius-base);
 }
 .todo-item:hover,
 .todo-item:focus-within {
@@ -140,7 +140,7 @@
   flex: none;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: calc(var(--shell-radius-base) * 0.3125);
   background: transparent;
   color: #a4a6a7;
   opacity: 0;
