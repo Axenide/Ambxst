@@ -38,6 +38,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
       const button = document.createElement('button');
       button.type = 'button';
+      button.tabIndex = isSelected ? 0 : -1;
       button.className = 'calendar-day';
       button.dataset.date = id;
       button.dataset.weekday = String(weekday);
@@ -76,19 +77,40 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   render();
 
   function selectDay(id, scroll = false) {
+    const focusedDay = document.activeElement;
+    let selectedDay;
     selectedId = id;
     scroller.querySelectorAll('.calendar-day').forEach((button) => {
       const isSelected = button.dataset.date === id;
+      button.tabIndex = isSelected ? 0 : -1;
       button.classList.toggle('is-selected', isSelected);
       button.querySelector('.calendar-weekday').textContent = isSelected
         ? weekdayNames[Number(button.dataset.weekday)]
         : weekdayNames[Number(button.dataset.weekday)][0];
-      if (isSelected) button.setAttribute('aria-current', 'date');
-      else button.removeAttribute('aria-current');
+      if (isSelected) {
+        selectedDay = button;
+        button.setAttribute('aria-current', 'date');
+      } else button.removeAttribute('aria-current');
     });
     message.textContent = events[id] ?? emptyMessage(id);
+    if (scroller.contains(focusedDay) && focusedDay !== selectedDay) {
+      selectedDay?.focus({ preventScroll: true });
+    }
     if (scroll) scrollToSelected();
   }
+
+  function moveSelection(direction) {
+    const current = scroller.querySelector('.is-selected');
+    const target = direction < 0 ? current?.previousElementSibling : current?.nextElementSibling;
+    if (target) selectDay(target.dataset.date, true);
+  }
+
+  scroller.addEventListener('keydown', (event) => {
+    if (!event.target.matches('.calendar-day') || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    moveSelection(event.key === 'ArrowLeft' ? -1 : 1);
+  });
 
   let scrollAnimationFrame = 0;
   function scrollToSelected(instant = false) {
@@ -151,10 +173,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       if (Math.abs(wheelAccumulator) < 40) return;
       const direction = Math.sign(wheelAccumulator);
       wheelAccumulator = 0;
-      const days = [...scroller.querySelectorAll('.calendar-day')];
-      const currentIndex = days.findIndex((day) => day.dataset.date === selectedId);
-      const target = days[Math.min(days.length - 1, Math.max(0, currentIndex + direction))];
-      if (target) selectDay(target.dataset.date, true);
+      moveSelection(direction);
     },
     { passive: false },
   );
