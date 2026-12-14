@@ -12,11 +12,11 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   };
   const isoId = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const demoDayId = (offset) => isoId(new Date(2024, 5, 28 + offset));
+  const demoDayId = (offset) => isoId(new Date(2024, 5, 29 + offset));
   const yesterdayId = demoDayId(-1);
   const todayId = demoDayId(0);
   const tomorrowId = demoDayId(1);
-  let selectedId = tomorrowId;
+  let selectedId = todayId;
 
   function emptyMessage(id) {
     if (id === yesterdayId) return 'Nothing yesterday';
