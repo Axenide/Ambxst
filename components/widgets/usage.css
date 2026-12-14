@@ -3,11 +3,9 @@
   position: absolute;
   top: var(--widget-separator-inset);
   bottom: var(--widget-separator-inset);
+  left: calc(var(--separator-width) * -0.5);
   width: var(--separator-width);
   background: var(--separator-color);
-}
-.widgets-pane .usage-card::before {
-  left: calc(var(--widgets-gap) * -0.5 - var(--separator-width) * 0.5);
 }
 .usage-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .usage-rings { position: relative; order: -1; flex: 0 0 90px; width: 90px; height: 90px; }
