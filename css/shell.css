@@ -12,6 +12,7 @@
   --notch-collapsed-height: 40px;
   --notch-collapsed-radius: 20px;
   --notch-shoulder-radius: 20px;
+  --screen-corner-radius: 20px;
   --notch-padding: 16px;
   --notch-content-radius: 16px;
   --notch-radius: calc(var(--notch-content-radius) + var(--notch-padding));
@@ -54,6 +55,46 @@ button:focus-visible {
   inset: 0;
   background: #777b80;
   pointer-events: none;
+}
+
+.screen-corners {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.screen-corner {
+  position: fixed;
+  z-index: 3;
+  width: var(--screen-corner-radius);
+  height: var(--screen-corner-radius);
+  background: var(--notch-color);
+  pointer-events: none;
+}
+
+.screen-corner-tl {
+  top: 0;
+  left: 0;
+  border-radius: 0 0 var(--screen-corner-radius) 0;
+}
+
+.screen-corner-tr {
+  top: 0;
+  right: 0;
+  border-radius: 0 0 0 var(--screen-corner-radius);
+}
+
+.screen-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-radius: 0 var(--screen-corner-radius) 0 0;
+}
+
+.screen-corner-br {
+  bottom: 0;
+  right: 0;
+  border-radius: var(--screen-corner-radius) 0 0 0;
 }
 
 .notch-host {
@@ -297,6 +338,8 @@ button:focus-visible {
 
 @media (max-width: 1024px) {
   .notch-host { top: var(--toolbar-height); }
+  .screen-corner-tl,
+  .screen-corner-tr { display: none; }
 }
 
 .launcher-panel { width: 464px; padding: 8px 0 0; }

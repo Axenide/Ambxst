@@ -1,6 +1,8 @@
 # Ambxst for AXTML
 Basically a reimplementation of Ambxst in my new web-based framework.
 
+Tune the shell in `css/shell.css`: the screen-corner radius is `--screen-corner-radius` on `:root`.
+
 ## Run locally
 
 From the repository root, initialize the pinned [Phosphor Icons](https://github.com/phosphor-icons/core) submodule and open the page with AXTML:
