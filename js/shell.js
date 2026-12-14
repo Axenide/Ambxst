@@ -179,6 +179,15 @@
     renderPosition();
   }
 
+  const playButton = expanded.querySelector('[data-play-button]');
+  const musicCard = expanded.querySelector('.music-card');
+  playButton?.addEventListener('click', () => {
+    const playing = musicCard.dataset.playing !== 'false';
+    musicCard.dataset.playing = String(!playing);
+    playButton.setAttribute('aria-pressed', String(!playing));
+    playButton.setAttribute('aria-label', !playing ? 'Pause' : 'Play');
+  });
+
   const modeButton = expanded.querySelector('[data-mode-button]');
   const playbackModes = [
     { id: 'off', label: 'Playback mode off' },

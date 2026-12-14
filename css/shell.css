@@ -422,23 +422,43 @@ button:focus-visible {
   -webkit-mask-image: linear-gradient(to right, transparent var(--position), #000 var(--position));
   mask-image: linear-gradient(to right, transparent var(--position), #000 var(--position));
 }
+.track-position-flat {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--position);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--shell-foreground);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 300ms ease;
+}
 .track-position-fill {
   position: absolute;
   top: 50%;
   left: 0;
-  width: max(0px, calc(var(--position) - 4px));
+  width: var(--position);
   height: 14px;
   background: var(--shell-foreground);
   transform: translateY(-50%);
-  -webkit-mask: url("../assets/position-wave.svg") left center / 48px 14px repeat-x;
-  mask: url("../assets/position-wave.svg") left center / 48px 14px repeat-x;
-  animation: position-wave 1.4s linear infinite;
+  -webkit-mask: url("../assets/position-wave.svg") left center / 32px 10px repeat-x;
+  mask: url("../assets/position-wave.svg") left center / 32px 10px repeat-x;
+  transition: opacity 300ms ease;
+  animation: position-wave 0.9s linear infinite;
 }
 @keyframes position-wave {
   to {
-    -webkit-mask-position-x: 48px;
-    mask-position-x: 48px;
+    -webkit-mask-position-x: 32px;
+    mask-position-x: 32px;
   }
+}
+.music-card[data-playing="false"] .track-position-fill {
+  opacity: 0;
+  animation-play-state: paused;
+}
+.music-card[data-playing="false"] .track-position-flat {
+  opacity: 1;
 }
 .track-position-thumb {
   position: absolute;
@@ -485,12 +505,13 @@ button:focus-visible {
   mask: var(--media-icon) center / contain no-repeat;
 }
 .media-previous { --media-icon: url("../vendor/phosphor/assets/fill/skip-back-fill.svg"); }
-.media-play { --media-icon: url("../vendor/phosphor/assets/fill/play-fill.svg"); }
+.media-play-pause { --media-icon: url("../vendor/phosphor/assets/fill/pause-fill.svg"); }
+.music-card[data-playing="false"] .media-play-pause { --media-icon: url("../vendor/phosphor/assets/fill/play-fill.svg"); }
 .media-next { --media-icon: url("../vendor/phosphor/assets/fill/skip-forward-fill.svg"); }
 .media-mode { --media-icon: url("../vendor/phosphor/assets/fill/shuffle-fill.svg"); }
 .mode-button[data-state="all"] .media-mode { --media-icon: url("../vendor/phosphor/assets/fill/repeat-fill.svg"); }
 .mode-button[data-state="one"] .media-mode { --media-icon: url("../vendor/phosphor/assets/fill/repeat-once-fill.svg"); }
-.widgets-pane .music-controls .play-button { width: 24px; height: 16px; border-radius: 0; background: transparent; font-size: 10px; }
+.widgets-pane .music-controls .play-button { width: 24px; height: 16px; border: 0; border-radius: 0; background: transparent; color: var(--shell-foreground); font-size: 10px; }
 .activity-card { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; overflow: hidden; padding: 2px; border: 2px solid #111; border-radius: 13px; }
 .activity-card::after { position: absolute; right: 0; bottom: 0; left: 0; height: 22px; background: linear-gradient(transparent,#050505); content: ""; pointer-events: none; }
 .activity { display: flex; align-items: center; gap: 4px; min-height: 25px; flex: 0 0 25px; padding: 0 4px; border-radius: 8px; background: #141414; }
@@ -573,5 +594,8 @@ button:focus-visible {
   }
   .track-position-fill {
     animation: none;
+  }
+  .track-position-flat {
+    transition: none;
   }
 }
