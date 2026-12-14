@@ -53,9 +53,8 @@ button {
   font: inherit;
 }
 
-button:focus-visible {
-  outline: 2px solid #b8c5ff;
-  outline-offset: -4px;
+:focus {
+  outline: none;
 }
 
 .shell-background {
@@ -285,6 +284,7 @@ button:focus-visible {
 .toolbar-button[aria-expanded="true"] {
   background: var(--shell-highlight);
 }
+.toolbar-button:focus-visible { color: #fff; background: var(--shell-highlight); }
 
 .notch-window { position: relative; width: max-content; }
 .notch-viewport {
@@ -356,6 +356,8 @@ button:focus-visible {
 .dashboard-tabs { display: flex; align-items: center; justify-content: flex-start; contain: inline-size; gap: 24px; height: 24px; margin: 0 0 14px; }
 .dashboard-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 0 1 var(--widget-unit); min-width: 0; max-width: var(--widget-unit); height: 100%; padding: 0; border: 0; border-radius: calc(var(--shell-radius-base) * 0.625); background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; transition: background 150ms ease,color 150ms ease; }
 .dashboard-tabs button[aria-pressed="true"] { background: #171717; color: var(--shell-foreground); }
+.dashboard-tabs button:focus-visible { color: #fff; background: #303030; }
+.dashboard-tabs button[aria-pressed="true"]:focus-visible { background: #414141; }
 .dashboard-tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-tab-icon {
   flex: 0 0 16px;
@@ -414,7 +416,8 @@ button:focus-visible {
 
 .launcher-panel { width: 464px; padding: 8px 0 0; }
 .launcher-search { display: flex; height: 48px; align-items: center; padding: 0 13px; border-radius: var(--notch-inset-radius); background: #222323; color: #aaa; }
-.launcher-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--shell-foreground); font: inherit; font-size: 12px; line-height: 13px; }
+.launcher-search input { min-width: 0; flex: 1; border: 0; background: transparent; color: var(--shell-foreground); font: inherit; font-size: 12px; line-height: 13px; }
+.launcher-search:focus-within { background: #303131; color: #fff; }
 .launcher-search input::placeholder { color: #a1a3a3; opacity: 1; }
 .app-list { margin-top: 8px; }
 .app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: var(--notch-inset-radius); background: transparent; color: inherit; text-align: left; cursor: default; }
@@ -443,6 +446,13 @@ button:focus-visible {
 
 [hidden] {
   display: none !important;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

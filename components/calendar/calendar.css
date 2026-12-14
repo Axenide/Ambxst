@@ -93,6 +93,10 @@
   font-weight: 700;
   transform: scale(1.5);
 }
+.calendar-day:focus-visible { color: #fff; }
+.calendar-day:focus-visible .calendar-date { text-shadow: 0 0 10px currentColor; }
+.calendar-day.is-selected:focus-visible { color: #ff9b82; }
+.calendar-day.is-selected:focus-visible .calendar-date { text-shadow: 0 0 12px currentColor; }
 .calendar-dot {
   width: 4px;
   height: 4px;

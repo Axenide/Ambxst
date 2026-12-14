@@ -73,11 +73,7 @@
   height: 18px;
   border-radius: calc(var(--shell-radius-base) / 16);
 }
-.track-position:focus-visible {
-  outline: 2px solid #b8c5ff;
-  outline-offset: 2px;
-  border-radius: calc(var(--shell-radius-base) / 4);
-}
+.track-position:focus-visible .track-position-thumb { width: 7px; height: 20px; box-shadow: 0 0 0 3px rgb(255 255 255 / 18%); }
 .widgets-pane .track-info strong { font-size: 19px; line-height: 1.1; font-weight: 750; letter-spacing: -.015em; }
 .widgets-pane .track-info span { color: #c5c5c5; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; }
 .widgets-pane .track-info small { color: #999; font-size: 13px; letter-spacing: -.01em; }
@@ -96,6 +92,7 @@
 .transport-button[aria-pressed="true"] {
   color: var(--shell-foreground);
 }
+.transport-button:focus-visible { color: #fff; filter: drop-shadow(0 0 3px currentColor); }
 .mode-button {
   flex: none;
 }

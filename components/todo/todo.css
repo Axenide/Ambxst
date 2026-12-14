@@ -29,16 +29,12 @@
   transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
 }
 .todo-add:hover,
-.todo-add:focus-visible,
 .todo-composer:focus-within {
   border-color: rgb(255 255 255 / 34%);
   background: rgb(255 255 255 / 7%);
   color: #fff;
 }
-.todo-add:focus-visible,
-.todo-delete:focus-visible {
-  outline: none;
-}
+.todo-add:focus-visible { border-color: #fff; background: rgb(255 255 255 / 9%); color: #fff; }
 .todo-add-icon {
   width: 18px;
   height: 18px;
@@ -55,7 +51,6 @@
   min-width: 0;
   padding: 0;
   border: 0;
-  outline: 0;
   background: transparent;
   color: var(--shell-foreground);
   font: inherit;
@@ -124,6 +119,7 @@
 }
 .todo-check:focus-visible + .todo-check-icon {
   background: var(--shell-foreground);
+  filter: drop-shadow(0 0 3px var(--shell-foreground));
 }
 .todo-text {
   min-width: 0;
@@ -161,6 +157,7 @@
   background: rgb(255 255 255 / 9%);
   color: #f28c86;
 }
+.todo-delete:focus-visible { color: #ffaaa4; }
 @media (hover: none) {
   .todo-delete {
     opacity: 1;

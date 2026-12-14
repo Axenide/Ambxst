@@ -3,6 +3,10 @@ Basically a reimplementation of Ambxst in my new web-based framework.
 
 Tune the shell in `css/shell.css`: the screen-corner radius is `--screen-corner-radius` on `:root`.
 
+## Focus styles
+
+Avoid rectangular focus outlines in the default theme. Give keyboard focus a visible cue with `:focus-visible`, such as a change to the control's existing background, border, or icon. For a text field, highlight its container with `:focus-within` instead of outlining the input. Preserve focus indicators in forced-colors mode.
+
 ## Run locally
 
 From the repository root, initialize the pinned [Phosphor Icons](https://github.com/phosphor-icons/core) submodule and open the page with AXTML:
