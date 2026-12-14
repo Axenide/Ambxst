@@ -355,8 +355,18 @@ button:focus-visible {
 .dashboard-panel { width: max-content; padding: 0; }
 .dashboard-panes { position: relative; width: max-content; height: max-content; }
 .dashboard-tabs { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 24px; margin: 0 0 14px; }
-.dashboard-tabs button { flex: 1 1 0; height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; white-space: nowrap; transition: background 150ms ease,color 150ms ease; }
+.dashboard-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; white-space: nowrap; transition: background 150ms ease,color 150ms ease; }
 .dashboard-tabs button[aria-pressed="true"] { background: #171717; color: var(--shell-foreground); }
+.dashboard-tab-icon {
+  flex: 0 0 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--dashboard-tab-icon) center / contain no-repeat;
+  mask: var(--dashboard-tab-icon) center / contain no-repeat;
+}
+[data-dashboard-tab="widgets"] { --dashboard-tab-icon: url("../vendor/phosphor/assets/bold/squares-four-bold.svg"); }
+[data-dashboard-tab="tray"] { --dashboard-tab-icon: url("../vendor/phosphor/assets/bold/tray-bold.svg"); }
+[data-dashboard-tab="wallpapers"] { --dashboard-tab-icon: url("../vendor/phosphor/assets/bold/image-square-bold.svg"); }
 .dashboard-pane { width: max-content; }
 .widgets-pane { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: var(--widgets-gap); }
 .widgets-pane > article { position: relative; min-width: 0; }
