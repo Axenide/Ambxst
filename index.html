@@ -6,7 +6,6 @@
   <title>Ambxst</title>
   <link rel="stylesheet" href="css/shell.css">
   <link rel="stylesheet" href="components/widgets/player.css">
-  <link rel="stylesheet" href="components/widgets/usage.css">
   <link rel="stylesheet" href="components/calendar/calendar.css">
   <script src="js/shell.js" defer></script>
   <script src="components/widgets/player.js" defer></script>
@@ -67,7 +66,9 @@
             </section>
             <section class="dashboard-panel" data-notch-panel="dashboard" aria-label="Dashboard" hidden>
               <nav class="dashboard-tabs" aria-label="Dashboard sections">
-                <button type="button" data-dashboard-tab="widgets" aria-pressed="true">Widgets</button><button type="button" data-dashboard-tab="clipboard" aria-pressed="false">Clipboard</button><button type="button" data-dashboard-tab="todo" aria-pressed="false">To-Do</button><button type="button" data-dashboard-tab="calendar" aria-pressed="false">Calendar</button><button type="button" data-dashboard-tab="wallpapers" aria-pressed="false">Wallpapers</button>
+                <button type="button" data-dashboard-tab="widgets" aria-pressed="true">Widgets</button>
+                <button type="button" data-dashboard-tab="clipboard" aria-pressed="false">Clipboard</button>
+                <button type="button" data-dashboard-tab="wallpapers" aria-pressed="false">Wallpapers</button>
               </nav>
               <div class="dashboard-panes">
                 <section class="dashboard-pane widgets-pane" data-dashboard-pane="widgets">
@@ -98,25 +99,8 @@
                     </div>
                   </div>
                   </article>
-                  <article class="usage-card widget widget-1x1" aria-label="System usage">
-                    <div class="usage-legend"><span>DSK</span><span>RAM</span><span>CPU</span></div>
-                    <div class="usage-rings" aria-hidden="true"><i></i><i></i><i></i></div>
-                  </article>
                 </section>
                 <section class="dashboard-pane simple-pane" data-dashboard-pane="clipboard" hidden><span class="pane-kicker">CLIPBOARD</span><h2>Saved for later</h2><div class="simple-card">A little progress each day adds up to big results.</div><div class="simple-card">Design notes · 2:14 PM</div></section>
-                <section class="dashboard-pane simple-pane" data-dashboard-pane="todo" hidden><span class="pane-kicker">YOUR DAY</span><h2>To-Do</h2><div class="simple-card">○ &nbsp; Review the project moodboard <small>Today · Design</small></div><div class="simple-card">○ &nbsp; Send the afternoon update <small>Today · Work</small></div><div class="simple-card">✓ &nbsp; Take a proper coffee break <small>Done</small></div></section>
-                <section class="dashboard-pane calendar-pane" data-dashboard-pane="calendar" hidden>
-                  <div class="calendar-component" data-calendar style="--calendar-days: 7">
-                    <div class="calendar-strip">
-                      <div class="calendar-month">Jun</div>
-                      <div class="calendar-days" data-calendar-days aria-label="Days around June 29"></div>
-                    </div>
-                    <div class="calendar-empty">
-                      <span class="calendar-empty-icon" aria-hidden="true"></span>
-                      <p data-calendar-message>Nothing for today</p>
-                    </div>
-                  </div>
-                </section>
                 <section class="dashboard-pane simple-pane wallpaper-pane" data-dashboard-pane="wallpapers" hidden><span class="pane-kicker">WALLPAPERS</span><h2>Set the scene</h2><div class="wallpaper-swatches"><i></i><i></i><i></i><i></i></div></section>
               </div>
             </section>

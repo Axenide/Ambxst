@@ -11,10 +11,6 @@
   color: var(--shell-foreground);
   container-type: size;
 }
-.calendar-pane {
-  width: calc(var(--widget-unit) * 6 + var(--widgets-gap) * 2);
-  height: var(--widget-unit);
-}
 .calendar-strip {
   display: flex;
   flex: none;
