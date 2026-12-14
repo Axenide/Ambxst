@@ -160,16 +160,19 @@
       if (!width) return;
       const fillWidth = Math.max(0, Math.round(width * value) - 8);
       waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 14`);
-      let d = '';
-      for (let x = 0; x <= fillWidth; x += 4) {
-        const y = 7 - 5 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
-        d += `${x === 0 ? 'M' : 'L'}${x} ${y.toFixed(2)} `;
+      const waveY = (x) => 7 - 5 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
+      const waveSlope = (x) => -5 * amplitude * Math.cos(((x - phase) / wavePeriod) * Math.PI * 2) * ((Math.PI * 2) / wavePeriod);
+      let d = `M0 ${waveY(0).toFixed(2)}`;
+      for (let x0 = 0; x0 < fillWidth; x0 += wavePeriod / 4) {
+        const x1 = Math.min(fillWidth, x0 + wavePeriod / 4);
+        const dx = x1 - x0;
+        const c1x = x0 + dx / 3;
+        const c1y = waveY(x0) + (waveSlope(x0) * dx) / 3;
+        const c2x = x1 - dx / 3;
+        const c2y = waveY(x1) - (waveSlope(x1) * dx) / 3;
+        d += ` C${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${x1} ${waveY(x1).toFixed(2)}`;
       }
-      if (fillWidth % 4 !== 0) {
-        const y = 7 - 5 * amplitude * Math.sin(((fillWidth - phase) / wavePeriod) * Math.PI * 2);
-        d += `L${fillWidth} ${y.toFixed(2)}`;
-      }
-      wavePath.setAttribute('d', d.trim());
+      wavePath.setAttribute('d', d);
     }
     function tickWave(timestamp) {
       const dt = Math.min(50, timestamp - (lastWaveTime || timestamp));
