@@ -18,6 +18,11 @@ AXTML serves the site at `http://127.0.0.1:65000/index.html` for as long as the 
 axtml --local-port 62222 index.html
 ```
 
+Dashboard widgets are components in `components/widgets/` (HTML fragment,
+CSS, and for the player a JS module). `src/index.html` is the template;
+run `python3 build.py` after editing components or the template to regenerate
+the committed `index.html` (`python3 build.py --check` verifies it is up to date).
+
 The entry point is plain HTML; the toolbar loads its SVG masks over HTTP from
 `vendor/phosphor`. You can also serve the directory with any static HTTP
 server and pass its URL to AXTML or a browser. Use HTTP rather than opening
