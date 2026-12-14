@@ -3,6 +3,7 @@
   font: 14px/1.4 system-ui, sans-serif;
   --shell-foreground-rgb: 217 217 217;
   --shell-foreground: rgb(var(--shell-foreground-rgb));
+  --shell-highlight: rgb(var(--shell-foreground-rgb) / 25%);
   color: var(--shell-foreground);
   --notch-color: #050505;
   --notch-width: 200px;
@@ -185,7 +186,7 @@ button:focus-visible {
 
 .toolbar-button:hover,
 .toolbar-button[aria-expanded="true"] {
-  background: rgb(var(--shell-foreground-rgb) / 25%);
+  background: var(--shell-highlight);
 }
 
 .notch-window { position: relative; width: max-content; }
@@ -307,7 +308,7 @@ button:focus-visible {
 .launcher-search input::placeholder { color: #a1a3a3; opacity: 1; }
 .app-list { margin-top: 8px; }
 .app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; cursor: default; }
-.app-row:hover { background: #ffffff09; }
+.app-row:hover { background: var(--shell-highlight); }
 .app-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 8px; color: #fff; font: 14px/1 "Iosevka Fixed", ui-monospace, monospace; }
 .app-librewolf { background: #22c7e5; color: #12343b; }
 .app-zen { background: #242526; color: #a3a4a4; font: 700 16px/1 "Iosevka Fixed", ui-monospace, monospace; }
