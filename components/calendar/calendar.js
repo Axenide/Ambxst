@@ -53,6 +53,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       button.addEventListener('click', () => {
         selectedId = id;
         render();
+        scrollToSelected();
       });
       scroller.append(button);
       cursor.setDate(cursor.getDate() + 1);
@@ -66,11 +67,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   function scrollToSelected() {
     const selected = scroller.querySelector('.is-selected');
     if (selected && scroller.clientWidth) {
-      const before = Math.min(
-        (selected.offsetWidth + 14) * 3.2,
-        Math.max(0, scroller.clientWidth - selected.offsetWidth - 8),
-      );
-      scroller.scrollLeft = selected.offsetLeft - before;
+      scroller.scrollLeft = selected.offsetLeft - (scroller.clientWidth - selected.offsetWidth) / 2;
     }
   }
 
