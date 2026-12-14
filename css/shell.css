@@ -382,7 +382,7 @@ button:focus-visible {
   inset-block: 0;
   inset-inline-start: calc(-1 * var(--widget-separator-clearance));
   width: var(--separator-width);
-  margin: var(--widget-separator-margin);
+  margin: 0 var(--widget-separator-margin);
   background: var(--separator-color);
   pointer-events: none;
 }
