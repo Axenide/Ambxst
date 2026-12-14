@@ -9,12 +9,14 @@
         <path d="M17 0 H0 V16 H1 A16 16 0 0 1 17 0 Z"></path>
       </svg>
     </div>
-    <div class="notch-collapsed" data-notch-collapsed aria-hidden="true">
-      <span class="collapsed-mark"></span>
+    <div class="notch-viewport">
+      <div class="notch-collapsed" data-notch-collapsed aria-hidden="true">
+        <span class="collapsed-mark"></span>
+      </div>
+      <section class="notch-expanded" id="notch-content" data-notch-expanded hidden aria-label="Notch content" tabindex="-1">
+        <ax-include src="notch-expanded.html"></ax-include>
+      </section>
     </div>
-    <section class="notch-expanded" id="notch-content" data-notch-expanded hidden aria-label="Notch content" tabindex="-1">
-      <ax-include src="notch-expanded.html"></ax-include>
-    </section>
   </div>
 </div>
 <div class="notch-dismiss ax-top" data-notch-dismiss style="display:none" aria-hidden="true"></div>

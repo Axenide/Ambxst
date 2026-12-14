@@ -166,10 +166,6 @@ button:focus-visible {
   opacity: 1;
 }
 
-.notch-host.is-expanded .notch-expanded.is-switching {
-  opacity: 0;
-}
-
 .toolbar-button {
   display: grid;
   width: var(--toolbar-button-size);
@@ -190,8 +186,18 @@ button:focus-visible {
   color: #f2c3a8;
 }
 
-.notch-window { position: relative; width: max-content; color: #eee9e5; border: 1px solid #ffffff12; border-radius: var(--notch-content-radius); background: #101112; box-shadow: 0 22px 60px #0007, inset 0 1px #ffffff08; }
-[data-notch-view-active="dashboard"] .notch-window { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.notch-window { position: relative; width: max-content; color: #eee9e5; }
+.notch-viewport {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
 
 .notch-toolbar {
   display: flex;
@@ -234,7 +240,24 @@ button:focus-visible {
 }
 .toolbar-divider { width: 1px; height: 20px; flex: 0 0 1px; margin: var(--toolbar-pill-padding); background: #ffffff24; }
 .collapsed-mark { width: 36px; height: 4px; border-radius: 4px; background: #ffffff42; }
+.notch-host.is-switching-view .notch-surface {
+  transition: width 110ms ease, height 110ms ease, border-radius 110ms ease;
+}
+
+.notch-window > [data-notch-panel].is-fading-out,
+.dashboard-panes > [data-dashboard-pane].is-fading-out {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+[data-notch-panel],
+[data-dashboard-pane] { transition: opacity 150ms ease; }
+.is-transparent { opacity: 0; }
+
 .dashboard-panel { width: 768px; height: 128px; padding: 0; color: #d5d5d5; font-family: "Roboto Condensed", "Nimbus Sans Narrow", "Arial Narrow", sans-serif; }
+.dashboard-panes { position: relative; width: max-content; height: max-content; }
 .dashboard-tabs { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 30px; margin: 0 0 8px; }
 .dashboard-tabs button { flex: 1 1 0; height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font: 700 14px/1 "Roboto Condensed", "Nimbus Sans Narrow", "Arial Narrow", sans-serif; letter-spacing: -.025em; white-space: nowrap; transition: background 150ms ease,color 150ms ease; }
 .dashboard-tabs button[aria-pressed="true"] { background: #171717; color: #f2f2f2; }
@@ -278,7 +301,7 @@ button:focus-visible {
   .notch-host { top: var(--toolbar-height); }
 }
 
-.launcher-panel { width: 600px; padding: 13px 16px 11px; }
+.launcher-panel { width: 602px; padding: 13px 16px 11px; border: 1px solid #ffffff12; border-radius: var(--notch-content-radius); background: #101112; box-shadow: 0 22px 60px #0007, inset 0 1px #ffffff08; }
 .launcher-search { display: flex; height: 39px; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid #ffffff12; border-radius: 10px; background: #0e0d0d; color: #918b87; }
 .launcher-search:focus-within { border-color: #d99a78aa; box-shadow: 0 0 0 3px #d99a781c; }
 .search-icon { width: 13px; height: 13px; border: 1.5px solid #827c78; border-radius: 50%; position: relative; flex: 0 0 13px; }
@@ -321,9 +344,11 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .notch-surface,
   .notch-host.is-expanded .notch-surface,
+  .notch-host.is-switching-view .notch-surface,
   .notch-collapsed,
   .notch-expanded,
-  .notch-host.is-expanded .notch-expanded.is-switching,
+  [data-notch-panel],
+  [data-dashboard-pane],
   .toolbar-button,
   .dashboard-tabs button {
     transition: none;

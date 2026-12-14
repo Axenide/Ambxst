@@ -15,9 +15,9 @@
   const search = expanded.querySelector('[data-launcher-search]');
   const apps = [...expanded.querySelectorAll('[data-launcher-app]')];
   const empty = expanded.querySelector('[data-launcher-empty]');
+  const panelFades = new WeakMap();
   let opener;
   let requestedView;
-  let selectedView;
   let stateVersion = 0;
   let viewVersion = 0;
 
@@ -37,11 +37,43 @@
     await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
   };
 
-  const selectView = (view) => {
-    selectedView = view;
-    notch.dataset.notchViewActive = view;
-    panels.forEach((panel) => {
-      panel.hidden = panel.dataset.notchPanel !== view;
+  const hidePanel = (panel) => {
+    panel.hidden = true;
+    panel.classList.remove('is-fading-out', 'is-transparent');
+  };
+
+  const swapPanels = (group, incoming, animate) => {
+    if (!incoming) return;
+
+    panelFades.delete(incoming);
+    if (animate && incoming.hidden) incoming.classList.add('is-transparent');
+    incoming.hidden = false;
+    incoming.inert = false;
+    incoming.classList.remove('is-fading-out');
+
+    const outgoing = group.filter((panel) => panel !== incoming && !panel.hidden);
+    outgoing.forEach((panel) => {
+      panel.inert = true;
+      if (animate) panel.classList.add('is-fading-out');
+      else {
+        panelFades.delete(panel);
+        hidePanel(panel);
+      }
+    });
+
+    if (animate) incoming.getBoundingClientRect();
+    incoming.classList.remove('is-transparent');
+    if (!animate) return;
+
+    outgoing.forEach((panel) => {
+      const fade = Symbol();
+      panelFades.set(panel, fade);
+      panel.classList.add('is-transparent');
+      waitForTransitions(panel).then(() => {
+        if (panelFades.get(panel) !== fade) return;
+        panelFades.delete(panel);
+        hidePanel(panel);
+      });
     });
   };
 
@@ -87,22 +119,21 @@
 
   const showView = async (view) => {
     const version = ++viewVersion;
-    if (!notch.classList.contains('is-expanded')) {
-      selectView(view);
+    const isOpen = notch.classList.contains('is-expanded');
+    notch.dataset.notchViewActive = view;
+    swapPanels(panels, panels.find((panel) => panel.dataset.notchPanel === view), isOpen);
+
+    if (!isOpen) {
       setExpanded(true);
       focusView(view);
       return;
     }
 
-    if (selectedView !== view) {
-      expanded.classList.add('is-switching');
-      await waitForTransitions(expanded);
-      if (viewVersion !== version) return;
-      selectView(view);
-      sizeToExpandedView();
-    }
-    expanded.classList.remove('is-switching');
+    notch.classList.add('is-switching-view');
+    sizeToExpandedView();
     focusView(view);
+    await waitForTransitions(surface);
+    if (viewVersion === version) notch.classList.remove('is-switching-view');
   };
 
   dashboardTabs.forEach((button) => {
@@ -111,9 +142,7 @@
       dashboardTabs.forEach((item) => {
         item.setAttribute('aria-pressed', String(item === button));
       });
-      dashboardPanes.forEach((pane) => {
-        pane.hidden = pane.dataset.dashboardPane !== tab;
-      });
+      swapPanels(dashboardPanes, dashboardPanes.find((pane) => pane.dataset.dashboardPane === tab), true);
       sizeToExpandedView();
     });
   });
@@ -133,7 +162,7 @@
     requestedView = undefined;
     syncTriggers();
     setExpanded(false);
-    expanded.classList.remove('is-switching');
+    notch.classList.remove('is-switching-view');
     opener?.focus({ preventScroll: true });
   };
 
