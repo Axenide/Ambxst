@@ -92,10 +92,11 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       return;
     }
     const from = scroller.scrollLeft;
-    const start = performance.now();
+    let start;
     const step = (now) => {
+      if (start === undefined) start = now;
       const t = Math.min(1, (now - start) / 250);
-      const eased = 1 - Math.pow(1 - t, 3);
+      const eased = t * t * (3 - 2 * t);
       scroller.scrollLeft = from + (target - from) * eased;
       if (t < 1) scrollAnimationFrame = requestAnimationFrame(step);
       else scrollAnimationFrame = 0;

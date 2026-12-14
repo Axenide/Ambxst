@@ -39,7 +39,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  scroll-snap-type: x mandatory;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
@@ -49,7 +48,6 @@
 .calendar-day {
   display: flex;
   flex: 0 0 calc((100% - (var(--calendar-days) - 1) * var(--calendar-gap)) / var(--calendar-days));
-  scroll-snap-align: center;
   flex-direction: column;
   align-items: center;
   gap: 6px;
@@ -59,7 +57,7 @@
   color: #a3a3a3;
   font: inherit;
   cursor: pointer;
-  transition: color 250ms ease;
+  transition: color 250ms cubic-bezier(0.333333, 0, 0.666667, 1);
 }
 .calendar-weekday {
   color: #8b8b8b;
@@ -67,7 +65,7 @@
   line-height: 1;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  transition: color 250ms ease;
+  transition: color 250ms cubic-bezier(0.333333, 0, 0.666667, 1);
 }
 .calendar-day.is-weekend {
   color: var(--calendar-weekend);
@@ -78,7 +76,9 @@
 .calendar-date {
   font-size: 20px;
   line-height: 1.2;
-  transition: font-size 250ms ease, line-height 250ms ease, color 250ms ease;
+  transform: scale(1);
+  transform-origin: center;
+  transition: transform 250ms cubic-bezier(0.333333, 0, 0.666667, 1), color 250ms cubic-bezier(0.333333, 0, 0.666667, 1);
 }
 .calendar-day.is-today {
   color: var(--calendar-accent);
@@ -94,9 +94,8 @@
   font-weight: 700;
 }
 .calendar-day.is-selected .calendar-date {
-  font-size: 30px;
   font-weight: 700;
-  line-height: 1;
+  transform: scale(1.5);
 }
 .calendar-dot {
   width: 4px;
@@ -143,7 +142,7 @@
     font-size: 18px;
   }
   .calendar-day.is-selected .calendar-date {
-    font-size: 24px;
+    transform: scale(1.3333);
   }
   .calendar-empty-icon {
     width: 18px;
