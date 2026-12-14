@@ -369,6 +369,16 @@ button:focus-visible {
 .dashboard-pane { width: max-content; }
 .widgets-pane { display: grid; grid-auto-flow: column; grid-auto-columns: auto; }
 .widgets-pane > article { position: relative; min-width: 0; }
+.widgets-pane > .widget + .widget::before {
+  content: "";
+  position: absolute;
+  top: var(--widget-separator-inset);
+  bottom: var(--widget-separator-inset);
+  left: calc(var(--separator-width) * -0.5);
+  width: var(--separator-width);
+  background: var(--separator-color);
+  pointer-events: none;
+}
 .widget {
   width: calc(var(--widget-unit) * var(--widget-cols));
   height: calc(var(--widget-unit) * var(--widget-rows));
