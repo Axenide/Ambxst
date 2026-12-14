@@ -177,7 +177,7 @@
       if (reduceMotion.matches) {
         amplitude = playing ? 1 : 0;
       } else {
-        if (playing) phase += dt * 0.035;
+        if (playing) phase += dt * 0.018;
         const target = playing ? 1 : 0;
         amplitude += (target - amplitude) * (1 - Math.exp(-dt / 80));
         if (Math.abs(target - amplitude) < 0.002) amplitude = target;
@@ -209,13 +209,17 @@
     };
     positionBar.addEventListener('pointerdown', (event) => {
       dragging = true;
+      positionBar.classList.add('is-dragging');
       positionBar.setPointerCapture(event.pointerId);
       setFromPointer(event);
     });
     positionBar.addEventListener('pointermove', (event) => {
       if (dragging) setFromPointer(event);
     });
-    const endDrag = () => { dragging = false; };
+    const endDrag = () => {
+      dragging = false;
+      positionBar.classList.remove('is-dragging');
+    };
     positionBar.addEventListener('pointerup', endDrag);
     positionBar.addEventListener('pointercancel', endDrag);
     positionBar.addEventListener('keydown', (event) => {

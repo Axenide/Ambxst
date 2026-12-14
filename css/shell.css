@@ -443,10 +443,16 @@ button:focus-visible {
   top: 50%;
   left: var(--position);
   width: 4px;
-  height: 18px;
+  height: 16px;
   border-radius: 2px;
   background: var(--shell-foreground);
   transform: translate(-50%, -50%);
+  transition: width 180ms ease, height 180ms ease, border-radius 180ms ease;
+}
+.track-position.is-dragging .track-position-thumb {
+  width: 2px;
+  height: 18px;
+  border-radius: 1px;
 }
 .track-position:focus-visible {
   outline: 2px solid #b8c5ff;
@@ -567,6 +573,7 @@ button:focus-visible {
   .notch-hit-area,
   .notch-silhouette::after,
   .notch-shoulder-highlight-path,
+  .track-position-thumb,
   .dashboard-tabs button {
     transition: none;
   }
