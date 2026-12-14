@@ -244,13 +244,6 @@ button:focus-visible {
 }
 .toolbar-divider { width: 1px; height: 20px; flex: 0 0 1px; margin: var(--toolbar-pill-padding); background: #ffffff24; }
 .collapsed-mark { width: 36px; height: 4px; border-radius: 4px; background: #ffffff42; }
-.notch-host.is-switching-view .notch-surface {
-  transition:
-    width 110ms var(--notch-overshoot),
-    height 110ms var(--notch-overshoot),
-    border-radius 110ms ease;
-}
-
 .notch-window > [data-notch-panel].is-fading-out,
 .dashboard-panes > [data-dashboard-pane].is-fading-out {
   position: absolute;
@@ -350,7 +343,6 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .notch-surface,
   .notch-host.is-expanded .notch-surface,
-  .notch-host.is-switching-view .notch-surface,
   .notch-collapsed,
   .notch-expanded,
   [data-notch-panel],

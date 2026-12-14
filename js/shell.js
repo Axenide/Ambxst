@@ -19,7 +19,6 @@
   let opener;
   let requestedView;
   let stateVersion = 0;
-  let viewVersion = 0;
 
   const syncTriggers = () => {
     triggers.forEach((button) => {
@@ -117,23 +116,14 @@
     target.focus({ preventScroll: true });
   };
 
-  const showView = async (view) => {
-    const version = ++viewVersion;
+  const showView = (view) => {
     const isOpen = notch.classList.contains('is-expanded');
     notch.dataset.notchViewActive = view;
     swapPanels(panels, panels.find((panel) => panel.dataset.notchPanel === view), isOpen);
 
-    if (!isOpen) {
-      setExpanded(true);
-      focusView(view);
-      return;
-    }
-
-    notch.classList.add('is-switching-view');
-    sizeToExpandedView();
+    if (isOpen) sizeToExpandedView();
+    else setExpanded(true);
     focusView(view);
-    await waitForTransitions(surface);
-    if (viewVersion === version) notch.classList.remove('is-switching-view');
   };
 
   dashboardTabs.forEach((button) => {
@@ -158,11 +148,9 @@
 
   const close = () => {
     if (!notch.classList.contains('is-expanded')) return;
-    viewVersion++;
     requestedView = undefined;
     syncTriggers();
     setExpanded(false);
-    notch.classList.remove('is-switching-view');
     opener?.focus({ preventScroll: true });
   };
 
