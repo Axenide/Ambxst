@@ -25,10 +25,18 @@
     <div class="notch-surface">
       <div class="notch-silhouette" aria-hidden="true">
         <svg class="notch-shoulder notch-shoulder-left" viewBox="0 0 20 20" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id="notch-shoulder-highlight" x1="0" y1="20" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0" style="stop-color: rgb(var(--shell-foreground-rgb) / 12.5%)"></stop>
+              <stop offset="1" style="stop-color: rgb(var(--shell-foreground-rgb) / 0)"></stop>
+            </linearGradient>
+          </defs>
           <path d="M0 0 H20 V20 A20 20 0 0 0 0 0 Z"></path>
+          <path class="notch-shoulder-highlight-path" d="M0 0 H20 V20 A20 20 0 0 0 0 0 Z"></path>
         </svg>
         <svg class="notch-shoulder notch-shoulder-right" viewBox="0 0 20 20" preserveAspectRatio="none" focusable="false">
           <path d="M20 0 H0 V20 A20 20 0 0 1 20 0 Z"></path>
+          <path class="notch-shoulder-highlight-path" d="M20 0 H0 V20 A20 20 0 0 1 20 0 Z"></path>
         </svg>
       </div>
       <div class="notch-viewport">
