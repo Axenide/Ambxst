@@ -1,0 +1,4 @@
+[submodule "vendor/phosphor"]
+	path = vendor/phosphor
+	url = https://github.com/phosphor-icons/core.git
+	branch = main
