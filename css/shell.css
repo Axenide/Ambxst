@@ -409,18 +409,15 @@ button:focus-visible {
   cursor: pointer;
   touch-action: none;
 }
-.track-position::before {
-  content: "";
+.track-position-track {
   position: absolute;
   top: 50%;
   right: 0;
-  left: 0;
+  left: calc(var(--position) + 6px);
   height: 4px;
   border-radius: 2px;
   background: rgb(var(--shell-foreground-rgb) / 18%);
   transform: translateY(-50%);
-  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--position) + 6px), #000 calc(var(--position) + 6px));
-  mask-image: linear-gradient(to right, transparent calc(var(--position) + 6px), #000 calc(var(--position) + 6px));
 }
 .track-position-wave {
   position: absolute;
