@@ -69,7 +69,9 @@ button:focus-visible {
   z-index: 3;
   width: var(--screen-corner-radius);
   height: var(--screen-corner-radius);
-  fill: var(--notch-color);
+  background: var(--notch-color);
+  -webkit-mask: url("../assets/screen-corner.svg") center / contain no-repeat;
+  mask: url("../assets/screen-corner.svg") center / contain no-repeat;
   pointer-events: none;
 }
 
@@ -81,16 +83,19 @@ button:focus-visible {
 .screen-corner-tr {
   top: 0;
   right: 0;
+  transform: scaleX(-1);
 }
 
 .screen-corner-bl {
   bottom: 0;
   left: 0;
+  transform: scaleY(-1);
 }
 
 .screen-corner-br {
   bottom: 0;
   right: 0;
+  transform: rotate(180deg);
 }
 
 .notch-host {
