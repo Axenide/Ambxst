@@ -298,32 +298,27 @@ button:focus-visible {
   .notch-host { top: var(--toolbar-height); }
 }
 
-.launcher-panel { width: 602px; padding: 13px 16px 11px; border: 1px solid #ffffff12; border-radius: var(--notch-content-radius); background: #101112; box-shadow: 0 22px 60px #0007, inset 0 1px #ffffff08; }
-.launcher-search { display: flex; height: 39px; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid #ffffff12; border-radius: 10px; background: #0e0d0d; color: #918b87; }
-.launcher-search:focus-within { border-color: #d99a78aa; box-shadow: 0 0 0 3px #d99a781c; }
-.search-icon { width: 13px; height: 13px; border: 1.5px solid #827c78; border-radius: 50%; position: relative; flex: 0 0 13px; }
-.search-icon::after { position: absolute; right: -4px; bottom: -2px; width: 5px; height: 1.5px; background: #827c78; content: ""; transform: rotate(45deg); }
-.launcher-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #eee9e5; font: inherit; font-size: 12px; }
-.launcher-search input::placeholder { color: #746e6a; }
-.launcher-search kbd { padding: 2px 5px; border: 1px solid #ffffff15; border-radius: 5px; color: #6f6966; font: 10px inherit; }
-.app-list { margin-top: 9px; }
-.app-row { display: flex; width: 100%; height: 42px; align-items: center; gap: 11px; padding: 0 8px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; cursor: default; }
+.launcher-panel { width: 464px; padding: 8px 0 0; }
+.launcher-search { display: flex; height: 48px; align-items: center; padding: 0 13px; border: 0; border-radius: 20px; background: #222323; color: #aaa; }
+.launcher-search:focus-within { box-shadow: inset 0 0 0 1px #ffffff1c; }
+.launcher-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--shell-foreground, #d9d9d9); font: 12px/13px "Iosevka Fixed", ui-monospace, monospace; }
+.launcher-search input::placeholder { color: #a1a3a3; opacity: 1; }
+.app-list { margin-top: 8px; }
+.app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; cursor: default; }
 .app-row:hover { background: #ffffff09; }
-.app-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 8px; color: #fff; font-size: 16px; }
-.app-librewolf { background: linear-gradient(145deg,#4a80ac,#172d4c); }
-.app-zen { background: linear-gradient(145deg,#d8b6f5,#7251ac); font: italic 20px Georgia,serif; }
-.app-calc { background: linear-gradient(145deg,#4d9c81,#236b58); font-size: 21px; }
-.app-firefox { background: radial-gradient(circle at 34% 68%,#f8d351 0 15%,#f18b27 35%,#dc4b35 62%,#733ba3 90%); }
-.app-firefox span { width: 12px; height: 12px; border: 2px solid #ffd76c; border-right-color: transparent; border-radius: 50%; }
-.app-telegram { background: linear-gradient(145deg,#50b9df,#1888c5); font-size: 14px; }
-.app-copy { display: grid; gap: 1px; }
-.app-copy strong { font-size: 11px; font-weight: 550; }
-.app-copy small { color: #827c78; font-size: 10px; }
-.app-arrow { margin-left: auto; color: #5f5956; font-size: 12px; opacity: 0; }
-.app-row:hover .app-arrow { opacity: 1; }
-.launcher-empty { margin: 0; padding: 30px 0; color: #8e8782; text-align: center; font-size: 12px; }
-.panel-foot { display: flex; justify-content: space-between; margin: 8px 4px 0; color: #6e6864; font-size: 9px; }
-.panel-foot b { margin-left: 6px; padding: 2px 4px; border: 1px solid #ffffff16; border-radius: 4px; font-weight: 400; }
+.app-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 8px; color: #fff; font: 14px/1 "Iosevka Fixed", ui-monospace, monospace; }
+.app-librewolf { background: #22c7e5; color: #12343b; }
+.app-zen { background: #242526; color: #a3a4a4; font: 700 16px/1 "Iosevka Fixed", ui-monospace, monospace; }
+.app-calc { background: #3979df; font-size: 19px; }
+.app-firefox { background: #e5e2dc; }
+.app-firefox span { width: 17px; height: 17px; border: 3px solid #ed792e; border-top-color: #9b58bb; border-left-color: #e5a534; border-radius: 50%; transform: rotate(-35deg); }
+.app-telegram { background: #229ed9; font-size: 14px; }
+.app-copy { display: grid; grid-template-rows: 13px 13px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font: 12px/13px "Iosevka Fixed", ui-monospace, monospace; }
+.app-copy strong,
+.app-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-copy strong { color: var(--shell-foreground, #d9d9d9); font-size: 12px; font-weight: 400; }
+.app-copy small { min-width: 0; color: #858888; font: inherit; }
+.launcher-empty { margin: 0; padding: 18px 0; color: #858888; text-align: center; font: 12px/13px "Iosevka Fixed", ui-monospace, monospace; }
 
 .music-card { display: grid; }
 .album-art { position: relative; overflow: hidden; background: linear-gradient(140deg,#aeb4b5 0%,#e2e2dc 40%,#58636c 68%,#d9d8d0 100%); }
