@@ -1,3 +1,46 @@
-<div class="notch-message">
-  <p>Visible inner content</p>
+<div class="notch-window">
+  <section class="launcher-panel" data-notch-panel="launcher" aria-label="Application launcher">
+    <label class="launcher-search" for="launcher-search-input">
+      <span class="search-icon" aria-hidden="true"></span>
+      <input id="launcher-search-input" type="search" data-launcher-search aria-label="Search applications" placeholder="Search applications…" autocomplete="off">
+    </label>
+    <div class="app-list" role="list">
+      <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-librewolf">◉</span><span class="app-copy"><strong>LibreWolf</strong><small>Private web browser</small></span></div>
+      <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-zen"><span>z</span></span><span class="app-copy"><strong>Zen</strong><small>A calmer way to browse</small></span></div>
+      <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-calc">＋</span><span class="app-copy"><strong>Calculator</strong><small>Quick calculations</small></span></div>
+      <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-firefox"><span></span></span><span class="app-copy"><strong>Firefox</strong><small>Web browser</small></span></div>
+      <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-telegram">➤</span><span class="app-copy"><strong>Telegram</strong><small>Messages, made simple</small></span></div>
+      <p class="launcher-empty" data-launcher-empty hidden>No apps found. Try another search.</p>
+    </div>
+    <footer class="panel-foot"><span>5 applications</span><span>Preview · apps won’t open</span></footer>
+  </section>
+  <section class="dashboard-panel" data-notch-panel="dashboard" aria-label="Dashboard" hidden>
+    <nav class="dashboard-tabs" aria-label="Dashboard sections">
+      <button type="button" data-dashboard-tab="widgets" aria-pressed="true">Widgets</button><button type="button" data-dashboard-tab="clipboard" aria-pressed="false">Clipboard</button><button type="button" data-dashboard-tab="todo" aria-pressed="false">To-Do</button><button type="button" data-dashboard-tab="calendar" aria-pressed="false">Calendar</button><button type="button" data-dashboard-tab="wallpapers" aria-pressed="false">Wallpapers</button>
+    </nav>
+    <section class="dashboard-pane widgets-pane" data-dashboard-pane="widgets">
+      <article class="music-card">
+        <div class="album-art" aria-hidden="true"><span class="ice-slab"></span><span class="ice-shard"></span><span class="red-cut"></span><span class="album-badge">✦</span></div>
+        <div class="track-info"><strong>Breakn’ a Sweat</strong><span>Bangarang EP</span><small>Skrillex</small></div>
+        <div class="music-controls" aria-label="Playback controls">
+          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h2v14H4zM20 5v14l-7-7zM13 5v14L6 12z"></path></svg></span>
+          <span class="play-button" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg></span>
+          <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 5h2v14h-2zM4 5v14l7-7zM11 5v14l7-7z"></path></svg></span>
+        </div>
+      </article>
+      <article class="activity-card" aria-label="Recent messages">
+        <div class="activity"><i class="avatar avatar-one">M</i><span><strong>Maya Chen</strong><small>Just sent over the new moodboard</small></span></div>
+        <div class="activity"><i class="avatar avatar-two">J</i><span><strong>Jordan Lee</strong><small>That color palette is perfect ✨</small></span></div>
+        <div class="activity"><i class="avatar avatar-three">A</i><span><strong>Alex Morgan</strong><small>Let’s share it with the team</small></span></div>
+      </article>
+      <article class="usage-card" aria-label="System usage">
+        <div class="usage-legend"><span>DSK</span><span>RAM</span><span>CPU</span></div>
+        <div class="usage-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+      </article>
+    </section>
+    <section class="dashboard-pane simple-pane" data-dashboard-pane="clipboard" hidden><span class="pane-kicker">CLIPBOARD</span><h2>Saved for later</h2><div class="simple-card">A little progress each day adds up to big results.</div><div class="simple-card">Design notes · 2:14 PM</div></section>
+    <section class="dashboard-pane simple-pane" data-dashboard-pane="todo" hidden><span class="pane-kicker">YOUR DAY</span><h2>To-Do</h2><div class="simple-card">○ &nbsp; Review the project moodboard <small>Today · Design</small></div><div class="simple-card">○ &nbsp; Send the afternoon update <small>Today · Work</small></div><div class="simple-card">✓ &nbsp; Take a proper coffee break <small>Done</small></div></section>
+    <section class="dashboard-pane simple-pane" data-dashboard-pane="calendar" hidden><span class="pane-kicker">MONDAY · OCTOBER 14</span><h2>Coming up</h2><div class="simple-card">10:30 &nbsp; Design catch-up <small>Studio room · 30 min</small></div><div class="simple-card">1:00 &nbsp; Lunch with Maya <small>Little Fern Café</small></div></section>
+    <section class="dashboard-pane simple-pane wallpaper-pane" data-dashboard-pane="wallpapers" hidden><span class="pane-kicker">WALLPAPERS</span><h2>Set the scene</h2><div class="wallpaper-swatches"><i></i><i></i><i></i><i></i></div></section>
+  </section>
 </div>

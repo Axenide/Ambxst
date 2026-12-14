@@ -1,3 +1,4 @@
+<ax-include src="notch-collapsed.html"></ax-include>
 <div class="notch-host ax-top" data-notch>
   <div class="notch-surface">
     <div class="notch-silhouette" aria-hidden="true">
@@ -8,8 +9,8 @@
         <path d="M17 0 H0 V16 H1 A16 16 0 0 1 17 0 Z"></path>
       </svg>
     </div>
-    <div class="notch-collapsed" data-notch-collapsed>
-      <ax-include src="notch-collapsed.html"></ax-include>
+    <div class="notch-collapsed" data-notch-collapsed aria-hidden="true">
+      <span class="collapsed-mark"></span>
     </div>
     <section class="notch-expanded" id="notch-content" data-notch-expanded hidden aria-label="Notch content" tabindex="-1">
       <ax-include src="notch-expanded.html"></ax-include>
