@@ -322,7 +322,7 @@ button:focus-visible {
   mask: var(--media-icon) center / contain no-repeat;
 }
 .media-previous { --media-icon: url("../vendor/phosphor/assets/fill/skip-back-fill.svg"); }
-.media-play { --media-icon: url("../vendor/phosphor/assets/fill/play-fill.svg"); width: 11px; height: 11px; }
+.media-play { --media-icon: url("../vendor/phosphor/assets/fill/play-fill.svg"); }
 .media-next { --media-icon: url("../vendor/phosphor/assets/fill/skip-forward-fill.svg"); }
 .widgets-pane .music-controls .play-button { width: 24px; height: 24px; border-radius: 0; background: transparent; font-size: 10px; }
 .activity-card { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; overflow: hidden; padding: 2px; border: 2px solid #111; border-radius: 13px; }
