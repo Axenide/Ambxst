@@ -179,25 +179,19 @@
     renderPosition();
   }
 
-  const shuffleButton = expanded.querySelector('[data-shuffle-button]');
-  shuffleButton?.addEventListener('click', () => {
-    const pressed = shuffleButton.getAttribute('aria-pressed') !== 'true';
-    shuffleButton.setAttribute('aria-pressed', String(pressed));
-    shuffleButton.setAttribute('aria-label', pressed ? 'Shuffle on' : 'Shuffle off');
-  });
-
-  const repeatButton = expanded.querySelector('[data-repeat-button]');
-  const repeatStates = [
-    { id: 'off', label: 'Repeat off' },
+  const modeButton = expanded.querySelector('[data-mode-button]');
+  const playbackModes = [
+    { id: 'off', label: 'Playback mode off' },
+    { id: 'shuffle', label: 'Shuffle on' },
     { id: 'all', label: 'Repeat all' },
     { id: 'one', label: 'Repeat one' },
   ];
-  repeatButton?.addEventListener('click', () => {
-    const current = repeatStates.findIndex((state) => state.id === repeatButton.dataset.state);
-    const next = repeatStates[(current + 1) % repeatStates.length];
-    repeatButton.dataset.state = next.id;
-    repeatButton.setAttribute('aria-pressed', String(next.id !== 'off'));
-    repeatButton.setAttribute('aria-label', next.label);
+  modeButton?.addEventListener('click', () => {
+    const current = playbackModes.findIndex((mode) => mode.id === modeButton.dataset.state);
+    const next = playbackModes[(current + 1) % playbackModes.length];
+    modeButton.dataset.state = next.id;
+    modeButton.setAttribute('aria-pressed', String(next.id !== 'off'));
+    modeButton.setAttribute('aria-label', next.label);
   });
 
   search?.addEventListener('input', () => {
