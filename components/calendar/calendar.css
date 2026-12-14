@@ -39,6 +39,9 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
 .calendar-days::-webkit-scrollbar {
   display: none;
@@ -46,6 +49,7 @@
 .calendar-day {
   display: flex;
   flex: 0 0 calc((100% - (var(--calendar-days) - 1) * var(--calendar-gap)) / var(--calendar-days));
+  scroll-snap-align: center;
   flex-direction: column;
   align-items: center;
   gap: 6px;
