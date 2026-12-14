@@ -1,0 +1,22 @@
+<section class="todo-component" data-todo aria-label="To-do list">
+  <form class="todo-composer" data-todo-form hidden>
+    <input class="todo-input" type="text" data-todo-input aria-label="New task" placeholder="What needs doing?" autocomplete="off">
+  </form>
+  <button class="todo-add" type="button" data-todo-add>
+    <span class="todo-add-icon" aria-hidden="true"></span>
+    <span>New task</span>
+  </button>
+  <ul class="todo-list" data-todo-list aria-label="Tasks"></ul>
+  <template data-todo-item>
+    <li class="todo-item">
+      <label class="todo-task">
+        <input class="todo-check" type="checkbox" data-todo-check>
+        <span class="todo-check-icon" aria-hidden="true"></span>
+        <span class="todo-text" data-todo-text></span>
+      </label>
+      <button class="todo-delete" type="button" data-todo-delete aria-label="Delete task">
+        <span aria-hidden="true"></span>
+      </button>
+    </li>
+  </template>
+</section>

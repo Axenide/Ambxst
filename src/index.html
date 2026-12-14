@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="css/shell.css">
   <link rel="stylesheet" href="components/widgets/player.css">
   <link rel="stylesheet" href="components/calendar/calendar.css">
+  <link rel="stylesheet" href="components/todo/todo.css">
   <link rel="stylesheet" href="components/tray/tray.css">
   <script src="js/shell.js" defer></script>
   <script src="components/widgets/player.js" defer></script>
   <script src="components/calendar/calendar.js" defer></script>
+  <script src="components/todo/todo.js" defer></script>
 </head>
 <body>
   <div class="shell-background ax-background" aria-hidden="true"></div>
@@ -76,6 +78,9 @@
                   <!-- @widget:player -->
                   <article class="widget widget-3x1 calendar-widget">
                     <!-- @component:calendar -->
+                  </article>
+                  <article class="widget widget-2x1 todo-widget">
+                    <!-- @component:todo -->
                   </article>
                 </section>
                 <section class="dashboard-pane widgets-pane" data-dashboard-pane="tray" hidden aria-label="Tray">
