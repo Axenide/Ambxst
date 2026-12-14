@@ -1,13 +1,26 @@
 # Ambxst for AXTML
 Basically a reimplementation of Ambxst in my new web-based framework.
 
-## Icons
+## Run locally
 
-The toolbar uses SVGs from [Phosphor Icons](https://github.com/phosphor-icons/core) in `vendor/phosphor`.
-Initialize the submodule after cloning:
+From the repository root, initialize the pinned [Phosphor Icons](https://github.com/phosphor-icons/core) submodule and open the page with AXTML:
 
 ```sh
 git submodule update --init --recursive
+axtml index.html
 ```
+
+AXTML serves the site at `http://127.0.0.1:65000/index.html` for as long as the shell runs. If the port is occupied, choose another, for example:
+
+```sh
+axtml --local-port 62222 index.html
+```
+
+The entry point is plain HTML; the toolbar loads its SVG masks over HTTP from
+`vendor/phosphor`. You can also serve the directory with any static HTTP
+server and pass its URL to AXTML or a browser. Use HTTP rather than opening
+`index.html` via `file://`. `axtml serve` is a separate preview with live reload.
+
+## Icons
 
 To update the icons from upstream, run `git submodule update --remote vendor/phosphor` and commit the updated submodule pointer in this repository. Until then, checkouts use the pinned revision.
