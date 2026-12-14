@@ -415,7 +415,7 @@ button:focus-visible {
   top: 50%;
   right: 0;
   left: 0;
-  height: 3px;
+  height: 4px;
   border-radius: 2px;
   background: rgb(var(--shell-foreground-rgb) / 18%);
   transform: translateY(-50%);
