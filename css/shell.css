@@ -419,14 +419,14 @@ button:focus-visible {
   border-radius: 2px;
   background: rgb(var(--shell-foreground-rgb) / 18%);
   transform: translateY(-50%);
-  -webkit-mask-image: linear-gradient(to right, transparent var(--position), #000 var(--position));
-  mask-image: linear-gradient(to right, transparent var(--position), #000 var(--position));
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--position) + 6px), #000 calc(var(--position) + 6px));
+  mask-image: linear-gradient(to right, transparent calc(var(--position) + 6px), #000 calc(var(--position) + 6px));
 }
 .track-position-wave {
   position: absolute;
   top: 50%;
   left: 0;
-  width: var(--position);
+  width: max(0px, calc(var(--position) - 8px));
   height: 10px;
   overflow: visible;
   transform: translateY(-50%);
@@ -442,9 +442,9 @@ button:focus-visible {
   position: absolute;
   top: 50%;
   left: var(--position);
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
   background: var(--shell-foreground);
   transform: translate(-50%, -50%);
 }

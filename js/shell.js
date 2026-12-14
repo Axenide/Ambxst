@@ -157,7 +157,7 @@
       if (!waveSvg || !wavePath) return;
       const width = positionBar.clientWidth;
       if (!width) return;
-      const fillWidth = Math.round(width * value);
+      const fillWidth = Math.max(0, Math.round(width * value) - 8);
       waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 10`);
       let d = '';
       for (let x = 0; x <= fillWidth; x += 4) {
