@@ -138,6 +138,7 @@
   });
 
   const positionBar = expanded.querySelector('[data-position-bar]');
+  const positionCurrent = expanded.querySelector('[data-position-current]');
   if (positionBar) {
     const duration = 204;
     let value = 0.34;
@@ -148,6 +149,7 @@
       positionBar.style.setProperty('--position', `${percent}%`);
       positionBar.setAttribute('aria-valuenow', String(percent));
       positionBar.setAttribute('aria-valuetext', `${formatTime(Math.round(value * duration))} of ${formatTime(duration)}`);
+      if (positionCurrent) positionCurrent.textContent = formatTime(Math.round(value * duration));
     };
     const setFromPointer = (event) => {
       const rect = positionBar.getBoundingClientRect();
