@@ -169,7 +169,7 @@ button:focus-visible {
 .notch-shoulder {
   position: absolute;
   top: 0;
-  width: calc(var(--notch-shoulder-radius) * 1.0625);
+  width: var(--notch-shoulder-radius);
   height: var(--notch-shoulder-radius);
   fill: var(--notch-color);
 }
