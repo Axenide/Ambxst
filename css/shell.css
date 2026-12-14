@@ -181,6 +181,18 @@ button:focus-visible {
   right: 0;
 }
 
+.notch-surface:has(.notch-hit-area:hover) .notch-silhouette::before,
+.notch-surface:has(.notch-hit-area:focus-visible) .notch-silhouette::before {
+  background:
+    linear-gradient(to top, rgb(var(--shell-foreground-rgb) / 25%), rgb(var(--shell-foreground-rgb) / 0)),
+    var(--notch-color);
+}
+
+.notch-surface:has(.notch-hit-area:hover) .notch-shoulder,
+.notch-surface:has(.notch-hit-area:focus-visible) .notch-shoulder {
+  fill: url("#notch-shoulder-highlight");
+}
+
 .notch-collapsed,
 .notch-expanded {
   position: relative;
@@ -207,11 +219,6 @@ button:focus-visible {
   border-radius: 0 0 var(--notch-collapsed-radius) var(--notch-collapsed-radius);
   background: transparent;
   cursor: pointer;
-  transition: background 160ms ease;
-}
-
-.notch-hit-area:hover {
-  background: var(--shell-highlight);
 }
 
 .notch-expanded {
