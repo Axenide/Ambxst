@@ -351,16 +351,15 @@ button:focus-visible {
 .dashboard-pane { width: 768px; height: 130px; }
 .widgets-pane { display: grid; grid-template-columns: 252px 334px 142px; gap: 20px; }
 .widgets-pane > article { min-width: 0; height: 130px; }
-.widgets-pane .music-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 24px 38px; column-gap: 16px; padding: 0; }
+.widgets-pane .music-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 24px 30px; column-gap: 16px; row-gap: 8px; padding: 0; }
 .widgets-pane .album-art { grid-row: 1 / 3; height: 100%; aspect-ratio: 1; border-radius: 17px; }
-.widgets-pane .track-info { align-self: end; gap: 0; overflow: visible; white-space: nowrap; transform: translateY(-6px); }
+.widgets-pane .track-info { align-self: center; gap: 0; overflow: visible; white-space: nowrap; }
 .track-position-row {
   display: flex;
   grid-column: 1 / -1;
   align-items: center;
   gap: 8px;
   height: 30px;
-  margin-top: 8px;
   padding: 8px;
 }
 .track-position-time {
@@ -420,7 +419,7 @@ button:focus-visible {
 .widgets-pane .track-info strong { font-size: 19px; line-height: 1.1; font-weight: 750; letter-spacing: -.015em; }
 .widgets-pane .track-info span { color: #c5c5c5; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; }
 .widgets-pane .track-info small { color: #999; font-size: 13px; letter-spacing: -.01em; }
-.widgets-pane .music-controls { display: flex; align-items: center; justify-content: space-between; gap: 0; width: 98px; margin-left: 22px; font-size: 14px; transform: translateY(-3px); }
+.widgets-pane .music-controls { display: flex; align-items: center; justify-content: space-between; gap: 0; width: 98px; margin-left: 22px; font-size: 14px; }
 .widgets-pane .music-controls > span { display: grid; width: 16px; height: 20px; place-items: center; }
 .media-icon {
   width: 16px;
