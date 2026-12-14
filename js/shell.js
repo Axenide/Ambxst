@@ -159,14 +159,14 @@
       const width = positionBar.clientWidth;
       if (!width) return;
       const fillWidth = Math.max(0, Math.round(width * value) - 8);
-      waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 10`);
+      waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 14`);
       let d = '';
       for (let x = 0; x <= fillWidth; x += 4) {
-        const y = 5 - 2.5 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
+        const y = 7 - 5 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
         d += `${x === 0 ? 'M' : 'L'}${x} ${y.toFixed(2)} `;
       }
       if (fillWidth % 4 !== 0) {
-        const y = 5 - 2.5 * amplitude * Math.sin(((fillWidth - phase) / wavePeriod) * Math.PI * 2);
+        const y = 7 - 5 * amplitude * Math.sin(((fillWidth - phase) / wavePeriod) * Math.PI * 2);
         d += `L${fillWidth} ${y.toFixed(2)}`;
       }
       wavePath.setAttribute('d', d.trim());
