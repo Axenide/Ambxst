@@ -29,16 +29,15 @@
   transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
 }
 .todo-add:hover,
-.todo-add:focus-visible {
+.todo-add:focus-visible,
+.todo-composer:focus-within {
   border-color: rgb(255 255 255 / 34%);
   background: rgb(255 255 255 / 7%);
   color: #fff;
 }
 .todo-add:focus-visible,
-.todo-input:focus-visible,
 .todo-delete:focus-visible {
-  outline: 2px solid #84aef4;
-  outline-offset: 2px;
+  outline: none;
 }
 .todo-add-icon {
   width: 18px;
@@ -124,9 +123,7 @@
   mask-image: url("../../vendor/phosphor/assets/regular/check-circle.svg");
 }
 .todo-check:focus-visible + .todo-check-icon {
-  outline: 2px solid #84aef4;
-  outline-offset: 2px;
-  border-radius: 50%;
+  background: var(--shell-foreground);
 }
 .todo-text {
   min-width: 0;
@@ -159,7 +156,8 @@
 .todo-item:focus-within .todo-delete {
   opacity: 1;
 }
-.todo-delete:hover {
+.todo-delete:hover,
+.todo-delete:focus-visible {
   background: rgb(255 255 255 / 9%);
   color: #f28c86;
 }
