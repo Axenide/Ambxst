@@ -169,17 +169,25 @@ button:focus-visible {
 .notch-silhouette::after {
   content: "";
   position: absolute;
-  inset: 0 var(--notch-shoulder-radius);
-  border-radius: inherit;
+  inset: 0 calc(-1 * var(--notch-shoulder-radius));
   background: linear-gradient(to top, rgb(var(--shell-foreground-rgb) / 25%), rgb(var(--shell-foreground-rgb) / 0));
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms ease;
+  -webkit-mask-image: url("../assets/notch-shoulder-left.svg"), url("../assets/notch-shoulder-right.svg"), linear-gradient(#000, #000);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: left top, right top, center top;
+  -webkit-mask-size: calc(var(--notch-shoulder-radius) * 17 / 16) var(--notch-shoulder-radius), calc(var(--notch-shoulder-radius) * 17 / 16) var(--notch-shoulder-radius), calc(100% - 2 * var(--notch-shoulder-radius)) 100%;
+  mask-image: url("../assets/notch-shoulder-left.svg"), url("../assets/notch-shoulder-right.svg"), linear-gradient(#000, #000);
+  mask-repeat: no-repeat;
+  mask-position: left top, right top, center top;
+  mask-size: calc(var(--notch-shoulder-radius) * 17 / 16) var(--notch-shoulder-radius), calc(var(--notch-shoulder-radius) * 17 / 16) var(--notch-shoulder-radius), calc(100% - 2 * var(--notch-shoulder-radius)) 100%;
 }
 
 .notch-shoulder {
   position: absolute;
   top: 0;
+  width: calc(var(--notch-shoulder-radius) * 17 / 16);
   height: var(--notch-shoulder-radius);
   fill: var(--notch-color);
 }
@@ -192,16 +200,8 @@ button:focus-visible {
   right: 0;
 }
 
-.notch-shoulder-highlight-path {
-  fill: url("#notch-shoulder-highlight");
-  opacity: 0;
-  transition: opacity 160ms ease;
-}
-
 .notch-surface:has(.notch-hit-area:hover) .notch-silhouette::after,
-.notch-surface:has(.notch-hit-area:focus-visible) .notch-silhouette::after,
-.notch-surface:has(.notch-hit-area:hover) .notch-shoulder-highlight-path,
-.notch-surface:has(.notch-hit-area:focus-visible) .notch-shoulder-highlight-path {
+.notch-surface:has(.notch-hit-area:focus-visible) .notch-silhouette::after {
   opacity: 1;
 }
 
@@ -438,7 +438,6 @@ button:focus-visible {
   .toolbar-button,
   .notch-hit-area,
   .notch-silhouette::after,
-  .notch-shoulder-highlight-path,
   .dashboard-tabs button {
     transition: none;
   }
