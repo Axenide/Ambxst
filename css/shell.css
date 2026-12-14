@@ -18,8 +18,7 @@
   --notch-shoulder-radius: calc(var(--shell-radius-base) * 1.25);
   --screen-corner-radius: calc(var(--shell-radius-base) * 1.25);
   --notch-padding: 20px;
-  --notch-content-radius: calc(var(--shell-radius-base) * 2);
-  --notch-radius: calc(var(--notch-content-radius) + var(--notch-padding));
+  --notch-radius: calc(var(--shell-radius-base) * 3);
   --notch-inset-radius: calc(var(--notch-radius) - var(--notch-padding));
   --notch-overshoot: cubic-bezier(0.34, 1.3, 0.64, 1);
   --notch-collapsed-max-width: calc(100vw - 32px - var(--notch-radius) - var(--notch-radius));
