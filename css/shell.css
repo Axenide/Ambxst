@@ -309,13 +309,20 @@ button:focus-visible {
 .app-list { margin-top: 8px; }
 .app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: var(--notch-inset-radius); background: transparent; color: inherit; text-align: left; cursor: default; }
 .app-row:hover { background: var(--shell-highlight); }
-.app-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 8px; color: #fff; font-size: 14px; line-height: 1; }
-.app-librewolf { background: #22c7e5; color: #12343b; }
-.app-zen { background: #242526; color: #a3a4a4; font-size: 16px; font-weight: 700; }
-.app-calc { background: #3979df; font-size: 19px; }
-.app-firefox { background: #e5e2dc; }
-.app-firefox span { width: 17px; height: 17px; border: 3px solid #ed792e; border-top-color: #9b58bb; border-left-color: #e5a534; border-radius: 50%; transform: rotate(-35deg); }
-.app-telegram { background: #229ed9; font-size: 14px; }
+.app-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 8px; }
+.app-icon::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--app-icon) center / contain no-repeat;
+  mask: var(--app-icon) center / contain no-repeat;
+}
+.app-browser { --app-icon: url("../vendor/phosphor/assets/bold/globe-bold.svg"); background: #22c7e5; color: #12343b; }
+.app-files { --app-icon: url("../vendor/phosphor/assets/bold/folder-bold.svg"); background: #242526; }
+.app-calculator { --app-icon: url("../vendor/phosphor/assets/bold/calculator-bold.svg"); background: #3979df; }
+.app-terminal { --app-icon: url("../vendor/phosphor/assets/bold/terminal-window-bold.svg"); background: #e5e2dc; color: #633880; }
+.app-messages { --app-icon: url("../vendor/phosphor/assets/bold/chat-circle-bold.svg"); background: #229ed9; }
 .app-copy { display: grid; grid-template-rows: 13px 13px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; line-height: 13px; }
 .app-copy strong,
 .app-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
