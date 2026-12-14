@@ -109,7 +109,7 @@ button:focus-visible {
   place-items: start center;
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 5;
   pointer-events: none;
 }
 
@@ -473,7 +473,6 @@ button:focus-visible {
 .wallpaper-swatches { display: flex; gap: 6px; }.wallpaper-swatches i { width: 68px; height: 38px; border-radius: 6px; background: linear-gradient(145deg,#d6a27d,#50485f); }.wallpaper-swatches i:nth-child(2) { background: linear-gradient(145deg,#9ac5b1,#333c55); }.wallpaper-swatches i:nth-child(3) { background: linear-gradient(145deg,#d9859f,#413153); }.wallpaper-swatches i:nth-child(4) { background: linear-gradient(145deg,#e3cf8e,#5d5441); }
 
 @media (max-width: 1024px) {
-  .notch-host { top: var(--toolbar-height); }
   .screen-corner-tl,
   .screen-corner-tr { display: none; }
 }
