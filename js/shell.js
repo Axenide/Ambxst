@@ -11,11 +11,14 @@
 
   const panels = [...expanded.querySelectorAll('[data-notch-panel]')];
   const dashboardTabs = [...expanded.querySelectorAll('[data-dashboard-tab]')];
+  const dashboardTabNav = expanded.querySelector('.dashboard-tabs');
   const dashboardPanes = [...expanded.querySelectorAll('[data-dashboard-pane]')];
   const search = expanded.querySelector('[data-launcher-search]');
   const apps = [...expanded.querySelectorAll('[data-launcher-app]')];
   const empty = expanded.querySelector('[data-launcher-empty]');
   const panelFades = new WeakMap();
+  let tabMotion;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let opener;
   let requestedView;
   let stateVersion = 0;
@@ -39,6 +42,7 @@
   const hidePanel = (panel) => {
     panel.hidden = true;
     panel.classList.remove('is-fading-out', 'is-transparent');
+    panel.style.removeProperty('--pane-shift');
   };
 
   const swapPanels = (group, incoming, animate) => {
@@ -129,11 +133,34 @@
   dashboardTabs.forEach((button) => {
     button.addEventListener('click', () => {
       const tab = button.dataset.dashboardTab;
+      const currentTab = dashboardTabs.find((item) => item.getAttribute('aria-pressed') === 'true');
+      if (currentTab === button) return;
+      const previousTab = currentTab?.dataset.dashboardTab;
+      const previousIndex = dashboardTabs.indexOf(currentTab);
+      const nextIndex = dashboardTabs.indexOf(button);
+      const start = dashboardTabNav.getBoundingClientRect();
+      tabMotion?.cancel();
       dashboardTabs.forEach((item) => {
         item.setAttribute('aria-pressed', String(item === button));
       });
+      const direction = nextIndex > previousIndex ? 1 : -1;
+      const incoming = dashboardPanes.find((pane) => pane.dataset.dashboardPane === tab);
+      const outgoing = dashboardPanes.find((pane) => pane.dataset.dashboardPane === previousTab);
+      if (!reducedMotion.matches && incoming) incoming.style.setProperty('--pane-shift', `${direction * 20}%`);
+      if (!reducedMotion.matches && outgoing) outgoing.style.setProperty('--pane-shift', `${direction * -20}%`);
       swapPanels(dashboardPanes, dashboardPanes.find((pane) => pane.dataset.dashboardPane === tab), true);
+      if (!reducedMotion.matches && incoming) {
+        incoming.getBoundingClientRect();
+        incoming.style.removeProperty('--pane-shift');
+      }
       sizeToExpandedView();
+      const end = dashboardTabNav.getBoundingClientRect();
+      if (!reducedMotion.matches) {
+        tabMotion = dashboardTabNav.animate([
+          { width: `${start.width}px`, transform: `translate(${start.left - end.left}px, ${start.top - end.top}px)` },
+          { width: `${end.width}px`, transform: 'translate(0, 0)' },
+        ], { duration: 250, easing: getComputedStyle(document.documentElement).getPropertyValue('--notch-overshoot').trim() });
+      }
     });
   });
 
