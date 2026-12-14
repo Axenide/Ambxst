@@ -425,10 +425,11 @@ button:focus-visible {
   top: 50%;
   left: 0;
   width: var(--position);
-  height: 3px;
-  border-radius: 2px;
+  height: 14px;
   background: var(--shell-foreground);
   transform: translateY(-50%);
+  -webkit-mask: url("../assets/position-wave.svg") left center / 24px 14px repeat-x;
+  mask: url("../assets/position-wave.svg") left center / 24px 14px repeat-x;
 }
 .track-position-thumb {
   position: absolute;
