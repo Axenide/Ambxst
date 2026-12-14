@@ -149,6 +149,7 @@
     const wavePath = waveSvg?.querySelector('path');
     const waveCard = expanded.querySelector('.music-card');
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const wavePeriod = 28;
     let amplitude = 1;
     let phase = 0;
     let waveFrame = 0;
@@ -161,11 +162,11 @@
       waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 10`);
       let d = '';
       for (let x = 0; x <= fillWidth; x += 4) {
-        const y = 5 - 2.5 * amplitude * Math.sin(((x - phase) / 32) * Math.PI * 2);
+        const y = 5 - 2.5 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
         d += `${x === 0 ? 'M' : 'L'}${x} ${y.toFixed(2)} `;
       }
       if (fillWidth % 4 !== 0) {
-        const y = 5 - 2.5 * amplitude * Math.sin(((fillWidth - phase) / 32) * Math.PI * 2);
+        const y = 5 - 2.5 * amplitude * Math.sin(((fillWidth - phase) / wavePeriod) * Math.PI * 2);
         d += `L${fillWidth} ${y.toFixed(2)}`;
       }
       wavePath.setAttribute('d', d.trim());
