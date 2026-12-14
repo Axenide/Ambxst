@@ -432,43 +432,21 @@ button:focus-visible {
   background: var(--shell-foreground);
   transform: translateY(-50%);
 }
-.track-position-flat {
+.track-position-wave {
   position: absolute;
   top: 50%;
   left: 0;
   width: var(--position);
-  height: 3px;
-  border-radius: 2px;
-  background: var(--shell-foreground);
-  opacity: 0;
+  height: 10px;
+  overflow: visible;
   transform: translateY(-50%);
-  transition: opacity 300ms ease;
 }
-.track-position-fill {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: var(--position);
-  height: 14px;
-  background: var(--shell-foreground);
-  transform: translateY(-50%);
-  -webkit-mask: url("../assets/position-wave.svg") left center / 32px 10px repeat-x;
-  mask: url("../assets/position-wave.svg") left center / 32px 10px repeat-x;
-  transition: opacity 300ms ease;
-  animation: position-wave 0.9s linear infinite;
-}
-@keyframes position-wave {
-  to {
-    -webkit-mask-position-x: 32px;
-    mask-position-x: 32px;
-  }
-}
-.music-card[data-playing="false"] .track-position-fill {
-  opacity: 0;
-  animation-play-state: paused;
-}
-.music-card[data-playing="false"] .track-position-flat {
-  opacity: 1;
+.track-position-wave path {
+  fill: none;
+  stroke: var(--shell-foreground);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .track-position-thumb {
   position: absolute;
@@ -600,12 +578,6 @@ button:focus-visible {
   .notch-silhouette::after,
   .notch-shoulder-highlight-path,
   .dashboard-tabs button {
-    transition: none;
-  }
-  .track-position-fill {
-    animation: none;
-  }
-  .track-position-flat {
     transition: none;
   }
 }

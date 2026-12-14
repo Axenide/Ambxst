@@ -137,6 +137,7 @@
     });
   });
 
+  let startWave = () => {};
   const positionBar = expanded.querySelector('[data-position-bar]');
   const positionCurrent = expanded.querySelector('[data-position-current]');
   if (positionBar) {
@@ -145,6 +146,54 @@
     let dragging = false;
     const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     const positionStart = positionBar.querySelector('.track-position-start');
+    const waveSvg = positionBar.querySelector('[data-position-wave]');
+    const wavePath = waveSvg?.querySelector('path');
+    const waveCard = expanded.querySelector('.music-card');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let amplitude = 1;
+    let phase = 0;
+    let waveFrame = 0;
+    let lastWaveTime = 0;
+    function renderWave() {
+      if (!waveSvg || !wavePath) return;
+      const width = positionBar.clientWidth;
+      if (!width) return;
+      const fillWidth = Math.round(width * value);
+      waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 10`);
+      let d = '';
+      for (let x = 0; x <= fillWidth; x += 4) {
+        const y = 5 - 2.5 * amplitude * Math.sin(((x - phase) / 32) * Math.PI * 2);
+        d += `${x === 0 ? 'M' : 'L'}${x} ${y.toFixed(2)} `;
+      }
+      if (fillWidth % 4 !== 0) {
+        const y = 5 - 2.5 * amplitude * Math.sin(((fillWidth - phase) / 32) * Math.PI * 2);
+        d += `L${fillWidth} ${y.toFixed(2)}`;
+      }
+      wavePath.setAttribute('d', d.trim());
+    }
+    function tickWave(timestamp) {
+      const dt = Math.min(50, timestamp - (lastWaveTime || timestamp));
+      lastWaveTime = timestamp;
+      const playing = waveCard?.dataset.playing !== 'false';
+      if (reduceMotion.matches) {
+        amplitude = playing ? 1 : 0;
+      } else {
+        if (playing) phase += dt * 0.035;
+        const target = playing ? 1 : 0;
+        amplitude += (target - amplitude) * (1 - Math.exp(-dt / 80));
+        if (Math.abs(target - amplitude) < 0.002) amplitude = target;
+      }
+      renderWave();
+      if (playing || amplitude > 0 || dragging) waveFrame = requestAnimationFrame(tickWave);
+      else waveFrame = 0;
+    }
+    startWave = () => {
+      if (!waveFrame) waveFrame = requestAnimationFrame(tickWave);
+    };
+    addEventListener('resize', () => {
+      renderWave();
+      startWave();
+    });
     const renderPosition = () => {
       const percent = Math.round(value * 100);
       positionBar.style.setProperty('--position', `${percent}%`);
@@ -152,6 +201,8 @@
       positionBar.setAttribute('aria-valuenow', String(percent));
       positionBar.setAttribute('aria-valuetext', `${formatTime(Math.round(value * duration))} of ${formatTime(duration)}`);
       if (positionCurrent) positionCurrent.textContent = formatTime(Math.round(value * duration));
+      renderWave();
+      startWave();
     };
     const setFromPointer = (event) => {
       const rect = positionBar.getBoundingClientRect();
@@ -188,6 +239,7 @@
     musicCard.dataset.playing = String(!playing);
     playButton.setAttribute('aria-pressed', String(!playing));
     playButton.setAttribute('aria-label', !playing ? 'Pause' : 'Play');
+    startWave();
   });
 
   const modeButton = expanded.querySelector('[data-mode-button]');
