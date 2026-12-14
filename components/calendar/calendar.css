@@ -59,6 +59,7 @@
   color: #a3a3a3;
   font: inherit;
   cursor: pointer;
+  transition: color 250ms ease;
 }
 .calendar-weekday {
   color: #8b8b8b;
@@ -66,6 +67,7 @@
   line-height: 1;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  transition: color 250ms ease;
 }
 .calendar-day.is-weekend {
   color: var(--calendar-weekend);
@@ -76,6 +78,7 @@
 .calendar-date {
   font-size: 20px;
   line-height: 1.2;
+  transition: font-size 250ms ease, line-height 250ms ease, color 250ms ease;
 }
 .calendar-day.is-today {
   color: var(--calendar-accent);
@@ -145,5 +148,12 @@
   .calendar-empty-icon {
     width: 18px;
     height: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-day,
+  .calendar-weekday,
+  .calendar-date {
+    transition: none;
   }
 }

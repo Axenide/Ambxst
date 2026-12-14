@@ -159,10 +159,11 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
         if (Math.abs(scroller.scrollLeft - target) > 2) scrollToSelected();
       }
     }, 180);
-    if (scrollQueued) return;
+    if (scrollQueued || scrollAnimationFrame) return;
     scrollQueued = true;
     requestAnimationFrame(() => {
       scrollQueued = false;
+      if (scrollAnimationFrame) return;
       const center = scroller.scrollLeft + scroller.clientWidth / 2;
       let closestId = selectedId;
       let closestDistance = Infinity;
