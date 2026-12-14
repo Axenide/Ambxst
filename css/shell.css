@@ -166,6 +166,17 @@ button:focus-visible {
   background: var(--notch-color);
 }
 
+.notch-silhouette::after {
+  content: "";
+  position: absolute;
+  inset: 0 var(--notch-shoulder-radius);
+  border-radius: inherit;
+  background: linear-gradient(to top, rgb(var(--shell-foreground-rgb) / 25%), rgb(var(--shell-foreground-rgb) / 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
 .notch-shoulder {
   position: absolute;
   top: 0;
@@ -181,16 +192,17 @@ button:focus-visible {
   right: 0;
 }
 
-.notch-surface:has(.notch-hit-area:hover) .notch-silhouette::before,
-.notch-surface:has(.notch-hit-area:focus-visible) .notch-silhouette::before {
-  background:
-    linear-gradient(to top, rgb(var(--shell-foreground-rgb) / 25%), rgb(var(--shell-foreground-rgb) / 0)),
-    var(--notch-color);
+.notch-shoulder-highlight-path {
+  fill: url("#notch-shoulder-highlight");
+  opacity: 0;
+  transition: opacity 160ms ease;
 }
 
-.notch-surface:has(.notch-hit-area:hover) .notch-shoulder,
-.notch-surface:has(.notch-hit-area:focus-visible) .notch-shoulder {
-  fill: url("#notch-shoulder-highlight");
+.notch-surface:has(.notch-hit-area:hover) .notch-silhouette::after,
+.notch-surface:has(.notch-hit-area:focus-visible) .notch-silhouette::after,
+.notch-surface:has(.notch-hit-area:hover) .notch-shoulder-highlight-path,
+.notch-surface:has(.notch-hit-area:focus-visible) .notch-shoulder-highlight-path {
+  opacity: 1;
 }
 
 .notch-collapsed,
@@ -425,6 +437,8 @@ button:focus-visible {
   [data-dashboard-pane],
   .toolbar-button,
   .notch-hit-area,
+  .notch-silhouette::after,
+  .notch-shoulder-highlight-path,
   .dashboard-tabs button {
     transition: none;
   }
