@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/shell.css">
   <link rel="stylesheet" href="components/widgets/player.css">
   <link rel="stylesheet" href="components/calendar/calendar.css">
+  <link rel="stylesheet" href="components/tray/tray.css">
   <script src="js/shell.js" defer></script>
   <script src="components/widgets/player.js" defer></script>
   <script src="components/calendar/calendar.js" defer></script>
@@ -67,7 +68,7 @@
             <section class="dashboard-panel" data-notch-panel="dashboard" aria-label="Dashboard" hidden>
               <nav class="dashboard-tabs" aria-label="Dashboard sections">
                 <button type="button" data-dashboard-tab="widgets" aria-pressed="true">Widgets</button>
-                <button type="button" data-dashboard-tab="clipboard" aria-pressed="false">Clipboard</button>
+                <button type="button" data-dashboard-tab="tray" aria-pressed="false">Tray</button>
                 <button type="button" data-dashboard-tab="wallpapers" aria-pressed="false">Wallpapers</button>
               </nav>
               <div class="dashboard-panes">
@@ -77,7 +78,11 @@
                     <!-- @component:calendar -->
                   </article>
                 </section>
-                <section class="dashboard-pane simple-pane" data-dashboard-pane="clipboard" hidden><span class="pane-kicker">CLIPBOARD</span><h2>Saved for later</h2><div class="simple-card">A little progress each day adds up to big results.</div><div class="simple-card">Design notes · 2:14 PM</div></section>
+                <section class="dashboard-pane widgets-pane" data-dashboard-pane="tray" hidden aria-label="Tray">
+                  <article class="widget" style="--widget-cols: 7; --widget-rows: 1">
+                    <!-- @component:tray -->
+                  </article>
+                </section>
                 <section class="dashboard-pane simple-pane wallpaper-pane" data-dashboard-pane="wallpapers" hidden><span class="pane-kicker">WALLPAPERS</span><h2>Set the scene</h2><div class="wallpaper-swatches"><i></i><i></i><i></i><i></i></div></section>
               </div>
             </section>

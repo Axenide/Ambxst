@@ -3,6 +3,7 @@
   font: 14px/1.4 "Roboto Condensed", "Nimbus Sans Narrow", "Arial Narrow", sans-serif;
   --shell-foreground-rgb: 217 217 217;
   --shell-foreground: rgb(var(--shell-foreground-rgb));
+  --shell-muted-stroke: rgb(var(--shell-foreground-rgb) / 18%);
   --shell-highlight: rgb(var(--shell-foreground-rgb) / 25%);
   color: var(--shell-foreground);
   --notch-color: #050505;

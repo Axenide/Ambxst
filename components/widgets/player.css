@@ -49,7 +49,7 @@
   left: calc(var(--position) + 6px);
   height: 4px;
   border-radius: 2px;
-  background: rgb(var(--shell-foreground-rgb) / 18%);
+  background: var(--shell-muted-stroke);
   transform: translateY(-50%);
 }
 .track-position-wave {
