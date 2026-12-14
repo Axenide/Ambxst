@@ -1,0 +1,118 @@
+.calendar-component {
+  --calendar-accent: #5b9cf5;
+  --calendar-selected: #f2795c;
+  --calendar-weekend: #c98a80;
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--widget-unit) * 6 + var(--widgets-gap) * 2);
+  height: var(--widget-unit);
+  color: var(--shell-foreground);
+}
+.calendar-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 24px;
+  height: 76px;
+  padding: 0 24px;
+}
+.calendar-month {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.calendar-days {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 14px;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.calendar-days::-webkit-scrollbar {
+  display: none;
+}
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 64px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #a3a3a3;
+  font: inherit;
+  cursor: pointer;
+}
+.calendar-weekday {
+  color: #8b8b8b;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.calendar-day.is-weekend {
+  color: var(--calendar-weekend);
+}
+.calendar-day.is-weekend .calendar-weekday {
+  color: var(--calendar-weekend);
+}
+.calendar-date {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.calendar-day.is-today {
+  color: var(--calendar-accent);
+}
+.calendar-day.is-today .calendar-weekday {
+  color: var(--calendar-accent);
+}
+.calendar-day.is-selected {
+  color: var(--calendar-selected);
+}
+.calendar-day.is-selected .calendar-weekday {
+  color: var(--calendar-selected);
+  font-weight: 700;
+}
+.calendar-day.is-selected .calendar-date {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+}
+.calendar-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--calendar-accent);
+  visibility: hidden;
+}
+.calendar-day.has-event .calendar-dot {
+  visibility: visible;
+}
+.calendar-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding-bottom: 14px;
+}
+.calendar-empty-icon {
+  width: 22px;
+  height: 22px;
+  background: #8b8b8b;
+  -webkit-mask: url("../../vendor/phosphor/assets/fill/calendar-check-fill.svg") center / contain no-repeat;
+  mask: url("../../vendor/phosphor/assets/fill/calendar-check-fill.svg") center / contain no-repeat;
+}
+.calendar-empty p {
+  margin: 0;
+  color: #a3a3a3;
+  font-size: 17px;
+  line-height: 1.2;
+}

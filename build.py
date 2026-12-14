@@ -6,17 +6,20 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-WIDGET_PATTERN = re.compile(r"^(?P<indent>[ ]*)<!-- @widget:(?P<name>[a-z]+) -->\n", re.MULTILINE)
+INCLUDE_PATTERN = re.compile(
+    r"^(?P<indent>[ ]*)<!-- @(?P<kind>widget|component):(?P<name>[a-z]+) -->\n", re.MULTILINE
+)
 
 
 def build() -> str:
     template = (ROOT / "src" / "index.html").read_text()
 
     def replace(match: re.Match) -> str:
-        fragment = (ROOT / "components" / "widgets" / f"{match.group('name')}.html").read_text()
+        folder = "widgets" if match.group("kind") == "widget" else match.group("name")
+        fragment = (ROOT / "components" / folder / f"{match.group('name')}.html").read_text()
         return fragment if fragment.endswith("\n") else fragment + "\n"
 
-    return WIDGET_PATTERN.sub(replace, template)
+    return INCLUDE_PATTERN.sub(replace, template)
 
 
 def main() -> None:
