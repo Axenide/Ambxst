@@ -8,6 +8,12 @@
   height: var(--widget-unit);
   color: var(--shell-foreground);
 }
+.calendar-component.widget {
+  width: calc(var(--widget-unit) * var(--widget-cols));
+}
+.calendar-pane .calendar-component {
+  width: calc(var(--widget-unit) * 6 + var(--widgets-gap) * 2);
+}
 .calendar-strip {
   display: flex;
   flex: none;

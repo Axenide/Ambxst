@@ -1,6 +1,4 @@
-(() => {
-  const root = document.querySelector('[data-calendar]');
-  if (!root) return;
+document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   const scroller = root.querySelector('[data-calendar-days]');
   const message = root.querySelector('[data-calendar-message]');
@@ -68,16 +66,22 @@
   function scrollToSelected() {
     const selected = scroller.querySelector('.is-selected');
     if (selected && scroller.clientWidth) {
-      scroller.scrollLeft = selected.offsetLeft - (selected.offsetWidth + 14) * 3.2;
+      const before = Math.min(
+        (selected.offsetWidth + 14) * 3.2,
+        Math.max(0, scroller.clientWidth - selected.offsetWidth - 8),
+      );
+      scroller.scrollLeft = selected.offsetLeft - before;
     }
   }
 
-  const pane = root.closest('[data-dashboard-pane]');
-  if (pane) {
+  const watchVisibility = (element) => {
+    if (!element) return;
     new MutationObserver(() => {
-      if (!pane.hidden) requestAnimationFrame(scrollToSelected);
-    }).observe(pane, { attributes: true, attributeFilter: ['hidden'] });
-  }
+      if (!element.hidden) requestAnimationFrame(scrollToSelected);
+    }).observe(element, { attributes: true, attributeFilter: ['hidden'] });
+  };
+  watchVisibility(root.closest('[data-dashboard-pane]'));
+  watchVisibility(root.closest('[data-notch-panel]'));
   requestAnimationFrame(scrollToSelected);
 
   scroller.addEventListener(
@@ -90,4 +94,4 @@
     },
     { passive: false },
   );
-})();
+});
