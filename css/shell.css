@@ -7,8 +7,11 @@
   color: var(--shell-foreground);
   --notch-color: #050505;
   --notch-width: 200px;
-  --notch-content-width: 800px;
-  --notch-content-height: 200px;
+  --widget-unit: 128px;
+  --widget-cols: 2;
+  --widget-rows: 1;
+  --notch-content-width: calc(var(--widget-unit) * 6 + var(--widgets-gap) * 2 + var(--notch-padding) * 2);
+  --notch-content-height: calc(var(--widget-unit) + 38px + var(--notch-padding) * 2);
   --notch-collapsed-height: 40px;
   --notch-collapsed-radius: 20px;
   --notch-shoulder-radius: 20px;
@@ -348,14 +351,18 @@ button:focus-visible {
 [data-dashboard-pane] { transition: opacity 150ms ease; }
 .is-transparent { opacity: 0; }
 
-.dashboard-panel { width: 768px; height: 168px; padding: 0; }
+.dashboard-panel { width: max-content; padding: 0; }
 .dashboard-panes { position: relative; width: max-content; height: max-content; }
 .dashboard-tabs { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 24px; margin: 0 0 14px; }
 .dashboard-tabs button { flex: 1 1 0; height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; white-space: nowrap; transition: background 150ms ease,color 150ms ease; }
 .dashboard-tabs button[aria-pressed="true"] { background: #171717; color: var(--shell-foreground); }
-.dashboard-pane { width: 768px; height: 130px; }
-.widgets-pane { display: grid; grid-template-columns: 252px 334px 142px; gap: var(--widgets-gap); }
-.widgets-pane > article { position: relative; min-width: 0; height: 130px; }
+.dashboard-pane { width: max-content; }
+.widgets-pane { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: var(--widgets-gap); }
+.widgets-pane > article { position: relative; min-width: 0; }
+.widget {
+  width: calc(var(--widget-unit) * var(--widget-cols));
+  height: calc(var(--widget-unit) * var(--widget-rows));
+}
 .widgets-pane .music-card::after,
 .widgets-pane .usage-card::before {
   content: "";
