@@ -145,7 +145,6 @@
     let value = 0.34;
     let dragging = false;
     const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-    const positionStart = positionBar.querySelector('.track-position-start');
     const waveSvg = positionBar.querySelector('[data-position-wave]');
     const wavePath = waveSvg?.querySelector('path');
     const waveCard = expanded.querySelector('.music-card');
@@ -197,7 +196,6 @@
     const renderPosition = () => {
       const percent = Math.round(value * 100);
       positionBar.style.setProperty('--position', `${percent}%`);
-      if (positionStart) positionStart.style.opacity = value > 0 ? '1' : '0';
       positionBar.setAttribute('aria-valuenow', String(percent));
       positionBar.setAttribute('aria-valuetext', `${formatTime(Math.round(value * duration))} of ${formatTime(duration)}`);
       if (positionCurrent) positionCurrent.textContent = formatTime(Math.round(value * duration));

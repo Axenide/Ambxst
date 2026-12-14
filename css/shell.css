@@ -422,16 +422,6 @@ button:focus-visible {
   -webkit-mask-image: linear-gradient(to right, transparent var(--position), #000 var(--position));
   mask-image: linear-gradient(to right, transparent var(--position), #000 var(--position));
 }
-.track-position-start {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--shell-foreground);
-  transform: translateY(-50%);
-}
 .track-position-wave {
   position: absolute;
   top: 50%;
