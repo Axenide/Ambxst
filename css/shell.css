@@ -31,7 +31,7 @@
   --toolbar-divider-height: 20px;
   --separator-width: 1px;
   --separator-color: rgb(255 255 255 / 14%);
-  --widget-separator-inset: 0px;
+  --widget-separator-inset: 4px;
 }
 
 * {
