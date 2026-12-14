@@ -31,7 +31,7 @@
   --toolbar-divider-height: 20px;
   --separator-width: 1px;
   --separator-color: rgb(255 255 255 / 14%);
-  --widget-separator-inset: 4px;
+  --widget-separator-margin: 4px;
 }
 
 * {
@@ -367,15 +367,22 @@ button:focus-visible {
 [data-dashboard-tab="tray"] { --dashboard-tab-icon: url("../vendor/phosphor/assets/bold/tray-bold.svg"); }
 [data-dashboard-tab="wallpapers"] { --dashboard-tab-icon: url("../vendor/phosphor/assets/bold/image-square-bold.svg"); }
 .dashboard-pane { width: max-content; }
-.widgets-pane { display: grid; grid-auto-flow: column; grid-auto-columns: auto; }
+.widgets-pane {
+  --widget-separator-clearance: calc(var(--widget-separator-margin) + var(--separator-width) / 2);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+}
 .widgets-pane > article { position: relative; min-width: 0; }
+.widgets-pane > .widget:not(:last-child) { padding-inline-end: var(--widget-separator-clearance); }
+.widgets-pane > .widget + .widget { padding-inline-start: var(--widget-separator-clearance); }
 .widgets-pane > .widget + .widget::before {
   content: "";
   position: absolute;
-  top: var(--widget-separator-inset);
-  bottom: var(--widget-separator-inset);
-  left: calc(var(--separator-width) * -0.5);
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--widget-separator-clearance));
   width: var(--separator-width);
+  margin: var(--widget-separator-margin);
   background: var(--separator-color);
   pointer-events: none;
 }
