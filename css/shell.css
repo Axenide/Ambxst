@@ -353,18 +353,15 @@ button:focus-visible {
 .dashboard-panel { width: max-content; padding: 0; }
 .dashboard-panes { position: relative; width: max-content; height: max-content; }
 .dashboard-tabs { display: flex; align-items: center; justify-content: flex-start; contain: inline-size; gap: 24px; height: 24px; margin: 0 0 14px; }
-.dashboard-tabs button { display: grid; grid-template-columns: minmax(24px, 1fr) minmax(0, max-content) minmax(0, 1fr); align-items: center; flex: 0 1 var(--widget-unit); min-width: 0; max-width: var(--widget-unit); height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; transition: background 150ms ease,color 150ms ease; }
+.dashboard-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 0 1 var(--widget-unit); min-width: 0; max-width: var(--widget-unit); height: 100%; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; transition: background 150ms ease,color 150ms ease; }
 .dashboard-tabs button[aria-pressed="true"] { background: #171717; color: var(--shell-foreground); }
-.dashboard-tab-label { grid-column: 2; grid-row: 1; justify-self: center; max-width: 100%; min-width: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-tab-icon {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-  width: 24px;
-  height: 24px;
+  flex: 0 0 16px;
+  height: 16px;
   background: currentColor;
-  -webkit-mask: var(--dashboard-tab-icon) 4px center / 16px 16px no-repeat;
-  mask: var(--dashboard-tab-icon) 4px center / 16px 16px no-repeat;
+  -webkit-mask: var(--dashboard-tab-icon) center / contain no-repeat;
+  mask: var(--dashboard-tab-icon) center / contain no-repeat;
 }
 [data-dashboard-tab="widgets"] { --dashboard-tab-icon: url("../vendor/phosphor/assets/bold/squares-four-bold.svg"); }
 [data-dashboard-tab="tray"] { --dashboard-tab-icon: url("../vendor/phosphor/assets/bold/tray-bold.svg"); }
