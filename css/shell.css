@@ -185,7 +185,7 @@ button:focus-visible {
 
 .toolbar-button:hover,
 .toolbar-button[aria-expanded="true"] {
-  background: rgb(var(--shell-foreground-rgb) / 15%);
+  background: rgb(var(--shell-foreground-rgb) / 25%);
 }
 
 .notch-window { position: relative; width: max-content; }
