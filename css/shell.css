@@ -424,7 +424,7 @@ button:focus-visible {
   top: 50%;
   left: 0;
   width: max(0px, calc(var(--position) - 8px));
-  height: 14px;
+  height: 12px;
   overflow: visible;
   transform: translateY(-50%);
 }

@@ -159,9 +159,9 @@
       const width = positionBar.clientWidth;
       if (!width) return;
       const fillWidth = Math.max(0, Math.round(width * value) - 8);
-      waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 14`);
-      const waveY = (x) => 7 - 5 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
-      const waveSlope = (x) => -5 * amplitude * Math.cos(((x - phase) / wavePeriod) * Math.PI * 2) * ((Math.PI * 2) / wavePeriod);
+      waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 12`);
+      const waveY = (x) => 6 - 4 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
+      const waveSlope = (x) => -4 * amplitude * Math.cos(((x - phase) / wavePeriod) * Math.PI * 2) * ((Math.PI * 2) / wavePeriod);
       let d = `M0 ${waveY(0).toFixed(2)}`;
       for (let x0 = 0; x0 < fillWidth; x0 += wavePeriod / 4) {
         const x1 = Math.min(fillWidth, x0 + wavePeriod / 4);
