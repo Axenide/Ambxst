@@ -353,7 +353,7 @@ button:focus-visible {
 .widgets-pane > article { min-width: 0; height: 90px; }
 .widgets-pane .music-card { display: grid; grid-template-columns: 90px 1fr; grid-template-rows: minmax(0, 1fr) 24px 14px; column-gap: 16px; padding: 0; }
 .widgets-pane .album-art { grid-row: 1 / 4; width: 90px; height: 90px; border-radius: 17px; }
-.widgets-pane .track-info { align-self: end; gap: 0; overflow: visible; white-space: nowrap; line-height: 1.1; }
+.widgets-pane .track-info { align-self: center; gap: 0; overflow: visible; white-space: nowrap; }
 .track-position {
   --position: 34%;
   position: relative;
@@ -397,10 +397,9 @@ button:focus-visible {
   outline-offset: 2px;
   border-radius: 4px;
 }
-.widgets-pane .track-info strong { font-size: 19px; line-height: 1.1; font-weight: 750; letter-spacing: -.015em; }
-.widgets-pane .track-info span { color: #c5c5c5; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; }
-.widgets-pane .track-info small { color: #999; font-size: 13px; line-height: 1; letter-spacing: -.01em; }
-.widgets-pane .music-controls { display: flex; align-items: center; justify-content: space-between; gap: 0; width: 98px; margin-left: 22px; font-size: 14px; transform: translateY(-3px); }
+.widgets-pane .track-info strong { font-size: 19px; line-height: 1.15; font-weight: 750; letter-spacing: -.015em; }
+.widgets-pane .track-info small { color: #999; font-size: 13px; line-height: 1.15; letter-spacing: -.01em; }
+.widgets-pane .music-controls { display: flex; align-items: center; justify-content: space-between; gap: 0; width: 98px; margin-left: 22px; font-size: 14px; }
 .widgets-pane .music-controls > span { display: grid; width: 16px; height: 20px; place-items: center; }
 .media-icon {
   width: 16px;
