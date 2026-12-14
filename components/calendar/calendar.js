@@ -10,11 +10,21 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     '2024-06-28': 'Release review · 16:00',
     '2024-07-01': 'Planning · 09:00',
   };
-  const todayId = '2024-06-28';
-  let selectedId = '2024-06-29';
-
   const isoId = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const demoDayId = (offset) => isoId(new Date(2024, 5, 28 + offset));
+  const yesterdayId = demoDayId(-1);
+  const todayId = demoDayId(0);
+  const tomorrowId = demoDayId(1);
+  let selectedId = tomorrowId;
+
+  function emptyMessage(id) {
+    if (id === yesterdayId) return 'Nothing yesterday';
+    if (id === todayId) return 'Nothing for today';
+    if (id === tomorrowId) return 'Nothing tomorrow';
+    const date = new Date(`${id}T00:00:00`);
+    return `Nothing on ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
+  }
 
   function render() {
     const scrollLeft = scroller.scrollLeft;
@@ -60,7 +70,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       cursor.setDate(cursor.getDate() + 1);
     }
     scroller.scrollLeft = scrollLeft;
-    message.textContent = events[selectedId] ?? 'Nothing for today';
+    message.textContent = events[selectedId] ?? emptyMessage(selectedId);
   }
 
   render();
@@ -76,7 +86,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       if (isSelected) button.setAttribute('aria-current', 'date');
       else button.removeAttribute('aria-current');
     });
-    message.textContent = events[id] ?? 'Nothing for today';
+    message.textContent = events[id] ?? emptyMessage(id);
     if (scroll) scrollToSelected();
   }
 
