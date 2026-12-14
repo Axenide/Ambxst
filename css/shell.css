@@ -206,6 +206,14 @@ button:focus-visible {
   opacity: 1;
 }
 
+.notch-host.is-expanded .notch-surface:has(.notch-hit-area:hover) .notch-silhouette::after,
+.notch-host.is-expanded .notch-surface:has(.notch-hit-area:focus-visible) .notch-silhouette::after,
+.notch-host.is-expanded .notch-surface:has(.notch-hit-area:hover) .notch-shoulder-highlight-path,
+.notch-host.is-expanded .notch-surface:has(.notch-hit-area:focus-visible) .notch-shoulder-highlight-path {
+  opacity: 0;
+  transition-duration: 250ms;
+}
+
 .notch-collapsed,
 .notch-expanded {
   position: relative;
