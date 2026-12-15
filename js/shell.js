@@ -31,6 +31,7 @@
   const empty = expanded.querySelector('[data-launcher-empty]');
   let selectedApp = null;
   let selectedIndex = -1;
+  let lastArrowStepAt = 0;
   let filteredEntries = [];
   let listScrollToken = 0;
   let wheelScrollTarget = null;
@@ -971,12 +972,12 @@ sys.stdout.write(json.dumps(out))
   search?.addEventListener('keydown', (event) => {
     if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     if (!filteredEntries.length) return;
-    if (event.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      moveAppSelection(1);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      moveAppSelection(-1);
+      const now = performance.now();
+      if (event.repeat && now - lastArrowStepAt < 120) return;
+      lastArrowStepAt = now;
+      moveAppSelection(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'Home') {
       event.preventDefault();
       selectAppByIndex(0);
