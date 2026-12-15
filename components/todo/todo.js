@@ -17,12 +17,12 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
   function closeEditor() {
     form.reset();
     form.hidden = true;
-    add.hidden = false;
+    add.classList.remove('is-editing');
     add.focus({ preventScroll: true });
   }
 
   add.addEventListener('click', () => {
-    add.hidden = true;
+    add.classList.add('is-editing');
     form.hidden = false;
     input.focus({ preventScroll: true });
   });

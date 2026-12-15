@@ -1,4 +1,5 @@
 .todo-component {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -31,7 +32,7 @@
   transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
 }
 .todo-add:hover,
-.todo-composer:focus-within {
+.todo-component:has(.todo-composer:focus-within) .todo-add {
   border-color: rgb(255 255 255 / 34%);
   background: rgb(255 255 255 / 7%);
   color: #fff;
@@ -44,6 +45,18 @@
   background: #bfc2c4;
   -webkit-mask: url("../../vendor/phosphor/assets/bold/plus-circle-bold.svg") center / contain no-repeat;
   mask: url("../../vendor/phosphor/assets/bold/plus-circle-bold.svg") center / contain no-repeat;
+}
+.todo-add.is-editing .todo-add-text {
+  visibility: hidden;
+}
+.todo-composer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 6px 6px 6px 33px;
+  border: 0;
+  background: transparent;
 }
 .todo-composer[hidden] {
   display: none;
