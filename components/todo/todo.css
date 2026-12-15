@@ -13,8 +13,10 @@
   flex: none;
   align-items: center;
   width: 100%;
+  height: calc(var(--widget-unit) / 4);
   margin: 0;
-  padding: 4px;
+  padding: 6px;
+  line-height: 1.2;
   border: 1px solid rgb(255 255 255 / 19%);
   border-radius: var(--shell-radius-base);
   background: rgb(255 255 255 / 4%);
@@ -65,7 +67,7 @@
   flex-direction: column;
   gap: 0;
   min-height: 0;
-  margin: 4px 0 0;
+  margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
@@ -76,7 +78,8 @@
   align-items: center;
   gap: 0;
   min-width: 0;
-  padding: 4px;
+  height: calc(var(--widget-unit) / 4);
+  padding: 6px;
   border-radius: var(--shell-radius-base);
 }
 .todo-item:hover,
@@ -92,6 +95,7 @@
   min-width: 0;
   color: #c9cbcc;
   font-size: 14px;
+  line-height: 1.2;
   cursor: pointer;
 }
 .todo-check {
