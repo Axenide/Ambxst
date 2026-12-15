@@ -320,10 +320,25 @@
   const filterApps = () => {
     if (!search) return;
     const query = normalizeSearchText(search.value.trim());
-    filteredEntries = catalogEntries
+    const nextEntries = catalogEntries
       ? catalogEntries.filter((entry) => !query || entrySearchText(entry).includes(query))
       : [];
-    renderFilteredApps();
+    const canReuse =
+      filteredEntries.length === nextEntries.length &&
+      filteredEntries.every((entry, index) => entry === nextEntries[index]) &&
+      apps.length > 0 &&
+      apps.every((row, index) => row.dataset.appId === nextEntries[index]?.id);
+    filteredEntries = nextEntries;
+    if (canReuse) {
+      const generation = ++renderGeneration;
+      cancelListScrollAnimation();
+      if (appList) appList.scrollTop = 0;
+      selectAppByIndex(query && filteredEntries.length ? 0 : null);
+      scheduleRemainingAppRows(generation);
+    } else {
+      renderFilteredApps();
+      if (query && filteredEntries.length) selectAppByIndex(0);
+    }
     if (empty) {
       const anyVisible = filteredEntries.length > 0;
       if (!anyVisible && catalogEntries) empty.textContent = 'No apps found. Try another search.';
