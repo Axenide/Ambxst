@@ -102,7 +102,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   function moveSelection(direction) {
     const current = scroller.querySelector('.is-selected');
     const target = direction < 0 ? current?.previousElementSibling : current?.nextElementSibling;
-    if (target) selectDay(target.dataset.date, true);
+    if (target?.classList.contains('calendar-day')) selectDay(target.dataset.date, true);
   }
 
   scroller.addEventListener('keydown', (event) => {
@@ -113,12 +113,120 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   });
 
   let scrollAnimationFrame = 0;
+  let wheelDestination = null;
+  let lastWheelAt = 0;
+  let wheelDuration = 250;
+  let wheelFrameTime = 0;
+  let wheelPosition = null;
+  const days = [...scroller.querySelectorAll('.calendar-day')];
+  const dayIndex = (id) => days.findIndex((day) => day.dataset.date === id);
+  const centerOffset = (day) => {
+    const strip = scroller.getBoundingClientRect();
+    const tile = day.getBoundingClientRect();
+    return tile.left + tile.width / 2 - (strip.left + strip.width / 2);
+  };
+  const centeredScrollLeft = (day) => scroller.scrollLeft + centerOffset(day);
+
+  function selectNearestToCenter() {
+    if (!days.length || !scroller.clientWidth) return;
+    const first = days[0].getBoundingClientRect();
+    const last = days[days.length - 1].getBoundingClientRect();
+    const pitch = (last.left + last.width / 2 - first.left - first.width / 2) / (days.length - 1);
+    if (!Number.isFinite(pitch) || pitch <= 0) return;
+    const center = scroller.getBoundingClientRect().left + scroller.clientWidth / 2;
+    const candidate = Math.max(0, Math.min(days.length - 1, Math.round((center - first.left - first.width / 2) / pitch)));
+    let closest = days[candidate];
+    let closestDistance = Math.abs(centerOffset(closest));
+    for (const index of [candidate - 1, candidate + 1]) {
+      if (index < 0 || index >= days.length) continue;
+      const distance = Math.abs(centerOffset(days[index]));
+      if (distance < closestDistance) {
+        closest = days[index];
+        closestDistance = distance;
+      }
+    }
+    const id = closest.dataset.date;
+    if (id !== selectedId) selectDay(id);
+  }
+
+  function animateWheelDestination(now) {
+    if (!scroller.clientWidth) {
+      wheelDestination = null;
+      scrollAnimationFrame = 0;
+      wheelFrameTime = 0;
+      wheelPosition = null;
+      return;
+    }
+    if (wheelDestination === null) {
+      scrollAnimationFrame = 0;
+      return;
+    }
+    const deltaTime = wheelFrameTime ? now - wheelFrameTime : 16;
+    wheelFrameTime = now;
+    const target = centeredScrollLeft(days[wheelDestination]);
+    wheelPosition ??= scroller.scrollLeft;
+    const difference = target - wheelPosition;
+    const factor = 1 - Math.exp((-4 * deltaTime) / wheelDuration);
+    wheelPosition += difference * factor;
+    scroller.scrollLeft = wheelPosition;
+    if (Math.abs(difference) <= 1) {
+      scroller.scrollLeft = target;
+      selectNearestToCenter();
+      wheelDestination = null;
+      wheelPosition = null;
+      scrollAnimationFrame = 0;
+      wheelFrameTime = 0;
+      return;
+    }
+    selectNearestToCenter();
+    scrollAnimationFrame = requestAnimationFrame(animateWheelDestination);
+  }
+
+  function startWheelAnimation() {
+    if (reduceMotion.matches) {
+      if (scrollAnimationFrame) cancelAnimationFrame(scrollAnimationFrame);
+      scrollAnimationFrame = 0;
+      wheelFrameTime = 0;
+      scroller.scrollLeft = centeredScrollLeft(days[wheelDestination]);
+      selectNearestToCenter();
+      wheelDestination = null;
+      return;
+    }
+    if (!scrollAnimationFrame) {
+      wheelFrameTime = 0;
+      scrollAnimationFrame = requestAnimationFrame(animateWheelDestination);
+    }
+  }
+
+  function clearWheelDestination() {
+    wheelDestination = null;
+    if (scrollAnimationFrame) cancelAnimationFrame(scrollAnimationFrame);
+    scrollAnimationFrame = 0;
+    wheelFrameTime = 0;
+    wheelPosition = null;
+  }
+
+  function moveWheelDestination(direction) {
+    const now = performance.now();
+    const elapsed = lastWheelAt ? now - lastWheelAt : 250;
+    wheelDuration = Math.max(70, Math.min(250, elapsed * 1.5));
+    lastWheelAt = now;
+    if (wheelDestination === null) {
+      if (scrollAnimationFrame) cancelAnimationFrame(scrollAnimationFrame);
+      scrollAnimationFrame = 0;
+      wheelFrameTime = 0;
+      wheelDestination = dayIndex(selectedId);
+      wheelPosition = scroller.scrollLeft;
+    }
+    wheelDestination = Math.max(0, Math.min(days.length - 1, wheelDestination + direction));
+    startWheelAnimation();
+  }
+
   function scrollToSelected(instant = false) {
     const selected = scroller.querySelector('.is-selected');
     if (!selected || !scroller.clientWidth) return;
-    const target = selected.offsetLeft - (scroller.clientWidth - selected.offsetWidth) / 2;
-    cancelAnimationFrame(scrollAnimationFrame);
-    scrollAnimationFrame = 0;
+    clearWheelDestination();
+    const target = centeredScrollLeft(selected);
     if (instant || reduceMotion.matches) {
       scroller.scrollLeft = target;
       return;
@@ -151,6 +259,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     if (!element) return;
     new MutationObserver(() => {
       if (!element.hidden) requestAnimationFrame(centerWhenSettled);
+      else clearWheelDestination();
     }).observe(element, { attributes: true, attributeFilter: ['hidden'] });
   };
   watchVisibility(root.closest('[data-dashboard-pane]'));
@@ -173,7 +282,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       if (Math.abs(wheelAccumulator) < 40) return;
       const direction = Math.sign(wheelAccumulator);
       wheelAccumulator = 0;
-      moveSelection(direction);
+      moveWheelDestination(direction);
     },
     { passive: false },
   );
@@ -185,7 +294,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     recenterTimer = setTimeout(() => {
       const selected = scroller.querySelector('.is-selected');
       if (selected) {
-        const target = selected.offsetLeft - (scroller.clientWidth - selected.offsetWidth) / 2;
+        const target = centeredScrollLeft(selected);
         if (Math.abs(scroller.scrollLeft - target) > 2) scrollToSelected();
       }
     }, 180);
@@ -194,17 +303,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     requestAnimationFrame(() => {
       scrollQueued = false;
       if (scrollAnimationFrame) return;
-      const center = scroller.scrollLeft + scroller.clientWidth / 2;
-      let closestId = selectedId;
-      let closestDistance = Infinity;
-      scroller.querySelectorAll('.calendar-day').forEach((day) => {
-        const distance = Math.abs(day.offsetLeft + day.offsetWidth / 2 - center);
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closestId = day.dataset.date;
-        }
-      });
-      if (closestId !== selectedId) selectDay(closestId);
+      selectNearestToCenter();
     });
   });
 });

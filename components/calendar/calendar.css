@@ -4,6 +4,7 @@
   --calendar-weekend: #c98a80;
   --calendar-days: 7;
   --calendar-gap: 8px;
+  --calendar-cell-width: calc((100% - (var(--calendar-days) - 1) * var(--calendar-gap)) / var(--calendar-days));
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -38,12 +39,18 @@
   -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
+.calendar-days::before,
+.calendar-days::after {
+  content: "";
+  align-self: stretch;
+  flex: 0 0 calc((100% - var(--calendar-cell-width)) / 2 - var(--calendar-gap));
+}
 .calendar-days::-webkit-scrollbar {
   display: none;
 }
 .calendar-day {
   display: flex;
-  flex: 0 0 calc((100% - (var(--calendar-days) - 1) * var(--calendar-gap)) / var(--calendar-days));
+  flex: 0 0 var(--calendar-cell-width);
   flex-direction: column;
   align-items: center;
   gap: 6px;
