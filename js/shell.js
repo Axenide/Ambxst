@@ -788,38 +788,58 @@ sys.stdout.write(json.dumps(out))
     focusView(view);
   };
 
-  dashboardTabs.forEach((button) => {
-    button.addEventListener('click', () => {
-      const tab = button.dataset.dashboardTab;
-      const currentTab = dashboardTabs.find((item) => item.getAttribute('aria-pressed') === 'true');
-      if (currentTab === button) return;
-      const previousTab = currentTab?.dataset.dashboardTab;
-      const previousIndex = dashboardTabs.indexOf(currentTab);
-      const nextIndex = dashboardTabs.indexOf(button);
-      const start = dashboardTabNav.getBoundingClientRect();
-      tabMotion?.cancel();
-      dashboardTabs.forEach((item) => {
-        item.setAttribute('aria-pressed', String(item === button));
-      });
-      const direction = nextIndex > previousIndex ? 1 : -1;
-      const incoming = dashboardPanes.find((pane) => pane.dataset.dashboardPane === tab);
-      const outgoing = dashboardPanes.find((pane) => pane.dataset.dashboardPane === previousTab);
-      if (!reducedMotion.matches && incoming) incoming.style.setProperty('--pane-shift', `${direction * 20}%`);
-      if (!reducedMotion.matches && outgoing) outgoing.style.setProperty('--pane-shift', `${direction * -20}%`);
-      swapPanels(dashboardPanes, dashboardPanes.find((pane) => pane.dataset.dashboardPane === tab), true);
-      if (!reducedMotion.matches && incoming) {
-        incoming.getBoundingClientRect();
-        incoming.style.removeProperty('--pane-shift');
-      }
-      sizeToExpandedView();
-      const end = dashboardTabNav.getBoundingClientRect();
-      if (!reducedMotion.matches) {
-        tabMotion = dashboardTabNav.animate([
-          { width: `${start.width}px`, transform: `translate(${start.left - end.left}px, ${start.top - end.top}px)` },
-          { width: `${end.width}px`, transform: 'translate(0, 0)' },
-        ], { duration: 250, easing: getComputedStyle(document.documentElement).getPropertyValue('--notch-overshoot').trim() });
-      }
+  const activateDashboardTab = (button) => {
+    const tab = button.dataset.dashboardTab;
+    const currentTab = dashboardTabs.find((item) => item.getAttribute('aria-pressed') === 'true');
+    if (currentTab === button) return;
+    const previousTab = currentTab?.dataset.dashboardTab;
+    const previousIndex = dashboardTabs.indexOf(currentTab);
+    const nextIndex = dashboardTabs.indexOf(button);
+    const start = dashboardTabNav.getBoundingClientRect();
+    tabMotion?.cancel();
+    dashboardTabs.forEach((item) => {
+      item.setAttribute('aria-pressed', String(item === button));
     });
+    const direction = nextIndex > previousIndex ? 1 : -1;
+    const incoming = dashboardPanes.find((pane) => pane.dataset.dashboardPane === tab);
+    const outgoing = dashboardPanes.find((pane) => pane.dataset.dashboardPane === previousTab);
+    if (!reducedMotion.matches && incoming) incoming.style.setProperty('--pane-shift', `${direction * 20}%`);
+    if (!reducedMotion.matches && outgoing) outgoing.style.setProperty('--pane-shift', `${direction * -20}%`);
+    swapPanels(dashboardPanes, dashboardPanes.find((pane) => pane.dataset.dashboardPane === tab), true);
+    if (!reducedMotion.matches && incoming) {
+      incoming.getBoundingClientRect();
+      incoming.style.removeProperty('--pane-shift');
+    }
+    sizeToExpandedView();
+    const end = dashboardTabNav.getBoundingClientRect();
+    if (!reducedMotion.matches) {
+      tabMotion = dashboardTabNav.animate([
+        { width: `${start.width}px`, transform: `translate(${start.left - end.left}px, ${start.top - end.top}px)` },
+        { width: `${end.width}px`, transform: 'translate(0, 0)' },
+      ], { duration: 250, easing: getComputedStyle(document.documentElement).getPropertyValue('--notch-overshoot').trim() });
+    }
+  };
+
+  dashboardTabs.forEach((button) => {
+    button.addEventListener('click', () => activateDashboardTab(button));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab' || !event.ctrlKey || event.altKey || event.metaKey) return;
+    if (requestedView !== 'dashboard' || !notch.classList.contains('is-expanded')) return;
+    const currentIndex = Math.max(
+      0,
+      dashboardTabs.findIndex((item) => item.getAttribute('aria-pressed') === 'true'),
+    );
+    const nextIndex = event.shiftKey
+      ? (currentIndex - 1 + dashboardTabs.length) % dashboardTabs.length
+      : (currentIndex + 1) % dashboardTabs.length;
+    const nextButton = dashboardTabs[nextIndex];
+    if (!nextButton) return;
+    event.preventDefault();
+    const focusWasOnTab = dashboardTabs.includes(document.activeElement);
+    activateDashboardTab(nextButton);
+    if (focusWasOnTab) nextButton.focus({ preventScroll: true });
   });
 
   search?.addEventListener('input', () => {
