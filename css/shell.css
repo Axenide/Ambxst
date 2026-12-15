@@ -438,20 +438,37 @@ button {
 .app-list { margin-top: 8px; max-height: 240px; overflow-y: auto; }
 .app-list [data-highlight-surface].is-positioned { transition-timing-function: cubic-bezier(0.333333, 0, 0.666667, 1); }
 .app-list-spacer { width: 100%; }
+@property --fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.app-list,
+.todo-list {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  --mask-fade-size: 24px;
+  transition:
+    --fade-top 300ms ease,
+    --fade-bottom 300ms ease;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+}
+.todo-list {
+  --mask-fade-size: 12px;
+}
 .app-list.mask-fade-top,
 .todo-list.mask-fade-top {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000);
-  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000);
+  --fade-top: var(--mask-fade-size);
 }
 .app-list.mask-fade-bottom,
 .todo-list.mask-fade-bottom {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
-}
-.app-list.mask-fade-top.mask-fade-bottom,
-.todo-list.mask-fade-top.mask-fade-bottom {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  --fade-bottom: var(--mask-fade-size);
 }
 .app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: var(--notch-inset-radius); background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .app-icon { position: relative; display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: calc(var(--shell-radius-base) / 2); }
