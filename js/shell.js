@@ -85,6 +85,13 @@
     if (stateVersion === version) finish();
   };
 
+  const setNotchKeyboard = (isExpanded) => {
+    const request = isExpanded
+      ? window.axtml?.call('armKeyboard', { band: 2 })
+      : window.axtml?.call('releaseKeyboard');
+    request?.catch(() => {});
+  };
+
   const setExpanded = (isExpanded) => {
     const version = ++stateVersion;
     const currentSize = surface.getBoundingClientRect();
@@ -99,6 +106,7 @@
     notch.classList.toggle('is-expanded', isExpanded);
     notch.classList.toggle('is-closing', !isExpanded);
     dismiss.style.display = isExpanded ? 'block' : 'none';
+    setNotchKeyboard(isExpanded);
 
     if (isExpanded) {
       sizeToExpandedView();
