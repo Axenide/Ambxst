@@ -303,6 +303,42 @@
       else search.removeAttribute('aria-activedescendant');
     }
     if (selectedApp && targetScroll !== null) scrollIndexIntoView(selectedIndex, targetScroll);
+    requestAnimationFrame(updateAppListMask);
+    setTimeout(updateAppListMask, 140);
+  };
+
+  let appListMaskFrame = 0;
+  function updateAppListMask() {
+    if (!appList) return;
+    const listRect = appList.getBoundingClientRect();
+    const maxScroll = Math.max(0, appList.scrollHeight - appList.clientHeight);
+    let fadeTop = appList.scrollTop > 1;
+    let fadeBottom = appList.scrollTop < maxScroll - 1;
+    const surface = appList.querySelector('[data-highlight-surface]');
+    const atBottomEdge = (element) => {
+      if (!element) return false;
+      const rect = element.getBoundingClientRect();
+      return rect.bottom >= listRect.bottom - 2 && rect.top < listRect.bottom;
+    };
+    const atTopEdge = (element) => {
+      if (!element) return false;
+      const rect = element.getBoundingClientRect();
+      return rect.top <= listRect.top + 2 && rect.bottom > listRect.top;
+    };
+    if (surface?.classList.contains('is-visible')) {
+      if (atBottomEdge(surface) || atBottomEdge(selectedApp)) fadeBottom = false;
+      if (atTopEdge(surface) || atTopEdge(selectedApp)) fadeTop = false;
+    }
+    appList.classList.toggle('mask-fade-top', fadeTop);
+    appList.classList.toggle('mask-fade-bottom', fadeBottom);
+  }
+
+  const scheduleAppListMask = () => {
+    if (appListMaskFrame) return;
+    appListMaskFrame = requestAnimationFrame(() => {
+      appListMaskFrame = 0;
+      updateAppListMask();
+    });
   };
 
   const moveAppSelection = (direction) => {
@@ -608,6 +644,7 @@ sys.stdout.write(json.dumps(out))
     windowFrame = requestAnimationFrame(() => {
       windowFrame = 0;
       renderWindowForScroll(appList.scrollTop);
+      updateAppListMask();
     });
   };
 
@@ -615,7 +652,14 @@ sys.stdout.write(json.dumps(out))
     if ('ResizeObserver' in window) {
       new ResizeObserver(scheduleWindowRender).observe(appList);
     }
-    appList.addEventListener('scroll', scheduleWindowRender, { passive: true });
+    appList.addEventListener(
+      'scroll',
+      () => {
+        scheduleWindowRender();
+        scheduleAppListMask();
+      },
+      { passive: true },
+    );
     appList.addEventListener('wheel', cancelListScrollAnimation, { passive: true });
     appList.addEventListener('pointerdown', cancelListScrollAnimation);
   }

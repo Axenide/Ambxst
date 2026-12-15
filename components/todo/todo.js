@@ -5,6 +5,15 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
   const list = root.querySelector('[data-todo-list]');
   const template = root.querySelector('[data-todo-item]');
 
+  function updateMask() {
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    list.classList.toggle('mask-fade-top', list.scrollTop > 1);
+    list.classList.toggle('mask-fade-bottom', list.scrollTop < maxScroll - 1);
+  }
+
+  list.addEventListener('scroll', updateMask, { passive: true });
+  updateMask();
+
   function closeEditor() {
     form.reset();
     form.hidden = true;
@@ -36,12 +45,14 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
     remove.addEventListener('click', () => {
       const neighbor = item.nextElementSibling ?? item.previousElementSibling;
       item.remove();
+      updateMask();
       const nextFocus = neighbor?.querySelector('[data-todo-check]') ?? (form.hidden ? add : input);
       nextFocus.focus();
     });
 
     list.append(item);
     list.scrollTop = list.scrollHeight;
+    updateMask();
     closeEditor();
   });
 });
