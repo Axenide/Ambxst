@@ -19,6 +19,7 @@
   const empty = expanded.querySelector('[data-launcher-empty]');
   let selectedApp = null;
   let selectedIndex = -1;
+  let lastLauncherInteractionAt = 0;
   let filteredEntries = [];
   let renderGeneration = 0;
   let listScrollToken = 0;
@@ -267,6 +268,7 @@
   };
 
   const selectAppByIndex = (index) => {
+    lastLauncherInteractionAt = performance.now();
     const previousApp = selectedApp;
     selectedIndex = index != null && filteredEntries[index] ? index : -1;
     if (selectedIndex >= apps.length) appendAppRows(selectedIndex + 1);
@@ -444,7 +446,7 @@ sys.stdout.write(json.dumps(out))
               }
             }
           },
-          { root: appList, rootMargin: '192px 0px' },
+          { root: appList, rootMargin: '96px 0px' },
         )
       : null;
 
@@ -546,6 +548,10 @@ sys.stdout.write(json.dumps(out))
   const scheduleRemainingAppRows = (generation) => {
     const step = () => {
       if (generation !== renderGeneration || requestedView !== 'launcher') return;
+      if (performance.now() - lastLauncherInteractionAt < 200) {
+        setTimeout(step, 50);
+        return;
+      }
       appendAppRows(apps.length + 10);
       if (apps.length < filteredEntries.length) setTimeout(step, 0);
     };
@@ -570,7 +576,7 @@ sys.stdout.write(json.dumps(out))
       () => {
         if (
           apps.length < filteredEntries.length &&
-          appList.scrollTop + appList.clientHeight >= appList.scrollHeight - 320
+          appList.scrollTop + appList.clientHeight >= apps.length * 48 - 320
         ) {
           appendAppRows(Math.min(filteredEntries.length, apps.length + 10));
         }
