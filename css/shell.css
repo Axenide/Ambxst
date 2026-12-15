@@ -419,9 +419,6 @@ button {
   --widget-cols: 3;
   --widget-rows: 1;
 }
-.simple-pane { overflow: auto; padding: 4px; }.simple-pane h2 { margin: 1px 0 5px; font-size: 15px; font-weight: 500; }.pane-kicker { color: #85888a; font-size: 8px; letter-spacing: .12em; }
-.simple-card { margin: 3px 0; padding: 5px 8px; border: 1px solid #ffffff0c; border-radius: calc(var(--shell-radius-base) * 0.375); background: #17191b; font-size: 11px; }.simple-card small { display: block; margin: 2px 0 0 18px; color: #85888a; font-size: 9px; }
-.wallpaper-swatches { display: flex; gap: 6px; }.wallpaper-swatches i { width: 68px; height: 38px; border-radius: calc(var(--shell-radius-base) * 0.375); background: linear-gradient(145deg,#d6a27d,#50485f); }.wallpaper-swatches i:nth-child(2) { background: linear-gradient(145deg,#9ac5b1,#333c55); }.wallpaper-swatches i:nth-child(3) { background: linear-gradient(145deg,#d9859f,#413153); }.wallpaper-swatches i:nth-child(4) { background: linear-gradient(145deg,#e3cf8e,#5d5441); }
 
 @media (max-width: 1024px) {
   .screen-corner-tl,

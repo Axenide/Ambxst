@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="components/calendar/calendar.css">
   <link rel="stylesheet" href="components/todo/todo.css">
   <link rel="stylesheet" href="components/tray/tray.css">
+  <link rel="stylesheet" href="components/placeholder/placeholder.css">
   <script src="js/shell.js" defer></script>
   <script src="components/highlight/highlight.js" defer></script>
   <script src="components/widgets/player.js" defer></script>
@@ -88,7 +89,11 @@
                     <!-- @component:tray -->
                   </article>
                 </section>
-                <section class="dashboard-pane simple-pane wallpaper-pane widget" style="--widget-cols: 9; --widget-rows: 1" data-dashboard-pane="wallpapers" hidden><span class="pane-kicker">WALLPAPERS</span><h2>Set the scene</h2><div class="wallpaper-swatches"><i></i><i></i><i></i><i></i></div></section>
+                <section class="dashboard-pane widgets-pane" data-dashboard-pane="wallpapers" hidden aria-label="Wallpapers">
+                  <article class="widget" style="--widget-cols: 9; --widget-rows: 1; --placeholder-name: 'Wallpapers'; --placeholder-icon: url('/vendor/phosphor/assets/bold/image-square-bold.svg')">
+                    <!-- @component:placeholder -->
+                  </article>
+                </section>
               </div>
             </section>
           </div>
