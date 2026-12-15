@@ -82,6 +82,13 @@ highlightGroups.forEach((group) => {
       scheduleUpdate();
     }
   });
+  if (group.hasAttribute("data-highlight-sticky-hover")) {
+    group.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch") return;
+      hoveredTarget = null;
+      scheduleUpdate();
+    });
+  }
   group.addEventListener("focusin", scheduleUpdate);
   group.addEventListener("focusout", scheduleUpdate);
   group.addEventListener("scroll", scheduleUpdate, true);
