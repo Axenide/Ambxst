@@ -19,10 +19,12 @@
   const empty = expanded.querySelector('[data-launcher-empty]');
   let selectedApp = null;
   let selectedIndex = -1;
-  let lastLauncherInteractionAt = 0;
   let filteredEntries = [];
-  let renderGeneration = 0;
   let listScrollToken = 0;
+  let windowStart = -1;
+  let windowEnd = -1;
+  let listScrollAnimating = false;
+  let windowFrame = 0;
   let catalogEntries = null;
   let catalogPromise = null;
   const entryByRow = new WeakMap();
@@ -203,6 +205,7 @@
 
   const cancelListScrollAnimation = () => {
     listScrollToken += 1;
+    listScrollAnimating = false;
     if (appList?.hasAttribute('data-highlight-lock')) {
       appList.removeAttribute('data-highlight-lock');
       const surface = appList.querySelector('[data-highlight-surface]');
@@ -210,24 +213,18 @@
     }
   };
 
-  const scrollSelectedIntoView = (row) => {
-    if (!row || !appList) return;
-    const rowTop = row.offsetTop;
-    const rowBottom = rowTop + row.offsetHeight;
-    const viewTop = appList.scrollTop;
-    const viewBottom = viewTop + appList.clientHeight;
-    let target = null;
-    if (rowTop < viewTop) target = rowTop;
-    else if (rowBottom > viewBottom) target = rowBottom - appList.clientHeight;
-    if (target === null) return;
-    target = Math.max(0, target);
+  const scrollIndexIntoView = (index, target) => {
+    if (!appList || target === null) return;
+    const from = appList.scrollTop;
+    if (target === from) return;
     if (reducedMotion.matches) {
       cancelListScrollAnimation();
       appList.scrollTop = target;
       return;
     }
     const token = ++listScrollToken;
-    const from = viewTop;
+    listScrollAnimating = true;
+    const rowTop = index * 48;
     const highlightSurface = appList.querySelector('[data-highlight-surface]');
     const visualTop = rowTop - target;
     const currentVisual = highlightSurface
@@ -236,8 +233,9 @@
     const useLock =
       Boolean(highlightSurface) &&
       currentVisual !== null &&
-      Math.abs(visualTop - currentVisual) <= row.offsetHeight + 1;
+      Math.abs(visualTop - currentVisual) <= 49;
     const finishLock = () => {
+      listScrollAnimating = false;
       if (appList.dataset.highlightLock !== String(token)) return;
       appList.removeAttribute('data-highlight-lock');
       if (highlightSurface) highlightSurface.style.transition = '';
@@ -262,24 +260,40 @@
       appList.scrollTop = from + (target - from) * eased;
       if (useLock) highlightSurface.style.top = `${visualTop + appList.scrollTop}px`;
       if (t < 1) requestAnimationFrame(step);
-      else if (useLock) finishLock();
+      else {
+        listScrollAnimating = false;
+        if (useLock) finishLock();
+      }
     };
     requestAnimationFrame(step);
   };
 
   const selectAppByIndex = (index) => {
-    lastLauncherInteractionAt = performance.now();
     const previousApp = selectedApp;
     selectedIndex = index != null && filteredEntries[index] ? index : -1;
-    if (selectedIndex >= apps.length) appendAppRows(selectedIndex + 1);
-    selectedApp = selectedIndex >= 0 ? apps[selectedIndex] ?? null : null;
+    let targetScroll = null;
+    if (selectedIndex >= 0 && appList) {
+      const rowTop = selectedIndex * 48;
+      const viewHeight = 240;
+      const viewTop = appList.scrollTop;
+      if (rowTop < viewTop) targetScroll = rowTop;
+      else if (rowTop + 48 > viewTop + viewHeight) targetScroll = rowTop + 48 - viewHeight;
+      targetScroll =
+        targetScroll === null
+          ? viewTop
+          : Math.max(0, Math.min(targetScroll, Math.max(0, filteredEntries.length * 48 - viewHeight)));
+      renderWindowForScroll(targetScroll);
+    }
+    selectedApp =
+      selectedIndex >= 0 ? apps.find((row) => Number(row.dataset.index) === selectedIndex) ?? null : null;
+    if (selectedIndex >= 0 && !selectedApp) selectedIndex = -1;
     if (previousApp && previousApp !== selectedApp) previousApp.setAttribute('aria-selected', 'false');
     if (selectedApp) selectedApp.setAttribute('aria-selected', 'true');
     if (search) {
       if (selectedApp) search.setAttribute('aria-activedescendant', selectedApp.id);
       else search.removeAttribute('aria-activedescendant');
     }
-    if (selectedApp) scrollSelectedIntoView(selectedApp);
+    if (selectedApp && targetScroll !== null) scrollIndexIntoView(selectedIndex, targetScroll);
   };
 
   const moveAppSelection = (direction) => {
@@ -320,25 +334,11 @@
   const filterApps = () => {
     if (!search) return;
     const query = normalizeSearchText(search.value.trim());
-    const nextEntries = catalogEntries
+    filteredEntries = catalogEntries
       ? catalogEntries.filter((entry) => !query || entrySearchText(entry).includes(query))
       : [];
-    const canReuse =
-      filteredEntries.length === nextEntries.length &&
-      filteredEntries.every((entry, index) => entry === nextEntries[index]) &&
-      apps.length > 0 &&
-      apps.every((row, index) => row.dataset.appId === nextEntries[index]?.id);
-    filteredEntries = nextEntries;
-    if (canReuse) {
-      const generation = ++renderGeneration;
-      cancelListScrollAnimation();
-      if (appList) appList.scrollTop = 0;
-      selectAppByIndex(query && filteredEntries.length ? 0 : null);
-      scheduleRemainingAppRows(generation);
-    } else {
-      renderFilteredApps();
-      if (query && filteredEntries.length) selectAppByIndex(0);
-    }
+    renderFilteredApps();
+    if (query && filteredEntries.length) selectAppByIndex(0);
     if (empty) {
       const anyVisible = filteredEntries.length > 0;
       if (!anyVisible && catalogEntries) empty.textContent = 'No apps found. Try another search.';
@@ -547,57 +547,65 @@ sys.stdout.write(json.dumps(out))
     return row;
   };
 
-  const appendAppRows = (targetCount) => {
-    if (!appList || !empty) return;
-    const end = Math.min(targetCount, filteredEntries.length);
-    if (apps.length >= end) return;
-    const usedIds = new Set(apps.map((row) => row.id));
-    while (apps.length < end) {
-      const index = apps.length;
-      const row = createAppRow(filteredEntries[index], index, usedIds);
-      appList.insertBefore(row, empty);
+  const topSpacer = appList?.querySelector('[data-app-list-spacer-top]');
+  const bottomSpacer = appList?.querySelector('[data-app-list-spacer-bottom]');
+
+  const renderWindowRange = (start, end) => {
+    if (!appList || !topSpacer || !bottomSpacer) return;
+    windowStart = start;
+    windowEnd = end;
+    const existingByIndex = new Map();
+    for (const row of apps) {
+      const index = Number(row.dataset.index);
+      if (index >= start && index < end && row.dataset.appId === filteredEntries[index]?.id) {
+        existingByIndex.set(index, row);
+      } else {
+        row.remove();
+      }
+    }
+    apps = [];
+    topSpacer.style.height = `${start * 48}px`;
+    bottomSpacer.style.height = `${(filteredEntries.length - end) * 48}px`;
+    const usedIds = new Set(existingByIndex.values().map((row) => row.id));
+    for (let index = start; index < end; index += 1) {
+      const row = existingByIndex.get(index) ?? createAppRow(filteredEntries[index], index, usedIds);
+      appList.insertBefore(row, bottomSpacer);
       apps.push(row);
     }
   };
 
-  const scheduleRemainingAppRows = (generation) => {
-    const step = () => {
-      if (generation !== renderGeneration || requestedView !== 'launcher') return;
-      if (performance.now() - lastLauncherInteractionAt < 200) {
-        setTimeout(step, 50);
-        return;
-      }
-      appendAppRows(apps.length + 10);
-      if (apps.length < filteredEntries.length) setTimeout(step, 0);
-    };
-    setTimeout(step, 350);
+  const renderWindowForScroll = (scrollTopValue) => {
+    if (!appList) return;
+    const viewHeight = 240;
+    const start = Math.max(0, Math.floor(scrollTopValue / 48) - 2);
+    const end = Math.min(filteredEntries.length, Math.ceil((scrollTopValue + viewHeight) / 48) + 2);
+    if (start === windowStart && end === windowEnd && apps.length === end - start) return;
+    renderWindowRange(start, end);
   };
 
   const renderFilteredApps = () => {
     if (!appList || !empty) return;
-    const generation = ++renderGeneration;
     cancelListScrollAnimation();
-    appList.querySelectorAll('[data-launcher-app]').forEach((row) => row.remove());
-    apps = [];
     appList.scrollTop = 0;
-    appendAppRows(Math.min(10, filteredEntries.length));
+    windowStart = -1;
+    windowEnd = -1;
+    renderWindowForScroll(0);
     selectAppByIndex(null);
-    scheduleRemainingAppRows(generation);
+  };
+
+  const scheduleWindowRender = () => {
+    if (windowFrame || listScrollAnimating) return;
+    windowFrame = requestAnimationFrame(() => {
+      windowFrame = 0;
+      renderWindowForScroll(appList.scrollTop);
+    });
   };
 
   if (appList) {
-    appList.addEventListener(
-      'scroll',
-      () => {
-        if (
-          apps.length < filteredEntries.length &&
-          appList.scrollTop + appList.clientHeight >= apps.length * 48 - 320
-        ) {
-          appendAppRows(Math.min(filteredEntries.length, apps.length + 10));
-        }
-      },
-      { passive: true },
-    );
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(scheduleWindowRender).observe(appList);
+    }
+    appList.addEventListener('scroll', scheduleWindowRender, { passive: true });
     appList.addEventListener('wheel', cancelListScrollAnimation, { passive: true });
     appList.addEventListener('pointerdown', cancelListScrollAnimation);
   }
@@ -608,14 +616,14 @@ sys.stdout.write(json.dumps(out))
       catalogPromise = (async () => {
         let entries;
         try {
-          entries = await axctlRequest('Application.Top', { limit: 9 });
+          entries = await axctlRequest('Application.Top', {});
         } catch {
           entries = await axctlRequest('Application.List', {});
         }
         if (!Array.isArray(entries)) throw new Error('axctl returned an invalid application catalog');
-        catalogEntries = entries
-          .filter((entry) => entry && typeof entry.id === 'string' && entry.id && !entry.hidden && !entry.noDisplay)
-          .slice(0, 9);
+        catalogEntries = entries.filter(
+          (entry) => entry && typeof entry.id === 'string' && entry.id && !entry.hidden && !entry.noDisplay,
+        );
         const iconNames = [
           ...new Set(catalogEntries.map((entry) => entry.icon).filter((icon) => typeof icon === 'string' && icon)),
         ];

@@ -413,6 +413,7 @@ button {
 .launcher-search input::placeholder { color: #a1a3a3; opacity: 1; }
 .app-list { margin-top: 8px; max-height: 240px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 24%) transparent; }
 .app-list [data-highlight-surface].is-positioned { transition-timing-function: cubic-bezier(0.333333, 0, 0.666667, 1); }
+.app-list-spacer { width: 100%; }
 .app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: var(--notch-inset-radius); background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .app-icon { position: relative; display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: calc(var(--shell-radius-base) / 2); }
 .app-icon::before {
