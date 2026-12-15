@@ -373,7 +373,7 @@ button {
 
 .dashboard-panel { position: relative; width: max-content; padding: 38px 0 0; }
 .dashboard-panes { position: relative; width: max-content; height: max-content; }
-.dashboard-tabs { display: flex; align-items: center; justify-content: flex-start; position: absolute; top: 0; left: 0; gap: 24px; width: 100%; height: 24px; margin: 0; }
+.dashboard-tabs { display: flex; align-items: center; justify-content: flex-start; position: absolute; top: 0; left: 0; width: 100%; height: 24px; margin: 0; }
 .dashboard-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 0 1 var(--widget-unit); min-width: 0; max-width: var(--widget-unit); height: 100%; padding: 0; border: 0; border-radius: calc(var(--shell-radius-base) * 0.625); background: transparent; color: #a6a6a6; cursor: pointer; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: -.025em; transition: background 150ms ease,color 150ms ease; }
 .dashboard-tabs button[aria-pressed="true"] { color: var(--shell-foreground); }
 .dashboard-tabs button:focus-visible { color: #fff; }
