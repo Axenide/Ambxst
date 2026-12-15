@@ -9,7 +9,7 @@ Avoid rectangular focus outlines in the default theme. Give keyboard focus a vis
 
 ## Launcher applications
 
-Inside AXTML, the launcher talks to the axctl daemon over its Unix socket using the AXTML socket bridge: `Application.Top` for the catalog, `Icon.ResolveMany` for icon paths, and `Application.Launch` on activation (which closes the launcher). Result rows are windowed: only the visible five plus two overscan rows on each side stay mounted; rows further away are disposed. The socket path is discovered from `AXCTL_SOCKET` or `XDG_RUNTIME_DIR` in the AXTML host environment, with `/run/user/<uid>/axctl.sock` and `/tmp/axctl-<uid>.sock` as fallbacks. If the socket does not answer, Ambxst starts `axctl daemon` once via `execSpawn` and retries the connection. Without the bridge (browser preview), the launcher shows applications as unavailable.
+Inside AXTML, the launcher talks to the axctl daemon over its Unix socket using the AXTML socket bridge: `Application.Top` for the catalog, `Icon.ResolveMany` for icon paths, and `Application.Launch` on activation (which closes the launcher). Result rows are windowed: only the visible five plus ten overscan rows on each side stay mounted; rows further away are disposed. The socket path is discovered from `AXCTL_SOCKET` or `XDG_RUNTIME_DIR` in the AXTML host environment, with `/run/user/<uid>/axctl.sock` and `/tmp/axctl-<uid>.sock` as fallbacks. If the socket does not answer, Ambxst starts `axctl daemon` once via `execSpawn` and retries the connection. Without the bridge (browser preview), the launcher shows applications as unavailable.
 
 ## Moving highlight
 
