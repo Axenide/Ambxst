@@ -31,7 +31,12 @@
   const empty = expanded.querySelector('[data-launcher-empty]');
   let selectedApp = null;
   let selectedIndex = -1;
-  let lastArrowStepAt = 0;
+  let heldDirection = 0;
+  let pendingDirection = 0;
+  let heldFractional = null;
+  let heldFrame = 0;
+  let heldTimer = 0;
+  let lastHeldAt = 0;
   let filteredEntries = [];
   let listScrollToken = 0;
   let wheelScrollTarget = null;
@@ -207,7 +212,17 @@
   };
 
   const syncTriggers = () => {
-    triggers.forEach((button) => {
+    search?.addEventListener('keyup', (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    if (heldDirection === direction) stopHeldNavigation(true);
+    else if (pendingDirection === direction) {
+      pendingDirection = 0;
+      clearTimeout(heldTimer);
+    }
+  });
+
+  triggers.forEach((button) => {
       button.setAttribute('aria-expanded', String(button.dataset.notchOpen === requestedView));
     });
   };
@@ -221,6 +236,11 @@
   const cancelListScrollAnimation = () => {
     listScrollToken += 1;
     listScrollAnimating = false;
+    if (heldFrame) cancelAnimationFrame(heldFrame);
+    heldFrame = 0;
+    heldDirection = 0;
+    pendingDirection = 0;
+    clearTimeout(heldTimer);
     if (appList?.hasAttribute('data-highlight-lock')) {
       appList.removeAttribute('data-highlight-lock');
       const surface = appList.querySelector('[data-highlight-surface]');
@@ -282,12 +302,26 @@
     requestAnimationFrame(step);
   };
 
-  const selectAppByIndex = (index) => {
+  const setSelectedAppIndex = (index) => {
     const previousApp = selectedApp;
     selectedIndex = index != null && filteredEntries[index] ? index : -1;
+    selectedApp =
+      selectedIndex >= 0 ? apps.find((row) => Number(row.dataset.index) === selectedIndex) ?? null : null;
+    if (selectedIndex >= 0 && !selectedApp) selectedIndex = -1;
+    if (previousApp && previousApp !== selectedApp) previousApp.setAttribute('aria-selected', 'false');
+    if (selectedApp) selectedApp.setAttribute('aria-selected', 'true');
+    if (search) {
+      if (selectedApp) search.setAttribute('aria-activedescendant', selectedApp.id);
+      else search.removeAttribute('aria-activedescendant');
+    }
+  };
+
+  const selectAppByIndex = (index) => {
+    if (heldFrame) stopHeldNavigation(false);
     let targetScroll = null;
-    if (selectedIndex >= 0 && appList) {
-      const rowTop = selectedIndex * 48;
+    const nextIndex = index != null && filteredEntries[index] ? index : -1;
+    if (nextIndex >= 0 && appList) {
+      const rowTop = nextIndex * 48;
       const viewHeight = 240;
       const viewTop = appList.scrollTop;
       if (rowTop < viewTop) targetScroll = rowTop;
@@ -298,15 +332,7 @@
           : Math.max(0, Math.min(targetScroll, Math.max(0, filteredEntries.length * 48 - viewHeight)));
       renderWindowForScroll(targetScroll);
     }
-    selectedApp =
-      selectedIndex >= 0 ? apps.find((row) => Number(row.dataset.index) === selectedIndex) ?? null : null;
-    if (selectedIndex >= 0 && !selectedApp) selectedIndex = -1;
-    if (previousApp && previousApp !== selectedApp) previousApp.setAttribute('aria-selected', 'false');
-    if (selectedApp) selectedApp.setAttribute('aria-selected', 'true');
-    if (search) {
-      if (selectedApp) search.setAttribute('aria-activedescendant', selectedApp.id);
-      else search.removeAttribute('aria-activedescendant');
-    }
+    setSelectedAppIndex(nextIndex);
     if (selectedApp && targetScroll !== null) scrollIndexIntoView(selectedIndex, targetScroll);
     requestAnimationFrame(updateAppListMask);
     setTimeout(updateAppListMask, 140);
@@ -368,6 +394,85 @@
     }
     selectAppByIndex((selectedIndex + direction + filteredEntries.length) % filteredEntries.length);
   };
+
+  function stopHeldNavigation(settle = true) {
+    clearTimeout(heldTimer);
+    pendingDirection = 0;
+    if (heldFrame) cancelAnimationFrame(heldFrame);
+    heldFrame = 0;
+    const wasActive = heldDirection !== 0;
+    heldDirection = 0;
+    listScrollAnimating = false;
+    if (appList?.dataset.highlightLock === 'held') {
+      appList.removeAttribute('data-highlight-lock');
+      const surface = appList.querySelector('[data-highlight-surface]');
+      if (surface) surface.style.transition = '';
+    }
+    const fractional = heldFractional;
+    heldFractional = null;
+    if (settle && wasActive && fractional !== null && filteredEntries.length) {
+      const target = Math.max(0, Math.min(filteredEntries.length - 1, Math.round(fractional)));
+      selectAppByIndex(target);
+    }
+  }
+
+  function engageHeldNavigation() {
+    if (heldFrame || !pendingDirection || selectedIndex < 0) return;
+    const surface = appList?.querySelector('[data-highlight-surface]');
+    if (surface && !surface.classList.contains('is-positioned')) {
+      heldFrame = requestAnimationFrame(() => {
+        heldFrame = 0;
+        engageHeldNavigation();
+      });
+      return;
+    }
+    heldDirection = pendingDirection;
+    heldFractional = selectedIndex;
+    lastHeldAt = performance.now();
+    if (surface) {
+      appList.dataset.highlightLock = 'held';
+      surface.style.transition = 'none';
+      surface.classList.add('is-visible', 'is-positioned');
+      surface.style.top = `${heldFractional * 48}px`;
+    }
+    listScrollAnimating = true;
+    heldFrame = requestAnimationFrame(stepHeldNavigation);
+  }
+
+  function stepHeldNavigation(now) {
+    heldFrame = 0;
+    if (!heldDirection || requestedView !== 'launcher') {
+      stopHeldNavigation(false);
+      return;
+    }
+    const dt = Math.min(100, now - lastHeldAt);
+    lastHeldAt = now;
+    heldFractional += (heldDirection * dt) / 120;
+    if (heldDirection > 0 && heldFractional >= filteredEntries.length) {
+      heldFractional -= filteredEntries.length;
+    }
+    if (heldDirection < 0 && heldFractional < 0) {
+      stopHeldNavigation(false);
+      setSelectedAppIndex(-1);
+      requestAnimationFrame(updateAppListMask);
+      setTimeout(updateAppListMask, 140);
+      return;
+    }
+    const viewHeight = 240;
+    const maxScroll = Math.max(0, filteredEntries.length * 48 - viewHeight);
+    const rowTop = heldFractional * 48;
+    let desired = appList.scrollTop;
+    if (rowTop < desired) desired = rowTop;
+    else if (rowTop + 48 > desired + viewHeight) desired = rowTop + 48 - viewHeight;
+    desired = Math.max(0, Math.min(maxScroll, desired));
+    renderWindowForScroll(desired);
+    const targetIndex = Math.max(0, Math.min(filteredEntries.length - 1, Math.round(heldFractional)));
+    if (targetIndex !== selectedIndex) setSelectedAppIndex(targetIndex);
+    appList.scrollTop = desired;
+    const surface = appList.querySelector('[data-highlight-surface]');
+    if (surface) surface.style.top = `${rowTop}px`;
+    heldFrame = requestAnimationFrame(stepHeldNavigation);
+  }
 
   const normalizeSearchText = (value) =>
     String(value ?? '')
@@ -957,6 +1062,7 @@ sys.stdout.write(json.dumps(out))
 
   const close = () => {
     if (!notch.classList.contains('is-expanded')) return;
+    stopHeldNavigation(false);
     requestedView = undefined;
     syncTriggers();
     search?.setAttribute('aria-expanded', 'false');
@@ -974,10 +1080,20 @@ sys.stdout.write(json.dumps(out))
     if (!filteredEntries.length) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const now = performance.now();
-      if (event.repeat && now - lastArrowStepAt < 120) return;
-      lastArrowStepAt = now;
-      moveAppSelection(event.key === 'ArrowDown' ? 1 : -1);
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      if (event.repeat) {
+        if (!heldDirection) {
+          pendingDirection = direction;
+          engageHeldNavigation();
+        }
+        return;
+      }
+      moveAppSelection(direction);
+      pendingDirection = selectedIndex >= 0 ? direction : 0;
+      if (pendingDirection) {
+        clearTimeout(heldTimer);
+        heldTimer = setTimeout(engageHeldNavigation, 180);
+      }
     } else if (event.key === 'Home') {
       event.preventDefault();
       selectAppByIndex(0);
