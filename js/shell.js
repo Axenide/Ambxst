@@ -435,6 +435,7 @@ sys.stdout.write(json.dumps(out))
       img.remove();
       return;
     }
+    img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
     const loadAsDataUri = async () => {
       try {
         const dataUri = await readIconAsDataUri(path, iconMimeByExtension(path));
