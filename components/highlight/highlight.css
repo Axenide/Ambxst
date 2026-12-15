@@ -1,3 +1,7 @@
+:root {
+  --highlight-duration: 120ms;
+}
+
 :where([data-highlight-group]) {
   position: relative;
   isolation: isolate;
@@ -15,11 +19,11 @@
 
 [data-highlight-surface].is-positioned {
   transition:
-    left 180ms ease,
-    top 180ms ease,
-    width 180ms ease,
-    height 180ms ease,
-    border-radius 180ms ease,
+    left var(--highlight-duration) ease,
+    top var(--highlight-duration) ease,
+    width var(--highlight-duration) ease,
+    height var(--highlight-duration) ease,
+    border-radius var(--highlight-duration) ease,
     opacity 120ms ease;
 }
 

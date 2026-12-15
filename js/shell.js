@@ -245,6 +245,10 @@
       appList.dataset.highlightLock = String(token);
       highlightSurface.style.transition = 'none';
     }
+    const durationValue = getComputedStyle(document.documentElement)
+      .getPropertyValue('--highlight-duration')
+      .trim();
+    const durationMs = parseFloat(durationValue) * (durationValue.endsWith('ms') ? 1 : 1000) || 120;
     let start;
     const step = (now) => {
       if (token !== listScrollToken) {
@@ -252,7 +256,7 @@
         return;
       }
       if (start === undefined) start = now;
-      const t = Math.min(1, (now - start) / 180);
+      const t = Math.min(1, (now - start) / durationMs);
       const eased = t * t * (3 - 2 * t);
       appList.scrollTop = from + (target - from) * eased;
       if (useLock) highlightSurface.style.top = `${visualTop + appList.scrollTop}px`;
