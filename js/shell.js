@@ -825,13 +825,20 @@ sys.stdout.write(json.dumps(out))
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab' || !event.ctrlKey || event.altKey || event.metaKey) return;
+    const isTabKey =
+      event.key === 'Tab' ||
+      event.key === 'ISO_Left_Tab' ||
+      event.code === 'Tab' ||
+      event.keyCode === 9 ||
+      event.which === 9;
+    if (!isTabKey || !event.ctrlKey || event.altKey || event.metaKey) return;
     if (requestedView !== 'dashboard' || !notch.classList.contains('is-expanded')) return;
     const currentIndex = Math.max(
       0,
       dashboardTabs.findIndex((item) => item.getAttribute('aria-pressed') === 'true'),
     );
-    const nextIndex = event.shiftKey
+    const backwards = event.shiftKey || event.key === 'ISO_Left_Tab';
+    const nextIndex = backwards
       ? (currentIndex - 1 + dashboardTabs.length) % dashboardTabs.length
       : (currentIndex + 1) % dashboardTabs.length;
     const nextButton = dashboardTabs[nextIndex];
