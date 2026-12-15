@@ -74,7 +74,11 @@ highlightGroups.forEach((group) => {
     if (!target || target.closest("[data-highlight-group]") !== group) return;
     if (event.relatedTarget && target.contains(event.relatedTarget)) return;
     if (hoveredTarget === target) {
-      hoveredTarget = null;
+      const staysInGroup =
+        group.hasAttribute("data-highlight-sticky-hover") &&
+        event.relatedTarget &&
+        group.contains(event.relatedTarget);
+      if (!staysInGroup) hoveredTarget = null;
       scheduleUpdate();
     }
   });
