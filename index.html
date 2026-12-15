@@ -20,7 +20,7 @@
   <div class="shell-background ax-background" aria-hidden="true"></div>
   <nav class="notch-toolbar ax-top" data-ax-exclusive-zone="top:40" aria-label="Quick access">
     <div class="toolbar-pill" data-highlight-group>
-      <button class="toolbar-button" data-highlight-target data-notch-open="launcher" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open launcher">
+      <button class="toolbar-button" data-highlight-target data-notch-open="launcher" data-ax-keyboard-target="launcher-search-input" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open launcher">
         <span class="toolbar-icon launcher-icon" aria-hidden="true"></span>
       </button>
       <span class="toolbar-divider" aria-hidden="true"></span>
@@ -54,7 +54,7 @@
             <span class="collapsed-mark" aria-hidden="true"></span>
           </button>
         </div>
-        <section class="notch-expanded" id="notch-content" data-notch-expanded data-ax-manual-keyboard hidden aria-label="Notch content" tabindex="-1">
+        <section class="notch-expanded" id="notch-content" data-notch-expanded hidden aria-label="Notch content" tabindex="-1">
           <div class="notch-window">
             <section class="launcher-panel" data-notch-panel="launcher" aria-label="Application launcher">
               <label class="launcher-search" for="launcher-search-input">
@@ -107,7 +107,7 @@
                   <article class="widget widget-2x1 todo-widget">
 <section class="todo-component" data-todo aria-label="To-do list">
   <form class="todo-composer" data-todo-form hidden>
-    <input class="todo-input" type="text" data-todo-input aria-label="New task" placeholder="What needs doing?" autocomplete="off">
+    <input class="todo-input" type="text" data-todo-input data-ax-manual-keyboard aria-label="New task" placeholder="What needs doing?" autocomplete="off">
   </form>
   <button class="todo-add" type="button" data-todo-add>
     <span class="todo-add-icon" aria-hidden="true"></span>

@@ -35,6 +35,15 @@
     surface.style.height = `${height}px`;
   };
 
+  const filterApps = () => {
+    if (!search) return;
+    const query = search.value.trim().toLowerCase();
+    apps.forEach((app) => {
+      app.hidden = !app.textContent.toLowerCase().includes(query);
+    });
+    if (empty) empty.hidden = apps.some((app) => !app.hidden);
+  };
+
   const waitForTransitions = async (element) => {
     await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
   };
@@ -133,6 +142,11 @@
     notch.dataset.notchViewActive = view;
     swapPanels(panels, panels.find((panel) => panel.dataset.notchPanel === view), isOpen);
 
+    if (view === 'launcher' && search) {
+      search.value = '';
+      filterApps();
+    }
+
     if (isOpen) sizeToExpandedView();
     else setExpanded(true);
     focusView(view);
@@ -173,11 +187,7 @@
   });
 
   search?.addEventListener('input', () => {
-    const query = search.value.trim().toLowerCase();
-    apps.forEach((app) => {
-      app.hidden = !app.textContent.toLowerCase().includes(query);
-    });
-    if (empty) empty.hidden = apps.some((app) => !app.hidden);
+    filterApps();
     sizeToExpandedView();
   });
 
@@ -188,6 +198,10 @@
     setExpanded(false);
     opener?.focus({ preventScroll: true });
   };
+
+  window.addEventListener('axtmlKeyboardGrabCleared', () => {
+    if (requestedView === 'launcher') close();
+  });
 
   triggers.forEach((button) => {
     button.addEventListener('click', () => {
