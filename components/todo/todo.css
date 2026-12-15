@@ -14,7 +14,7 @@
   align-items: center;
   width: 100%;
   margin: 0;
-  padding: 8px;
+  padding: 4px;
   border: 1px solid rgb(255 255 255 / 19%);
   border-radius: var(--shell-radius-base);
   background: rgb(255 255 255 / 4%);
@@ -76,7 +76,7 @@
   align-items: center;
   gap: 0;
   min-width: 0;
-  padding: 8px;
+  padding: 4px;
   border-radius: var(--shell-radius-base);
 }
 .todo-item:hover,

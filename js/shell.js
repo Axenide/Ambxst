@@ -325,12 +325,22 @@
       const rect = element.getBoundingClientRect();
       return rect.top <= listRect.top + 2 && rect.bottom > listRect.top;
     };
+    let evadeTop = false;
+    let evadeBottom = false;
     if (surface?.classList.contains('is-visible')) {
-      if (atBottomEdge(surface) || atBottomEdge(selectedApp)) fadeBottom = false;
-      if (atTopEdge(surface) || atTopEdge(selectedApp)) fadeTop = false;
+      if (atBottomEdge(surface) || atBottomEdge(selectedApp)) {
+        fadeBottom = false;
+        evadeBottom = true;
+      }
+      if (atTopEdge(surface) || atTopEdge(selectedApp)) {
+        fadeTop = false;
+        evadeTop = true;
+      }
     }
     appList.classList.toggle('mask-fade-top', fadeTop);
     appList.classList.toggle('mask-fade-bottom', fadeBottom);
+    appList.classList.toggle('mask-evade-top', evadeTop);
+    appList.classList.toggle('mask-evade-bottom', evadeBottom);
   }
 
   const scheduleAppListMask = () => {
