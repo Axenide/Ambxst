@@ -33,6 +33,8 @@
   let selectedIndex = -1;
   let filteredEntries = [];
   let listScrollToken = 0;
+  let wheelScrollTarget = null;
+  let wheelScrollTimer = 0;
   let windowStart = -1;
   let windowEnd = -1;
   let listScrollAnimating = false;
@@ -229,6 +231,8 @@
     if (!appList || target === null) return;
     const from = appList.scrollTop;
     if (target === from) return;
+    wheelScrollTarget = null;
+    clearTimeout(wheelScrollTimer);
     if (reducedMotion.matches) {
       cancelListScrollAnimation();
       appList.scrollTop = target;
@@ -642,6 +646,8 @@ sys.stdout.write(json.dumps(out))
   const renderFilteredApps = () => {
     if (!appList || !empty) return;
     cancelListScrollAnimation();
+    wheelScrollTarget = null;
+    clearTimeout(wheelScrollTimer);
     appList.scrollTop = 0;
     windowStart = -1;
     windowEnd = -1;
@@ -672,6 +678,29 @@ sys.stdout.write(json.dumps(out))
     );
     appList.addEventListener('wheel', cancelListScrollAnimation, { passive: true });
     appList.addEventListener('pointerdown', cancelListScrollAnimation);
+    appList.addEventListener(
+      'wheel',
+      (event) => {
+        const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        if (!delta) return;
+        const maxScroll = Math.max(0, appList.scrollHeight - appList.clientHeight);
+        if (maxScroll <= 0) return;
+        event.preventDefault();
+        cancelListScrollAnimation();
+        const unit = event.deltaMode === 1 ? 48 : event.deltaMode === 2 ? appList.clientHeight : 1;
+        const capped = Math.max(-48, Math.min(48, delta * unit));
+        const base = wheelScrollTarget ?? appList.scrollTop;
+        const target = Math.max(0, Math.min(maxScroll, base + capped));
+        wheelScrollTarget = target;
+        renderWindowForScroll(target);
+        appList.scrollTo({ top: target, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+        clearTimeout(wheelScrollTimer);
+        wheelScrollTimer = setTimeout(() => {
+          wheelScrollTarget = null;
+        }, 250);
+      },
+      { passive: false },
+    );
   }
 
   const loadCatalog = () => {

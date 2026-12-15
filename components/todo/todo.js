@@ -14,6 +14,31 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
   list.addEventListener('scroll', updateMask, { passive: true });
   updateMask();
 
+  let wheelTarget = null;
+  let wheelTimer = 0;
+  list.addEventListener(
+    'wheel',
+    (event) => {
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!delta) return;
+      const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+      if (maxScroll <= 0) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? list.clientHeight : 1;
+      const capped = Math.max(-32, Math.min(32, delta * unit));
+      const base = wheelTarget ?? list.scrollTop;
+      const target = Math.max(0, Math.min(maxScroll, base + capped));
+      wheelTarget = target;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      list.scrollTo({ top: target, behavior: reduced ? 'auto' : 'smooth' });
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => {
+        wheelTarget = null;
+      }, 250);
+    },
+    { passive: false },
+  );
+
   function closeEditor() {
     form.reset();
     form.hidden = true;
@@ -52,6 +77,8 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
 
     list.append(item);
     list.scrollTop = list.scrollHeight;
+    wheelTarget = null;
+    clearTimeout(wheelTimer);
     updateMask();
     closeEditor();
   });
