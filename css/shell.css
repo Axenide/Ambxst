@@ -206,16 +206,12 @@ button {
 }
 
 .notch-surface:has(.notch-hit-area:hover) .notch-silhouette::after,
-.notch-surface:has(.notch-hit-area:focus-visible) .notch-silhouette::after,
-.notch-surface:has(.notch-hit-area:hover) .notch-shoulder-highlight-path,
-.notch-surface:has(.notch-hit-area:focus-visible) .notch-shoulder-highlight-path {
+.notch-surface:has(.notch-hit-area:hover) .notch-shoulder-highlight-path {
   opacity: 1;
 }
 
 .notch-host.is-expanded .notch-surface:has(.notch-hit-area:hover) .notch-silhouette::after,
-.notch-host.is-expanded .notch-surface:has(.notch-hit-area:focus-visible) .notch-silhouette::after,
-.notch-host.is-expanded .notch-surface:has(.notch-hit-area:hover) .notch-shoulder-highlight-path,
-.notch-host.is-expanded .notch-surface:has(.notch-hit-area:focus-visible) .notch-shoulder-highlight-path {
+.notch-host.is-expanded .notch-surface:has(.notch-hit-area:hover) .notch-shoulder-highlight-path {
   opacity: 0;
   transition-duration: 250ms;
 }
@@ -338,6 +334,7 @@ button {
 }
 .toolbar-divider { width: var(--separator-width); height: var(--toolbar-divider-height); flex: 0 0 var(--separator-width); margin: var(--toolbar-pill-padding); background: var(--separator-color); }
 .collapsed-mark { width: 36px; height: 4px; border-radius: calc(var(--shell-radius-base) / 4); background: #ffffff42; }
+.notch-hit-area:focus-visible .collapsed-mark { background: var(--shell-foreground); }
 .notch-window > [data-notch-panel].is-fading-out,
 .dashboard-panes > [data-dashboard-pane].is-fading-out {
   position: absolute;
