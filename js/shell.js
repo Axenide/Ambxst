@@ -574,16 +574,11 @@ sys.stdout.write(json.dumps(out))
     }
   };
 
-  const APP_OVERSCAN_ROWS = 10;
-
   const renderWindowForScroll = (scrollTopValue) => {
     if (!appList) return;
     const viewHeight = 240;
-    const start = Math.max(0, Math.floor(scrollTopValue / 48) - APP_OVERSCAN_ROWS);
-    const end = Math.min(
-      filteredEntries.length,
-      Math.ceil((scrollTopValue + viewHeight) / 48) + APP_OVERSCAN_ROWS,
-    );
+    const start = Math.max(0, Math.floor(scrollTopValue / 48) - 2);
+    const end = Math.min(filteredEntries.length, Math.ceil((scrollTopValue + viewHeight) / 48) + 2);
     if (start === windowStart && end === windowEnd && apps.length === end - start) return;
     renderWindowRange(start, end);
   };
