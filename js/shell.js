@@ -608,14 +608,14 @@ sys.stdout.write(json.dumps(out))
       catalogPromise = (async () => {
         let entries;
         try {
-          entries = await axctlRequest('Application.Top', {});
+          entries = await axctlRequest('Application.Top', { limit: 9 });
         } catch {
           entries = await axctlRequest('Application.List', {});
         }
         if (!Array.isArray(entries)) throw new Error('axctl returned an invalid application catalog');
-        catalogEntries = entries.filter(
-          (entry) => entry && typeof entry.id === 'string' && entry.id && !entry.hidden && !entry.noDisplay,
-        );
+        catalogEntries = entries
+          .filter((entry) => entry && typeof entry.id === 'string' && entry.id && !entry.hidden && !entry.noDisplay)
+          .slice(0, 9);
         const iconNames = [
           ...new Set(catalogEntries.map((entry) => entry.icon).filter((icon) => typeof icon === 'string' && icon)),
         ];
