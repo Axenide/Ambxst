@@ -15,7 +15,9 @@
   const dashboardPanes = [...expanded.querySelectorAll('[data-dashboard-pane]')];
   const search = expanded.querySelector('[data-launcher-search]');
   const apps = [...expanded.querySelectorAll('[data-launcher-app]')];
+  const appList = expanded.querySelector('#app-list');
   const empty = expanded.querySelector('[data-launcher-empty]');
+  let selectedApp = null;
   const panelFades = new WeakMap();
   let tabMotion;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -35,6 +37,36 @@
     surface.style.height = `${height}px`;
   };
 
+  const visibleApps = () => apps.filter((app) => !app.hidden);
+
+  const selectApp = (app) => {
+    selectedApp = app && !app.hidden ? app : null;
+    apps.forEach((item) => {
+      item.setAttribute('aria-selected', String(item === selectedApp));
+    });
+    if (search) {
+      if (selectedApp) search.setAttribute('aria-activedescendant', selectedApp.id);
+      else search.removeAttribute('aria-activedescendant');
+    }
+    if (selectedApp && appList) {
+      if (selectedApp.offsetTop < appList.scrollTop) appList.scrollTop = selectedApp.offsetTop;
+      const bottom = selectedApp.offsetTop + selectedApp.offsetHeight;
+      if (bottom > appList.scrollTop + appList.clientHeight) {
+        appList.scrollTop = bottom - appList.clientHeight;
+      }
+    }
+  };
+
+  const moveAppSelection = (direction) => {
+    const visible = visibleApps();
+    if (!visible.length) return;
+    const current = visible.indexOf(selectedApp);
+    const next = current < 0
+      ? (direction > 0 ? 0 : visible.length - 1)
+      : (current + direction + visible.length) % visible.length;
+    selectApp(visible[next]);
+  };
+
   const filterApps = () => {
     if (!search) return;
     const query = search.value.trim().toLowerCase();
@@ -42,6 +74,7 @@
       app.hidden = !app.textContent.toLowerCase().includes(query);
     });
     if (empty) empty.hidden = apps.some((app) => !app.hidden);
+    selectApp(visibleApps()[0] ?? null);
   };
 
   const waitForTransitions = async (element) => {
@@ -144,7 +177,10 @@
 
     if (view === 'launcher' && search) {
       search.value = '';
+      search.setAttribute('aria-expanded', 'true');
       filterApps();
+    } else if (search) {
+      search.setAttribute('aria-expanded', 'false');
     }
 
     if (isOpen) sizeToExpandedView();
@@ -195,12 +231,44 @@
     if (!notch.classList.contains('is-expanded')) return;
     requestedView = undefined;
     syncTriggers();
+    search?.setAttribute('aria-expanded', 'false');
     setExpanded(false);
     opener?.focus({ preventScroll: true });
   };
 
   window.addEventListener('axtmlKeyboardGrabCleared', () => {
     if (requestedView === 'launcher') close();
+  });
+
+  apps.forEach((app) => {
+    app.addEventListener('pointerenter', () => {
+      if (!app.hidden) selectApp(app);
+    });
+    app.addEventListener('click', () => {
+      if (!app.hidden) close();
+    });
+  });
+
+  search?.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const visible = visibleApps();
+    if (!visible.length) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      moveAppSelection(1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveAppSelection(-1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      selectApp(visible[0]);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      selectApp(visible[visible.length - 1]);
+    } else if (event.key === 'Enter' && selectedApp && visible.includes(selectedApp)) {
+      event.preventDefault();
+      close();
+    }
   });
 
   triggers.forEach((button) => {

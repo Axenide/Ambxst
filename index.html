@@ -58,14 +58,14 @@
           <div class="notch-window">
             <section class="launcher-panel" data-notch-panel="launcher" aria-label="Application launcher">
               <label class="launcher-search" for="launcher-search-input">
-                <input id="launcher-search-input" type="search" data-launcher-search aria-label="Search applications" placeholder="Search applications…" autocomplete="off">
+                <input id="launcher-search-input" type="search" data-launcher-search role="combobox" aria-expanded="false" aria-controls="app-list" aria-autocomplete="list" aria-label="Search applications" placeholder="Search applications…" autocomplete="off">
               </label>
-              <div class="app-list" role="list" data-highlight-group>
-                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-browser" aria-hidden="true"></span><span class="app-copy"><strong>Browser</strong><small>Browse the web and manage your bookmarks</small></span></div>
-                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-files" aria-hidden="true"></span><span class="app-copy"><strong>Files</strong><small>Browse folders, organize documents, and find the files you need across your computer and external drives</small></span></div>
-                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-calculator" aria-hidden="true"></span><span class="app-copy"><strong>Calculator</strong><small>Basic and scientific calculations</small></span></div>
-                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-terminal" aria-hidden="true"></span><span class="app-copy"><strong>Terminal</strong><small>Run commands in a text console</small></span></div>
-                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-messages" aria-hidden="true"></span><span class="app-copy"><strong>Messages</strong><small>Keep in touch with friends</small></span></div>
+              <div class="app-list" id="app-list" role="listbox" aria-label="Applications" data-highlight-group>
+                <div class="app-row" id="launcher-app-browser" data-highlight-target data-launcher-app role="option" aria-selected="true"><span class="app-icon app-browser" aria-hidden="true"></span><span class="app-copy"><strong>Browser</strong><small>Browse the web and manage your bookmarks</small></span></div>
+                <div class="app-row" id="launcher-app-files" data-highlight-target data-launcher-app role="option" aria-selected="false"><span class="app-icon app-files" aria-hidden="true"></span><span class="app-copy"><strong>Files</strong><small>Browse folders, organize documents, and find the files you need across your computer and external drives</small></span></div>
+                <div class="app-row" id="launcher-app-calculator" data-highlight-target data-launcher-app role="option" aria-selected="false"><span class="app-icon app-calculator" aria-hidden="true"></span><span class="app-copy"><strong>Calculator</strong><small>Basic and scientific calculations</small></span></div>
+                <div class="app-row" id="launcher-app-terminal" data-highlight-target data-launcher-app role="option" aria-selected="false"><span class="app-icon app-terminal" aria-hidden="true"></span><span class="app-copy"><strong>Terminal</strong><small>Run commands in a text console</small></span></div>
+                <div class="app-row" id="launcher-app-messages" data-highlight-target data-launcher-app role="option" aria-selected="false"><span class="app-icon app-messages" aria-hidden="true"></span><span class="app-copy"><strong>Messages</strong><small>Keep in touch with friends</small></span></div>
                 <p class="launcher-empty" data-launcher-empty hidden>No apps found. Try another search.</p>
               </div>
             </section>

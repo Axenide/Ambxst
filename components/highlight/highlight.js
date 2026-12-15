@@ -14,6 +14,9 @@ highlightGroups.forEach((group) => {
     target.getAttribute("aria-pressed") === "true" ||
     target.getAttribute("aria-expanded") === "true"
   );
+  const listSelectedTarget = () => targets().find((target) =>
+    target.getAttribute("aria-selected") === "true"
+  );
   const isAvailable = (target) => target && target.getClientRects().length > 0;
 
   const reset = () => {
@@ -29,9 +32,11 @@ highlightGroups.forEach((group) => {
     }
     if (hoveredTarget && !isAvailable(hoveredTarget)) hoveredTarget = null;
     const focused = group.querySelector("[data-highlight-target]:focus-visible");
+    const listSelected = listSelectedTarget();
     const target = isAvailable(focused) ? focused
-      : isAvailable(hoveredTarget) ? hoveredTarget
-        : selectedTarget();
+      : isAvailable(listSelected) ? listSelected
+        : isAvailable(hoveredTarget) ? hoveredTarget
+          : selectedTarget();
 
     if (!isAvailable(target)) {
       surface.classList.remove("is-visible");
@@ -100,7 +105,7 @@ highlightGroups.forEach((group) => {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["aria-pressed", "aria-expanded", "hidden", "inert", "style", "class"],
+    attributeFilter: ["aria-pressed", "aria-expanded", "aria-selected", "hidden", "inert", "style", "class"],
   });
   for (let ancestor = group.parentElement; ancestor; ancestor = ancestor.parentElement) {
     mutationObserver.observe(ancestor, { attributes: true, attributeFilter: ["hidden", "inert"] });
