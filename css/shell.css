@@ -4,7 +4,7 @@
   --shell-foreground-rgb: 217 217 217;
   --shell-foreground: rgb(var(--shell-foreground-rgb));
   --shell-muted-stroke: rgb(var(--shell-foreground-rgb) / 18%);
-  --shell-highlight: rgb(var(--shell-foreground-rgb) / 25%);
+  --shell-highlight: rgb(var(--shell-foreground-rgb) / 20%);
   --shell-radius-base: 16px;
   color: var(--shell-foreground);
   --notch-color: #050505;

@@ -11,7 +11,7 @@
   position: absolute;
   z-index: 0;
   display: block;
-  background: var(--highlight-fill, var(--shell-highlight, rgb(255 255 255 / 25%)));
+  background: var(--highlight-fill, var(--shell-highlight, rgb(255 255 255 / 20%)));
   opacity: 0;
   pointer-events: none;
   transition: opacity 120ms ease;
