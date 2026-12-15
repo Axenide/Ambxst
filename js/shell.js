@@ -1,4 +1,16 @@
 (() => {
+  const clock = document.querySelector('[data-clock]');
+  if (clock) {
+    const updateClock = () => {
+      const now = new Date();
+      const text = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      clock.textContent = text;
+      clock.setAttribute('datetime', text);
+    };
+    updateClock();
+    setInterval(updateClock, 1000);
+  }
+
   const notch = document.querySelector('[data-notch]');
   if (!notch) return;
 

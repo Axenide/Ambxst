@@ -329,6 +329,28 @@ button {
   mask-image: url("../vendor/phosphor/assets/bold/squares-four-bold.svg");
 }
 .toolbar-divider { width: var(--separator-width); height: var(--toolbar-divider-height); flex: 0 0 var(--separator-width); margin: var(--toolbar-pill-padding); background: var(--separator-color); }
+.clock-pill {
+  position: fixed;
+  top: var(--toolbar-inset);
+  right: var(--toolbar-inset);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  height: var(--toolbar-pill-height);
+  padding: 0 calc(var(--toolbar-pill-padding) * 3);
+  border-radius: calc(var(--toolbar-button-radius) + var(--toolbar-pill-padding));
+  background: var(--notch-color);
+  box-shadow: 0 6px 14px #0003, inset 0 1px #ffffff0a;
+  pointer-events: none;
+}
+.clock-time {
+  color: var(--shell-foreground);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+}
 .collapsed-mark { width: 36px; height: 4px; border-radius: calc(var(--shell-radius-base) / 4); background: #ffffff42; }
 .notch-hit-area:focus-visible .collapsed-mark { background: var(--shell-foreground); }
 .notch-window > [data-notch-panel].is-fading-out,
