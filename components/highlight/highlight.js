@@ -31,6 +31,7 @@ highlightGroups.forEach((group) => {
       return;
     }
     if (hoveredTarget && !isAvailable(hoveredTarget)) hoveredTarget = null;
+    if (group.hasAttribute("data-highlight-lock")) return;
     const focused = group.querySelector("[data-highlight-target]:focus-visible");
     const listSelected = listSelectedTarget();
     const target = isAvailable(focused) ? focused

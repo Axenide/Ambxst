@@ -202,6 +202,11 @@
 
   const cancelListScrollAnimation = () => {
     listScrollToken += 1;
+    if (appList?.hasAttribute('data-highlight-lock')) {
+      appList.removeAttribute('data-highlight-lock');
+      const surface = appList.querySelector('[data-highlight-surface]');
+      if (surface) surface.style.transition = '';
+    }
   };
 
   const scrollSelectedIntoView = (row) => {
@@ -222,14 +227,37 @@
     }
     const token = ++listScrollToken;
     const from = viewTop;
+    const highlightSurface = appList.querySelector('[data-highlight-surface]');
+    const visualTop = rowTop - target;
+    const currentVisual = highlightSurface
+      ? highlightSurface.getBoundingClientRect().top - appList.getBoundingClientRect().top - appList.clientTop
+      : null;
+    const useLock =
+      Boolean(highlightSurface) &&
+      currentVisual !== null &&
+      Math.abs(visualTop - currentVisual) <= row.offsetHeight + 1;
+    const finishLock = () => {
+      if (appList.dataset.highlightLock !== String(token)) return;
+      appList.removeAttribute('data-highlight-lock');
+      if (highlightSurface) highlightSurface.style.transition = '';
+    };
+    if (useLock) {
+      appList.dataset.highlightLock = String(token);
+      highlightSurface.style.transition = 'none';
+    }
     let start;
     const step = (now) => {
-      if (token !== listScrollToken) return;
+      if (token !== listScrollToken) {
+        if (useLock) finishLock();
+        return;
+      }
       if (start === undefined) start = now;
       const t = Math.min(1, (now - start) / 180);
       const eased = t * t * (3 - 2 * t);
       appList.scrollTop = from + (target - from) * eased;
+      if (useLock) highlightSurface.style.top = `${visualTop + appList.scrollTop}px`;
       if (t < 1) requestAnimationFrame(step);
+      else if (useLock) finishLock();
     };
     requestAnimationFrame(step);
   };
@@ -462,7 +490,7 @@
   const scheduleRemainingAppRows = (generation) => {
     const step = () => {
       if (generation !== renderGeneration || requestedView !== 'launcher') return;
-      appendAppRows(apps.length + 32);
+      appendAppRows(apps.length + 10);
       if (apps.length < filteredEntries.length) setTimeout(step, 0);
     };
     setTimeout(step, 0);
@@ -475,7 +503,7 @@
     appList.querySelectorAll('[data-launcher-app]').forEach((row) => row.remove());
     apps = [];
     appList.scrollTop = 0;
-    appendAppRows(Math.min(24, filteredEntries.length));
+    appendAppRows(Math.min(10, filteredEntries.length));
     selectAppByIndex(null);
     scheduleRemainingAppRows(generation);
   };
@@ -488,7 +516,7 @@
           apps.length < filteredEntries.length &&
           appList.scrollTop + appList.clientHeight >= appList.scrollHeight - 320
         ) {
-          appendAppRows(Math.min(filteredEntries.length, apps.length + 32));
+          appendAppRows(Math.min(filteredEntries.length, apps.length + 10));
         }
       },
       { passive: true },
