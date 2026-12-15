@@ -16,8 +16,17 @@ highlightGroups.forEach((group) => {
   );
   const isAvailable = (target) => target && target.getClientRects().length > 0;
 
+  const reset = () => {
+    hoveredTarget = null;
+    surface.classList.remove("is-visible", "is-positioned");
+  };
+
   const update = () => {
     frame = 0;
+    if (group.closest("[hidden], [inert]") || !isAvailable(group)) {
+      reset();
+      return;
+    }
     if (hoveredTarget && !isAvailable(hoveredTarget)) hoveredTarget = null;
     const focused = group.querySelector("[data-highlight-target]:focus-visible");
     const target = isAvailable(focused) ? focused
@@ -37,7 +46,8 @@ highlightGroups.forEach((group) => {
     surface.style.width = `${rect.width}px`;
     surface.style.height = `${rect.height}px`;
     surface.style.borderRadius = style.borderRadius;
-    surface.classList.add("is-visible");
+    if (!surface.classList.contains("is-positioned")) surface.getBoundingClientRect();
+    surface.classList.add("is-positioned", "is-visible");
   };
 
   const scheduleUpdate = () => {
@@ -73,6 +83,7 @@ highlightGroups.forEach((group) => {
     let shouldUpdate = false;
     records.forEach((record) => {
       if (record.target === surface || surface.contains(record.target)) return;
+      if (!group.contains(record.target)) reset();
       if (record.type === "childList") {
         record.addedNodes.forEach((node) => {
           if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -89,8 +100,11 @@ highlightGroups.forEach((group) => {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["aria-pressed", "aria-expanded", "hidden", "style", "class"],
+    attributeFilter: ["aria-pressed", "aria-expanded", "hidden", "inert", "style", "class"],
   });
+  for (let ancestor = group.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    mutationObserver.observe(ancestor, { attributes: true, attributeFilter: ["hidden", "inert"] });
+  }
   window.addEventListener("resize", scheduleUpdate);
   scheduleUpdate();
 });

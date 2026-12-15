@@ -10,6 +10,10 @@
   background: var(--highlight-fill, var(--shell-highlight, rgb(255 255 255 / 25%)));
   opacity: 0;
   pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+[data-highlight-surface].is-positioned {
   transition:
     left 180ms ease,
     top 180ms ease,
@@ -29,7 +33,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-highlight-surface] {
+  [data-highlight-surface],
+  [data-highlight-surface].is-positioned {
     transition: none;
   }
 }
