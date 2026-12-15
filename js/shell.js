@@ -18,6 +18,10 @@
   const appList = expanded.querySelector('#app-list');
   const empty = expanded.querySelector('[data-launcher-empty]');
   let selectedApp = null;
+  let selectedIndex = -1;
+  let filteredEntries = [];
+  let renderGeneration = 0;
+  let listScrollToken = 0;
   let catalogEntries = null;
   let catalogPromise = null;
   const entryByRow = new WeakMap();
@@ -86,7 +90,7 @@
     } catch {
       // Fall through with no candidates; the launcher reports unavailable.
     }
-    axctlSocketCandidates = candidates;
+    if (candidates.length) axctlSocketCandidates = candidates;
     return candidates;
   };
 
@@ -118,11 +122,12 @@
     }
   };
 
-  const axctlRequest = async (method, params = {}) => {
-    const socketId = await connectAxctl();
+  const axctlRequest = (method, params = {}) => {
+    if (axctlSocketId === null) return connectAxctl().then(() => axctlRequest(method, params));
+    const socketId = axctlSocketId;
     const id = axctlNextRequestId;
     axctlNextRequestId += 1;
-    return await new Promise((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         axctlPending.delete(id);
         reject(new Error(`axctl ${method} timed out`));
@@ -157,39 +162,65 @@
     surface.style.height = `${height}px`;
   };
 
-  const visibleApps = () => apps.filter((app) => !app.hidden);
+  const cancelListScrollAnimation = () => {
+    listScrollToken += 1;
+  };
 
-  const selectApp = (app) => {
-    selectedApp = app && !app.hidden ? app : null;
-    apps.forEach((item) => {
-      item.setAttribute('aria-selected', String(item === selectedApp));
+  const scrollSelectedIntoView = (row) => {
+    if (!row || !appList) return;
+    const rowTop = row.offsetTop;
+    const rowBottom = rowTop + row.offsetHeight;
+    const viewTop = appList.scrollTop;
+    const viewBottom = viewTop + appList.clientHeight;
+    let target = null;
+    if (rowTop < viewTop) target = rowTop;
+    else if (rowBottom > viewBottom) target = rowBottom - appList.clientHeight;
+    if (target === null) return;
+    target = Math.max(0, target);
+    if (reducedMotion.matches) {
+      cancelListScrollAnimation();
+      appList.scrollTop = target;
+      return;
+    }
+    const token = ++listScrollToken;
+    const from = viewTop;
+    let start;
+    const step = (now) => {
+      if (token !== listScrollToken) return;
+      if (start === undefined) start = now;
+      const t = Math.min(1, (now - start) / 180);
+      const eased = t * t * (3 - 2 * t);
+      appList.scrollTop = from + (target - from) * eased;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+
+  const selectAppByIndex = (index) => {
+    selectedIndex = index != null && filteredEntries[index] ? index : -1;
+    if (selectedIndex >= apps.length) appendAppRows(selectedIndex + 1);
+    selectedApp = selectedIndex >= 0 ? apps[selectedIndex] ?? null : null;
+    apps.forEach((item, itemIndex) => {
+      item.setAttribute('aria-selected', String(itemIndex === selectedIndex));
     });
     if (search) {
       if (selectedApp) search.setAttribute('aria-activedescendant', selectedApp.id);
       else search.removeAttribute('aria-activedescendant');
     }
-    if (selectedApp && appList) {
-      if (selectedApp.offsetTop < appList.scrollTop) appList.scrollTop = selectedApp.offsetTop;
-      const bottom = selectedApp.offsetTop + selectedApp.offsetHeight;
-      if (bottom > appList.scrollTop + appList.clientHeight) {
-        appList.scrollTop = bottom - appList.clientHeight;
-      }
-    }
+    if (selectedApp) scrollSelectedIntoView(selectedApp);
   };
 
   const moveAppSelection = (direction) => {
-    const visible = visibleApps();
-    if (!visible.length) return;
-    const current = visible.indexOf(selectedApp);
-    if (current < 0) {
-      selectApp(direction > 0 ? visible[0] : visible[visible.length - 1]);
+    if (!filteredEntries.length) return;
+    if (selectedIndex < 0) {
+      selectAppByIndex(direction > 0 ? 0 : filteredEntries.length - 1);
       return;
     }
-    if (direction < 0 && current === 0 && !search?.value.trim()) {
-      selectApp(null);
+    if (direction < 0 && selectedIndex === 0 && !search?.value.trim()) {
+      selectAppByIndex(null);
       return;
     }
-    selectApp(visible[(current + direction + visible.length) % visible.length]);
+    selectAppByIndex((selectedIndex + direction + filteredEntries.length) % filteredEntries.length);
   };
 
   const normalizeSearchText = (value) =>
@@ -198,18 +229,34 @@
       .replace(/\p{M}/gu, '')
       .toLowerCase();
 
+  const entrySearchText = (entry) =>
+    normalizeSearchText(
+      [
+        entry.name,
+        entry.genericName,
+        entry.comment,
+        entry.exec,
+        (entry.command || []).join(' '),
+        (entry.keywords || []).join(' '),
+        (entry.categories || []).join(' '),
+        entry.id,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
+
   const filterApps = () => {
     if (!search) return;
     const query = normalizeSearchText(search.value.trim());
-    apps.forEach((app) => {
-      app.hidden = Boolean(query) && !(app.dataset.searchText || '').includes(query);
-    });
+    filteredEntries = catalogEntries
+      ? catalogEntries.filter((entry) => !query || entrySearchText(entry).includes(query))
+      : [];
+    renderFilteredApps();
     if (empty) {
-      const anyVisible = apps.some((app) => !app.hidden);
+      const anyVisible = filteredEntries.length > 0;
       if (!anyVisible && catalogEntries) empty.textContent = 'No apps found. Try another search.';
       empty.hidden = anyVisible;
     }
-    selectApp(null);
   };
 
   const iconMimeByExtension = (path) => {
@@ -286,93 +333,131 @@
 
   async function launchApp(entry) {
     if (!entry?.id) return;
+    const request = axctlRequest('Application.Launch', { id: entry.id })
+      .then(() => true)
+      .catch(() => false);
     close();
+    if (await request) return;
     try {
-      await axctlRequest('Application.Launch', { id: entry.id });
+      if (entry.id.startsWith('-')) throw new Error('invalid application id');
+      const result = await window.axtml?.call('execRun', {
+        cmd: ['axctl', 'application', 'launch', entry.id],
+        timeoutMs: 10000,
+      });
+      if (result?.code !== 0) throw new Error(String(result?.stderr || 'axctl launch failed'));
     } catch (error) {
       console.warn(`Failed to launch ${entry.id}`, error);
     }
   }
 
-  const renderApps = () => {
-    if (!appList || !empty || !catalogEntries) return;
-    appList.querySelectorAll('[data-launcher-app]').forEach((row) => row.remove());
-    apps = [];
-    const usedIds = new Set();
-    catalogEntries.forEach((entry, index) => {
-      const row = document.createElement('div');
-      const baseId =
-        String(entry.id || `app-${index}`)
-          .replace(/\.desktop$/i, '')
-          .replace(/[^a-zA-Z0-9_-]+/g, '-')
-          .replace(/^-+|-+$/g, '') || `app-${index}`;
-      let rowId = `launcher-app-${baseId}`;
-      let suffix = 2;
-      while (usedIds.has(rowId)) {
-        rowId = `launcher-app-${baseId}-${suffix}`;
-        suffix += 1;
-      }
-      usedIds.add(rowId);
-      row.id = rowId;
-      row.className = 'app-row';
-      row.dataset.highlightTarget = '';
-      row.dataset.launcherApp = '';
-      row.dataset.appId = entry.id;
-      row.dataset.searchText = normalizeSearchText(
-        [
-          entry.name,
-          entry.genericName,
-          entry.comment,
-          entry.exec,
-          (entry.command || []).join(' '),
-          (entry.keywords || []).join(' '),
-          (entry.categories || []).join(' '),
-          entry.id,
-        ]
-          .filter(Boolean)
-          .join(' '),
-      );
-      row.setAttribute('role', 'option');
-      row.setAttribute('aria-selected', 'false');
-      entryByRow.set(row, entry);
+  const createAppRow = (entry, index, usedIds) => {
+    const row = document.createElement('div');
+    const baseId =
+      String(entry.id || `app-${index}`)
+        .replace(/\.desktop$/i, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '') || `app-${index}`;
+    let rowId = `launcher-app-${baseId}`;
+    let suffix = 2;
+    while (usedIds.has(rowId)) {
+      rowId = `launcher-app-${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    usedIds.add(rowId);
+    row.id = rowId;
+    row.className = 'app-row';
+    row.dataset.highlightTarget = '';
+    row.dataset.launcherApp = '';
+    row.dataset.appId = entry.id;
+    row.dataset.index = String(index);
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', 'false');
+    entryByRow.set(row, entry);
 
-      const icon = document.createElement('span');
-      icon.className = 'app-icon';
-      icon.setAttribute('aria-hidden', 'true');
-      const iconPath = entry.icon
-        ? iconPathByName.get(entry.icon) || (entry.icon.startsWith('/') ? entry.icon : '')
-        : '';
-      if (iconPath) {
-        const img = document.createElement('img');
-        img.className = 'app-icon-img';
-        img.alt = '';
-        img.draggable = false;
-        img.dataset.iconPath = iconPath;
-        icon.append(img);
-        observeAppIcon(img);
-      }
+    const icon = document.createElement('span');
+    icon.className = 'app-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const iconPath = entry.icon
+      ? iconPathByName.get(entry.icon) || (entry.icon.startsWith('/') ? entry.icon : '')
+      : '';
+    if (iconPath) {
+      const img = document.createElement('img');
+      img.className = 'app-icon-img';
+      img.alt = '';
+      img.draggable = false;
+      img.dataset.iconPath = iconPath;
+      icon.append(img);
+      observeAppIcon(img);
+    }
 
-      const copy = document.createElement('span');
-      copy.className = 'app-copy';
-      const title = document.createElement('strong');
-      title.textContent = entry.name || entry.id;
-      const description = document.createElement('small');
-      description.textContent = entry.comment || entry.genericName || (entry.categories || [])[0] || '';
-      copy.append(title, description);
-      row.append(icon, copy);
+    const copy = document.createElement('span');
+    copy.className = 'app-copy';
+    const title = document.createElement('strong');
+    title.textContent = entry.name || entry.id;
+    const description = document.createElement('small');
+    description.textContent = entry.comment || entry.genericName || (entry.categories || [])[0] || '';
+    copy.append(title, description);
+    row.append(icon, copy);
 
-      row.addEventListener('pointerenter', () => {
-        if (!row.hidden) selectApp(row);
-      });
-      row.addEventListener('click', () => {
-        if (!row.hidden) launchApp(entry);
-      });
+    row.addEventListener('pointerenter', () => {
+      selectAppByIndex(index);
+    });
+    row.addEventListener('click', () => {
+      launchApp(entry);
+    });
+    return row;
+  };
 
+  const appendAppRows = (targetCount) => {
+    if (!appList || !empty) return;
+    const end = Math.min(targetCount, filteredEntries.length);
+    if (apps.length >= end) return;
+    const usedIds = new Set(apps.map((row) => row.id));
+    while (apps.length < end) {
+      const index = apps.length;
+      const row = createAppRow(filteredEntries[index], index, usedIds);
       appList.insertBefore(row, empty);
       apps.push(row);
-    });
-    selectApp(null);
+    }
   };
+
+  const scheduleRemainingAppRows = (generation) => {
+    const step = () => {
+      if (generation !== renderGeneration || requestedView !== 'launcher') return;
+      appendAppRows(apps.length + 32);
+      if (apps.length < filteredEntries.length) setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+  };
+
+  const renderFilteredApps = () => {
+    if (!appList || !empty) return;
+    const generation = ++renderGeneration;
+    cancelListScrollAnimation();
+    appList.querySelectorAll('[data-launcher-app]').forEach((row) => row.remove());
+    apps = [];
+    appList.scrollTop = 0;
+    appendAppRows(Math.min(24, filteredEntries.length));
+    selectAppByIndex(null);
+    scheduleRemainingAppRows(generation);
+  };
+
+  if (appList) {
+    appList.addEventListener(
+      'scroll',
+      () => {
+        if (
+          apps.length < filteredEntries.length &&
+          appList.scrollTop + appList.clientHeight >= appList.scrollHeight - 320
+        ) {
+          appendAppRows(Math.min(filteredEntries.length, apps.length + 32));
+        }
+      },
+      { passive: true },
+    );
+    appList.addEventListener('wheel', cancelListScrollAnimation, { passive: true });
+    appList.addEventListener('pointerdown', cancelListScrollAnimation);
+  }
 
   const loadCatalog = () => {
     if (catalogEntries) return Promise.resolve(catalogEntries);
@@ -403,7 +488,6 @@
             // Icons are decorative; rows fall back to the generic icon.
           }
         }
-        renderApps();
         return catalogEntries;
       })().catch((error) => {
         catalogPromise = null;
@@ -598,8 +682,7 @@
 
   search?.addEventListener('keydown', (event) => {
     if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-    const visible = visibleApps();
-    if (!visible.length) return;
+    if (!filteredEntries.length) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       moveAppSelection(1);
@@ -608,13 +691,16 @@
       moveAppSelection(-1);
     } else if (event.key === 'Home') {
       event.preventDefault();
-      selectApp(visible[0]);
+      selectAppByIndex(0);
     } else if (event.key === 'End') {
       event.preventDefault();
-      selectApp(visible[visible.length - 1]);
-    } else if (event.key === 'Enter' && selectedApp && visible.includes(selectedApp)) {
-      event.preventDefault();
-      launchApp(entryByRow.get(selectedApp));
+      selectAppByIndex(filteredEntries.length - 1);
+    } else if (event.key === 'Enter') {
+      const entry = filteredEntries[selectedIndex] ?? filteredEntries[0];
+      if (entry) {
+        event.preventDefault();
+        launchApp(entry);
+      }
     }
   });
 
