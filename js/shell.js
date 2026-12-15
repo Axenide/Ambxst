@@ -267,12 +267,12 @@
   };
 
   const selectAppByIndex = (index) => {
+    const previousApp = selectedApp;
     selectedIndex = index != null && filteredEntries[index] ? index : -1;
     if (selectedIndex >= apps.length) appendAppRows(selectedIndex + 1);
     selectedApp = selectedIndex >= 0 ? apps[selectedIndex] ?? null : null;
-    apps.forEach((item, itemIndex) => {
-      item.setAttribute('aria-selected', String(itemIndex === selectedIndex));
-    });
+    if (previousApp && previousApp !== selectedApp) previousApp.setAttribute('aria-selected', 'false');
+    if (selectedApp) selectedApp.setAttribute('aria-selected', 'true');
     if (search) {
       if (selectedApp) search.setAttribute('aria-activedescendant', selectedApp.id);
       else search.removeAttribute('aria-activedescendant');
@@ -337,22 +337,64 @@
     return null;
   };
 
+  const ICON_BATCH_SCRIPT = `
+import sys,json,base64,os
+paths=json.load(sys.stdin)
+out={}
+for p in paths:
+    mime={'.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'}.get(os.path.splitext(p)[1].lower())
+    try:
+        out[p]=('data:'+mime+';base64,'+base64.b64encode(open(p,'rb').read()).decode()) if mime and p.startswith('/') and os.path.getsize(p)<=1048576 else None
+    except Exception:
+        out[p]=None
+sys.stdout.write(json.dumps(out))
+`;
+  const iconQueue = new Set();
+  const iconDataResolvers = new Map();
+  let iconFlushTimer = null;
+  let iconFlushRunning = false;
+
+  const flushIconQueue = async () => {
+    iconFlushTimer = null;
+    if (iconFlushRunning) return;
+    const paths = [...iconQueue].filter((path) => iconDataResolvers.has(path));
+    iconQueue.clear();
+    if (!paths.length) return;
+    iconFlushRunning = true;
+    let parsed = {};
+    try {
+      const result = await window.axtml?.call('execRun', {
+        cmd: ['python3', '-c', ICON_BATCH_SCRIPT],
+        stdin: JSON.stringify(paths),
+        timeoutMs: 10000,
+        maxBytes: 16 << 20,
+      });
+      if (result?.code === 0) parsed = JSON.parse(String(result.stdout || '{}'));
+    } catch {
+      parsed = {};
+    }
+    iconFlushRunning = false;
+    for (const path of paths) {
+      const resolve = iconDataResolvers.get(path);
+      iconDataResolvers.delete(path);
+      resolve?.(parsed[path] || null);
+    }
+    if (iconQueue.size) iconFlushTimer = setTimeout(flushIconQueue, 50);
+  };
+
   const readIconAsDataUri = (path, mime) => {
+    if (!mime || !path.startsWith('/')) return Promise.resolve(null);
     if (!iconDataByPath.has(path)) {
       iconDataByPath.set(
         path,
-        (async () => {
-          if (!mime || !path.startsWith('/')) return null;
-          const result = await window.axtml?.call('execRun', {
-            cmd: ['base64', '-w0', path],
-            timeoutMs: 5000,
-            maxBytes: 1 << 20,
-          });
-          if (result?.code !== 0) return null;
-          const base64 = String(result.stdout || '').trim();
-          return base64 ? `data:${mime};base64,${base64}` : null;
-        })(),
+        new Promise((resolve) => {
+          iconDataResolvers.set(path, resolve);
+        }),
       );
+      iconQueue.add(path);
+      clearTimeout(iconFlushTimer);
+      if (iconQueue.size >= 8) flushIconQueue();
+      else iconFlushTimer = setTimeout(flushIconQueue, 50);
     }
     return iconDataByPath.get(path);
   };
@@ -497,7 +539,7 @@
       appendAppRows(apps.length + 10);
       if (apps.length < filteredEntries.length) setTimeout(step, 0);
     };
-    setTimeout(step, 0);
+    setTimeout(step, 350);
   };
 
   const renderFilteredApps = () => {
