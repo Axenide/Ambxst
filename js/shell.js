@@ -296,10 +296,10 @@
   const moveAppSelection = (direction) => {
     if (!filteredEntries.length) return;
     if (selectedIndex < 0) {
-      selectAppByIndex(direction > 0 ? 0 : filteredEntries.length - 1);
+      if (direction > 0) selectAppByIndex(0);
       return;
     }
-    if (direction < 0 && selectedIndex === 0 && !search?.value.trim()) {
+    if (direction < 0 && selectedIndex === 0) {
       selectAppByIndex(null);
       return;
     }
