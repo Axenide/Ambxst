@@ -61,10 +61,15 @@
     const visible = visibleApps();
     if (!visible.length) return;
     const current = visible.indexOf(selectedApp);
-    const next = current < 0
-      ? (direction > 0 ? 0 : visible.length - 1)
-      : (current + direction + visible.length) % visible.length;
-    selectApp(visible[next]);
+    if (current < 0) {
+      selectApp(direction > 0 ? visible[0] : visible[visible.length - 1]);
+      return;
+    }
+    if (direction < 0 && current === 0 && !search?.value.trim()) {
+      selectApp(null);
+      return;
+    }
+    selectApp(visible[(current + direction + visible.length) % visible.length]);
   };
 
   const filterApps = () => {
@@ -74,7 +79,7 @@
       app.hidden = !app.textContent.toLowerCase().includes(query);
     });
     if (empty) empty.hidden = apps.some((app) => !app.hidden);
-    selectApp(visibleApps()[0] ?? null);
+    selectApp(null);
   };
 
   const waitForTransitions = async (element) => {
@@ -234,6 +239,7 @@
     search?.setAttribute('aria-expanded', 'false');
     setExpanded(false);
     opener?.focus({ preventScroll: true });
+    if (opener?.matches('[data-highlight-target]:focus-visible')) opener.blur();
   };
 
   window.addEventListener('axtmlKeyboardGrabCleared', () => {
