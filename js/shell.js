@@ -393,11 +393,13 @@ sys.stdout.write(json.dumps(out))
       );
       iconQueue.add(path);
       clearTimeout(iconFlushTimer);
-      if (iconQueue.size >= 8) flushIconQueue();
+      if (iconQueue.size >= 16) flushIconQueue();
       else iconFlushTimer = setTimeout(flushIconQueue, 50);
     }
     return iconDataByPath.get(path);
   };
+
+  let fileIconsBlocked = false;
 
   const loadAppIcon = async (img) => {
     if (img.dataset.iconLoading) return;
@@ -407,16 +409,24 @@ sys.stdout.write(json.dumps(out))
       img.remove();
       return;
     }
+    const loadAsDataUri = async () => {
+      try {
+        const dataUri = await readIconAsDataUri(path, iconMimeByExtension(path));
+        if (dataUri) img.src = dataUri;
+        else img.remove();
+      } catch {
+        img.remove();
+      }
+    };
+    if (fileIconsBlocked) {
+      loadAsDataUri();
+      return;
+    }
     img.addEventListener(
       'error',
       async () => {
-        try {
-          const dataUri = await readIconAsDataUri(path, iconMimeByExtension(path));
-          if (dataUri) img.src = dataUri;
-          else img.remove();
-        } catch {
-          img.remove();
-        }
+        fileIconsBlocked = true;
+        loadAsDataUri();
       },
       { once: true },
     );
