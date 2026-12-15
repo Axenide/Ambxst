@@ -755,6 +755,23 @@ sys.stdout.write(json.dumps(out))
   const showView = (view) => {
     const isOpen = notch.classList.contains('is-expanded');
     notch.dataset.notchViewActive = view;
+    if (view === 'dashboard') {
+      const widgetsTab = dashboardTabs.find((item) => item.dataset.dashboardTab === 'widgets');
+      const widgetsPane = dashboardPanes.find((pane) => pane.dataset.dashboardPane === 'widgets');
+      if (widgetsTab && widgetsPane) {
+        tabMotion?.cancel();
+        dashboardTabs.forEach((item) => {
+          item.setAttribute('aria-pressed', String(item === widgetsTab));
+        });
+        dashboardPanes.forEach((pane) => {
+          const active = pane === widgetsPane;
+          pane.hidden = !active;
+          pane.inert = !active;
+          pane.classList.remove('is-transparent', 'is-fading-out');
+          pane.style.removeProperty('--pane-shift');
+        });
+      }
+    }
     swapPanels(panels, panels.find((panel) => panel.dataset.notchPanel === view), isOpen);
 
     if (view === 'launcher' && search) {
