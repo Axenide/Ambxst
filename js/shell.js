@@ -244,10 +244,7 @@
       appList.dataset.highlightLock = String(token);
       highlightSurface.style.transition = 'none';
     }
-    const durationValue = getComputedStyle(document.documentElement)
-      .getPropertyValue('--highlight-duration')
-      .trim();
-    const durationMs = parseFloat(durationValue) * (durationValue.endsWith('ms') ? 1 : 1000) || 120;
+    const durationMs = Math.min(260, Math.max(180, Math.abs(target - from) * 2));
     let start;
     const step = (now) => {
       if (token !== listScrollToken) {

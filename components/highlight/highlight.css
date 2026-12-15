@@ -1,5 +1,5 @@
 :root {
-  --highlight-duration: 180ms;
+  --highlight-duration: 120ms;
 }
 
 :where([data-highlight-group]) {
