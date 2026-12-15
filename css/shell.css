@@ -416,7 +416,7 @@ button {
 .app-list-spacer { width: 100%; }
 .app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: var(--notch-inset-radius); background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .app-icon { position: relative; display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: calc(var(--shell-radius-base) / 2); }
-.app-icon::before {
+.app-icon:not(:has(img))::before {
   content: "";
   width: 18px;
   height: 18px;
