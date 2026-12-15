@@ -69,8 +69,6 @@
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  scrollbar-color: rgb(255 255 255 / 24%) transparent;
-  scrollbar-width: thin;
 }
 .todo-item {
   display: flex;
