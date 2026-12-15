@@ -1,0 +1,96 @@
+const highlightGroups = document.querySelectorAll("[data-highlight-group]");
+
+highlightGroups.forEach((group) => {
+  const surface = document.createElement("span");
+  surface.dataset.highlightSurface = "";
+  surface.setAttribute("aria-hidden", "true");
+  group.prepend(surface);
+
+  let hoveredTarget = null;
+  let frame = 0;
+
+  const targets = () => [...group.querySelectorAll("[data-highlight-target]")];
+  const selectedTarget = () => targets().find((target) =>
+    target.getAttribute("aria-pressed") === "true" ||
+    target.getAttribute("aria-expanded") === "true"
+  );
+  const isAvailable = (target) => target && target.getClientRects().length > 0;
+
+  const update = () => {
+    frame = 0;
+    if (hoveredTarget && !isAvailable(hoveredTarget)) hoveredTarget = null;
+    const focused = group.querySelector("[data-highlight-target]:focus-visible");
+    const target = isAvailable(focused) ? focused
+      : isAvailable(hoveredTarget) ? hoveredTarget
+        : selectedTarget();
+
+    if (!isAvailable(target)) {
+      surface.classList.remove("is-visible");
+      return;
+    }
+
+    const groupRect = group.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    const style = getComputedStyle(target);
+    surface.style.left = `${rect.left - groupRect.left - group.clientLeft + group.scrollLeft}px`;
+    surface.style.top = `${rect.top - groupRect.top - group.clientTop + group.scrollTop}px`;
+    surface.style.width = `${rect.width}px`;
+    surface.style.height = `${rect.height}px`;
+    surface.style.borderRadius = style.borderRadius;
+    surface.classList.add("is-visible");
+  };
+
+  const scheduleUpdate = () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+
+  group.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const target = event.target.closest("[data-highlight-target]");
+    if (target && target.closest("[data-highlight-group]") === group) {
+      hoveredTarget = target;
+      scheduleUpdate();
+    }
+  });
+  group.addEventListener("pointerout", (event) => {
+    if (event.pointerType === "touch") return;
+    const target = event.target.closest("[data-highlight-target]");
+    if (!target || target.closest("[data-highlight-group]") !== group) return;
+    if (event.relatedTarget && target.contains(event.relatedTarget)) return;
+    if (hoveredTarget === target) {
+      hoveredTarget = null;
+      scheduleUpdate();
+    }
+  });
+  group.addEventListener("focusin", scheduleUpdate);
+  group.addEventListener("focusout", scheduleUpdate);
+  group.addEventListener("scroll", scheduleUpdate, true);
+
+  const resizeObserver = new ResizeObserver(scheduleUpdate);
+  resizeObserver.observe(group);
+  targets().forEach((target) => resizeObserver.observe(target));
+  const mutationObserver = new MutationObserver((records) => {
+    let shouldUpdate = false;
+    records.forEach((record) => {
+      if (record.target === surface || surface.contains(record.target)) return;
+      if (record.type === "childList") {
+        record.addedNodes.forEach((node) => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          if (node.matches("[data-highlight-target]")) resizeObserver.observe(node);
+          node.querySelectorAll("[data-highlight-target]").forEach((target) => resizeObserver.observe(target));
+        });
+      }
+      shouldUpdate = true;
+    });
+    if (!shouldUpdate) return;
+    scheduleUpdate();
+  });
+  mutationObserver.observe(group, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["aria-pressed", "aria-expanded", "hidden", "style", "class"],
+  });
+  window.addEventListener("resize", scheduleUpdate);
+  scheduleUpdate();
+});

@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Ambxst</title>
   <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="components/highlight/highlight.css">
   <link rel="stylesheet" href="components/widgets/player.css">
   <link rel="stylesheet" href="components/calendar/calendar.css">
   <link rel="stylesheet" href="components/todo/todo.css">
   <link rel="stylesheet" href="components/tray/tray.css">
   <script src="js/shell.js" defer></script>
+  <script src="components/highlight/highlight.js" defer></script>
   <script src="components/widgets/player.js" defer></script>
   <script src="components/calendar/calendar.js" defer></script>
   <script src="components/todo/todo.js" defer></script>
@@ -17,12 +19,12 @@
 <body>
   <div class="shell-background ax-background" aria-hidden="true"></div>
   <nav class="notch-toolbar ax-top" data-ax-exclusive-zone="top:40" aria-label="Quick access">
-    <div class="toolbar-pill">
-      <button class="toolbar-button" data-notch-open="launcher" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open launcher">
+    <div class="toolbar-pill" data-highlight-group>
+      <button class="toolbar-button" data-highlight-target data-notch-open="launcher" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open launcher">
         <span class="toolbar-icon launcher-icon" aria-hidden="true"></span>
       </button>
       <span class="toolbar-divider" aria-hidden="true"></span>
-      <button class="toolbar-button" data-notch-open="dashboard" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open dashboard">
+      <button class="toolbar-button" data-highlight-target data-notch-open="dashboard" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open dashboard">
         <span class="toolbar-icon dashboard-icon" aria-hidden="true"></span>
       </button>
     </div>
@@ -58,20 +60,20 @@
               <label class="launcher-search" for="launcher-search-input">
                 <input id="launcher-search-input" type="search" data-launcher-search aria-label="Search applications" placeholder="Search applications…" autocomplete="off">
               </label>
-              <div class="app-list" role="list">
-                <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-browser" aria-hidden="true"></span><span class="app-copy"><strong>Browser</strong><small>Browse the web and manage your bookmarks</small></span></div>
-                <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-files" aria-hidden="true"></span><span class="app-copy"><strong>Files</strong><small>Browse folders, organize documents, and find the files you need across your computer and external drives</small></span></div>
-                <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-calculator" aria-hidden="true"></span><span class="app-copy"><strong>Calculator</strong><small>Basic and scientific calculations</small></span></div>
-                <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-terminal" aria-hidden="true"></span><span class="app-copy"><strong>Terminal</strong><small>Run commands in a text console</small></span></div>
-                <div class="app-row" data-launcher-app role="listitem"><span class="app-icon app-messages" aria-hidden="true"></span><span class="app-copy"><strong>Messages</strong><small>Keep in touch with friends</small></span></div>
+              <div class="app-list" role="list" data-highlight-group>
+                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-browser" aria-hidden="true"></span><span class="app-copy"><strong>Browser</strong><small>Browse the web and manage your bookmarks</small></span></div>
+                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-files" aria-hidden="true"></span><span class="app-copy"><strong>Files</strong><small>Browse folders, organize documents, and find the files you need across your computer and external drives</small></span></div>
+                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-calculator" aria-hidden="true"></span><span class="app-copy"><strong>Calculator</strong><small>Basic and scientific calculations</small></span></div>
+                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-terminal" aria-hidden="true"></span><span class="app-copy"><strong>Terminal</strong><small>Run commands in a text console</small></span></div>
+                <div class="app-row" data-highlight-target data-launcher-app role="listitem"><span class="app-icon app-messages" aria-hidden="true"></span><span class="app-copy"><strong>Messages</strong><small>Keep in touch with friends</small></span></div>
                 <p class="launcher-empty" data-launcher-empty hidden>No apps found. Try another search.</p>
               </div>
             </section>
             <section class="dashboard-panel" data-notch-panel="dashboard" aria-label="Dashboard" hidden>
-              <nav class="dashboard-tabs" aria-label="Dashboard sections">
-                <button type="button" data-dashboard-tab="widgets" aria-pressed="true"><span class="dashboard-tab-icon" aria-hidden="true"></span><span class="dashboard-tab-label">Widgets</span></button>
-                <button type="button" data-dashboard-tab="tray" aria-pressed="false"><span class="dashboard-tab-icon" aria-hidden="true"></span><span class="dashboard-tab-label">Tray</span></button>
-                <button type="button" data-dashboard-tab="wallpapers" aria-pressed="false"><span class="dashboard-tab-icon" aria-hidden="true"></span><span class="dashboard-tab-label">Wallpapers</span></button>
+              <nav class="dashboard-tabs" aria-label="Dashboard sections" data-highlight-group>
+                <button data-highlight-target type="button" data-dashboard-tab="widgets" aria-pressed="true"><span class="dashboard-tab-icon" aria-hidden="true"></span><span class="dashboard-tab-label">Widgets</span></button>
+                <button data-highlight-target type="button" data-dashboard-tab="tray" aria-pressed="false"><span class="dashboard-tab-icon" aria-hidden="true"></span><span class="dashboard-tab-label">Tray</span></button>
+                <button data-highlight-target type="button" data-dashboard-tab="wallpapers" aria-pressed="false"><span class="dashboard-tab-icon" aria-hidden="true"></span><span class="dashboard-tab-label">Wallpapers</span></button>
               </nav>
               <div class="dashboard-panes">
                 <section class="dashboard-pane widgets-pane" data-dashboard-pane="widgets">

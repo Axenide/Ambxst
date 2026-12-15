@@ -1,0 +1,35 @@
+:where([data-highlight-group]) {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-highlight-surface] {
+  position: absolute;
+  z-index: 0;
+  display: block;
+  background: var(--highlight-fill, var(--shell-highlight, rgb(255 255 255 / 25%)));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    left 180ms ease,
+    top 180ms ease,
+    width 180ms ease,
+    height 180ms ease,
+    border-radius 180ms ease,
+    opacity 120ms ease;
+}
+
+:where([data-highlight-group]) > :not([data-highlight-surface]) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-highlight-surface].is-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-highlight-surface] {
+    transition: none;
+  }
+}

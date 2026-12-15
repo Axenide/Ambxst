@@ -7,6 +7,10 @@ Tune the shell in `css/shell.css`: the screen-corner radius is `--screen-corner-
 
 Avoid rectangular focus outlines in the default theme. Give keyboard focus a visible cue with `:focus-visible`, such as a change to the control's existing background, border, or icon. For a text field, highlight its container with `:focus-within` instead of outlining the input. Preserve focus indicators in forced-colors mode.
 
+## Moving highlight
+
+Use `data-highlight-group` on a container and `data-highlight-target` on its items. The component draws one animated background per group, matching the highlighted item's size and corner radii. When there is no hover or keyboard focus, an item with `aria-pressed="true"` or `aria-expanded="true"` keeps the highlight. Set `--highlight-fill` on the group to customize the fill.
+
 ## Run locally
 
 From the repository root, initialize the pinned [Phosphor Icons](https://github.com/phosphor-icons/core) submodule and open the page with AXTML:
