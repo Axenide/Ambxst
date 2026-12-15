@@ -411,22 +411,18 @@ button {
 .launcher-search input { min-width: 0; flex: 1; border: 0; background: transparent; color: var(--shell-foreground); font: inherit; font-size: 12px; line-height: 13px; }
 .launcher-search:focus-within { background: #303131; color: #fff; }
 .launcher-search input::placeholder { color: #a1a3a3; opacity: 1; }
-.app-list { margin-top: 8px; }
-.app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: var(--notch-inset-radius); background: transparent; color: inherit; text-align: left; cursor: default; }
-.app-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: calc(var(--shell-radius-base) / 2); }
+.app-list { margin-top: 8px; max-height: 288px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 24%) transparent; }
+.app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: var(--notch-inset-radius); background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.app-icon { position: relative; display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: calc(var(--shell-radius-base) / 2); }
 .app-icon::before {
   content: "";
   width: 18px;
   height: 18px;
   background: currentColor;
-  -webkit-mask: var(--app-icon) center / contain no-repeat;
-  mask: var(--app-icon) center / contain no-repeat;
+  -webkit-mask: var(--app-icon, url("../vendor/phosphor/assets/bold/app-window-bold.svg")) center / contain no-repeat;
+  mask: var(--app-icon, url("../vendor/phosphor/assets/bold/app-window-bold.svg")) center / contain no-repeat;
 }
-.app-browser { --app-icon: url("../vendor/phosphor/assets/bold/globe-bold.svg"); background: #22c7e5; color: #12343b; }
-.app-files { --app-icon: url("../vendor/phosphor/assets/bold/folder-bold.svg"); background: #242526; }
-.app-calculator { --app-icon: url("../vendor/phosphor/assets/bold/calculator-bold.svg"); background: #3979df; }
-.app-terminal { --app-icon: url("../vendor/phosphor/assets/bold/terminal-window-bold.svg"); background: #e5e2dc; color: #633880; }
-.app-messages { --app-icon: url("../vendor/phosphor/assets/bold/chat-circle-bold.svg"); background: #229ed9; }
+.app-icon-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .app-copy { display: grid; grid-template-rows: 13px 13px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; line-height: 13px; }
 .app-copy strong,
 .app-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

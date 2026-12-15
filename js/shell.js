@@ -14,16 +14,136 @@
   const dashboardTabNav = expanded.querySelector('.dashboard-tabs');
   const dashboardPanes = [...expanded.querySelectorAll('[data-dashboard-pane]')];
   const search = expanded.querySelector('[data-launcher-search]');
-  const apps = [...expanded.querySelectorAll('[data-launcher-app]')];
+  let apps = [];
   const appList = expanded.querySelector('#app-list');
   const empty = expanded.querySelector('[data-launcher-empty]');
   let selectedApp = null;
+  let catalogEntries = null;
+  let catalogPromise = null;
+  const entryByRow = new WeakMap();
+  const iconPathByName = new Map();
+  const iconDataByPath = new Map();
   const panelFades = new WeakMap();
   let tabMotion;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let opener;
   let requestedView;
   let stateVersion = 0;
+
+  let axctlSocketId = null;
+  let axctlConnectPromise = null;
+  let axctlSocketCandidates = null;
+  let axctlNextRequestId = 1;
+  const axctlPending = new Map();
+
+  window.addEventListener('socketData', (event) => {
+    let response;
+    try {
+      response = JSON.parse(String(event.data ?? ''));
+    } catch {
+      return;
+    }
+    const pending = axctlPending.get(response.id);
+    if (!pending) return;
+    axctlPending.delete(response.id);
+    if (typeof response.error === 'string') pending.reject(new Error(response.error));
+    else pending.resolve(response.result);
+  });
+
+  window.addEventListener('socketClosed', (event) => {
+    if (event.id !== axctlSocketId) return;
+    axctlSocketId = null;
+    axctlConnectPromise = null;
+    const error = new Error(String(event.error || 'axctl socket closed'));
+    for (const pending of axctlPending.values()) pending.reject(error);
+    axctlPending.clear();
+  });
+
+  const discoverAxctlSocketCandidates = async () => {
+    if (axctlSocketCandidates) return axctlSocketCandidates;
+    const candidates = [];
+    const addCandidate = (path) => {
+      if (typeof path === 'string' && path.startsWith('/') && path.endsWith('.sock') && !candidates.includes(path)) {
+        candidates.push(path);
+      }
+    };
+    try {
+      const result = await window.axtml?.call('execRun', {
+        cmd: [
+          'sh',
+          '-c',
+          'p=${AXCTL_SOCKET:-${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/axctl.sock}}; if [ -z "$p" ]; then p=/tmp/axctl-$(id -u).sock; fi; printf "%s\n%s" "$p" "$(id -u)"',
+        ],
+        timeoutMs: 5000,
+      });
+      const lines = String(result?.stdout || '').trim().split(/\r?\n/);
+      addCandidate(lines[0]);
+      const uid = lines[1]?.trim();
+      if (uid && /^\d+$/.test(uid)) {
+        addCandidate(`/run/user/${uid}/axctl.sock`);
+        addCandidate(`/tmp/axctl-${uid}.sock`);
+      }
+    } catch {
+      // Fall through with no candidates; the launcher reports unavailable.
+    }
+    axctlSocketCandidates = candidates;
+    return candidates;
+  };
+
+  const connectAxctl = async () => {
+    if (axctlSocketId !== null) return axctlSocketId;
+    if (axctlConnectPromise) return axctlConnectPromise;
+    axctlConnectPromise = (async () => {
+      const candidates = await discoverAxctlSocketCandidates();
+      let lastError;
+      for (const path of candidates) {
+        try {
+          const connected = await window.axtml.call('socketConnect', {
+            path,
+            lineMode: true,
+            timeoutMs: 5000,
+          });
+          axctlSocketId = connected.id;
+          return axctlSocketId;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw lastError || new Error('axctl socket unavailable');
+    })();
+    try {
+      return await axctlConnectPromise;
+    } finally {
+      axctlConnectPromise = null;
+    }
+  };
+
+  const axctlRequest = async (method, params = {}) => {
+    const socketId = await connectAxctl();
+    const id = axctlNextRequestId;
+    axctlNextRequestId += 1;
+    return await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        axctlPending.delete(id);
+        reject(new Error(`axctl ${method} timed out`));
+      }, 10000);
+      axctlPending.set(id, {
+        resolve: (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+      window.axtml.call('socketSend', socketId, `${JSON.stringify({ id, method, params })}\n`).catch((error) => {
+        axctlPending.delete(id);
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
+  };
 
   const syncTriggers = () => {
     triggers.forEach((button) => {
@@ -72,14 +192,226 @@
     selectApp(visible[(current + direction + visible.length) % visible.length]);
   };
 
+  const normalizeSearchText = (value) =>
+    String(value ?? '')
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase();
+
   const filterApps = () => {
     if (!search) return;
-    const query = search.value.trim().toLowerCase();
+    const query = normalizeSearchText(search.value.trim());
     apps.forEach((app) => {
-      app.hidden = !app.textContent.toLowerCase().includes(query);
+      app.hidden = Boolean(query) && !(app.dataset.searchText || '').includes(query);
     });
-    if (empty) empty.hidden = apps.some((app) => !app.hidden);
+    if (empty) {
+      const anyVisible = apps.some((app) => !app.hidden);
+      if (!anyVisible && catalogEntries) empty.textContent = 'No apps found. Try another search.';
+      empty.hidden = anyVisible;
+    }
     selectApp(null);
+  };
+
+  const iconMimeByExtension = (path) => {
+    if (path.endsWith('.svg')) return 'image/svg+xml';
+    if (path.endsWith('.png')) return 'image/png';
+    if (path.endsWith('.jpg') || path.endsWith('.jpeg')) return 'image/jpeg';
+    if (path.endsWith('.webp')) return 'image/webp';
+    return null;
+  };
+
+  const readIconAsDataUri = (path, mime) => {
+    if (!iconDataByPath.has(path)) {
+      iconDataByPath.set(
+        path,
+        (async () => {
+          if (!mime || !path.startsWith('/')) return null;
+          const result = await window.axtml?.call('execRun', {
+            cmd: ['base64', '-w0', path],
+            timeoutMs: 5000,
+            maxBytes: 1 << 20,
+          });
+          if (result?.code !== 0) return null;
+          const base64 = String(result.stdout || '').trim();
+          return base64 ? `data:${mime};base64,${base64}` : null;
+        })(),
+      );
+    }
+    return iconDataByPath.get(path);
+  };
+
+  const loadAppIcon = async (img) => {
+    if (img.dataset.iconLoading) return;
+    img.dataset.iconLoading = 'true';
+    const path = img.dataset.iconPath || '';
+    if (!path.startsWith('/')) {
+      img.remove();
+      return;
+    }
+    img.addEventListener(
+      'error',
+      async () => {
+        try {
+          const dataUri = await readIconAsDataUri(path, iconMimeByExtension(path));
+          if (dataUri) img.src = dataUri;
+          else img.remove();
+        } catch {
+          img.remove();
+        }
+      },
+      { once: true },
+    );
+    img.src = `file://${path}`;
+  };
+
+  const appIconObserver =
+    appList && 'IntersectionObserver' in window
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                appIconObserver.unobserve(entry.target);
+                loadAppIcon(entry.target);
+              }
+            }
+          },
+          { root: appList, rootMargin: '192px 0px' },
+        )
+      : null;
+
+  const observeAppIcon = (img) => {
+    if (appIconObserver) appIconObserver.observe(img);
+    else loadAppIcon(img);
+  };
+
+  async function launchApp(entry) {
+    if (!entry?.id) return;
+    close();
+    try {
+      await axctlRequest('Application.Launch', { id: entry.id });
+    } catch (error) {
+      console.warn(`Failed to launch ${entry.id}`, error);
+    }
+  }
+
+  const renderApps = () => {
+    if (!appList || !empty || !catalogEntries) return;
+    appList.querySelectorAll('[data-launcher-app]').forEach((row) => row.remove());
+    apps = [];
+    const usedIds = new Set();
+    catalogEntries.forEach((entry, index) => {
+      const row = document.createElement('div');
+      const baseId =
+        String(entry.id || `app-${index}`)
+          .replace(/\.desktop$/i, '')
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .replace(/^-+|-+$/g, '') || `app-${index}`;
+      let rowId = `launcher-app-${baseId}`;
+      let suffix = 2;
+      while (usedIds.has(rowId)) {
+        rowId = `launcher-app-${baseId}-${suffix}`;
+        suffix += 1;
+      }
+      usedIds.add(rowId);
+      row.id = rowId;
+      row.className = 'app-row';
+      row.dataset.highlightTarget = '';
+      row.dataset.launcherApp = '';
+      row.dataset.appId = entry.id;
+      row.dataset.searchText = normalizeSearchText(
+        [
+          entry.name,
+          entry.genericName,
+          entry.comment,
+          entry.exec,
+          (entry.command || []).join(' '),
+          (entry.keywords || []).join(' '),
+          (entry.categories || []).join(' '),
+          entry.id,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      );
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      entryByRow.set(row, entry);
+
+      const icon = document.createElement('span');
+      icon.className = 'app-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      const iconPath = entry.icon
+        ? iconPathByName.get(entry.icon) || (entry.icon.startsWith('/') ? entry.icon : '')
+        : '';
+      if (iconPath) {
+        const img = document.createElement('img');
+        img.className = 'app-icon-img';
+        img.alt = '';
+        img.draggable = false;
+        img.dataset.iconPath = iconPath;
+        icon.append(img);
+        observeAppIcon(img);
+      }
+
+      const copy = document.createElement('span');
+      copy.className = 'app-copy';
+      const title = document.createElement('strong');
+      title.textContent = entry.name || entry.id;
+      const description = document.createElement('small');
+      description.textContent = entry.comment || entry.genericName || (entry.categories || [])[0] || '';
+      copy.append(title, description);
+      row.append(icon, copy);
+
+      row.addEventListener('pointerenter', () => {
+        if (!row.hidden) selectApp(row);
+      });
+      row.addEventListener('click', () => {
+        if (!row.hidden) launchApp(entry);
+      });
+
+      appList.insertBefore(row, empty);
+      apps.push(row);
+    });
+    selectApp(null);
+  };
+
+  const loadCatalog = () => {
+    if (catalogEntries) return Promise.resolve(catalogEntries);
+    if (!catalogPromise) {
+      catalogPromise = (async () => {
+        let entries;
+        try {
+          entries = await axctlRequest('Application.Top', {});
+        } catch {
+          entries = await axctlRequest('Application.List', {});
+        }
+        if (!Array.isArray(entries)) throw new Error('axctl returned an invalid application catalog');
+        catalogEntries = entries.filter(
+          (entry) => entry && typeof entry.id === 'string' && entry.id && !entry.hidden && !entry.noDisplay,
+        );
+        const iconNames = [
+          ...new Set(catalogEntries.map((entry) => entry.icon).filter((icon) => typeof icon === 'string' && icon)),
+        ];
+        if (iconNames.length) {
+          try {
+            const resolved = await axctlRequest('Icon.ResolveMany', { names: iconNames, size: 48, scale: 1 });
+            if (resolved && typeof resolved === 'object') {
+              for (const [name, path] of Object.entries(resolved)) {
+                if (path) iconPathByName.set(name, path);
+              }
+            }
+          } catch {
+            // Icons are decorative; rows fall back to the generic icon.
+          }
+        }
+        renderApps();
+        return catalogEntries;
+      })().catch((error) => {
+        catalogPromise = null;
+        catalogEntries = null;
+        throw error;
+      });
+    }
+    return catalogPromise;
   };
 
   const waitForTransitions = async (element) => {
@@ -184,6 +516,24 @@
       search.value = '';
       search.setAttribute('aria-expanded', 'true');
       filterApps();
+      if (!catalogEntries && empty) {
+        empty.textContent = 'Loading applications…';
+        empty.hidden = false;
+      }
+      loadCatalog()
+        .then(() => {
+          if (requestedView === 'launcher') {
+            filterApps();
+            sizeToExpandedView();
+          }
+        })
+        .catch(() => {
+          if (requestedView === 'launcher' && empty) {
+            empty.textContent = 'Applications unavailable';
+            empty.hidden = false;
+            sizeToExpandedView();
+          }
+        });
     } else if (search) {
       search.setAttribute('aria-expanded', 'false');
     }
@@ -246,15 +596,6 @@
     if (requestedView === 'launcher') close();
   });
 
-  apps.forEach((app) => {
-    app.addEventListener('pointerenter', () => {
-      if (!app.hidden) selectApp(app);
-    });
-    app.addEventListener('click', () => {
-      if (!app.hidden) close();
-    });
-  });
-
   search?.addEventListener('keydown', (event) => {
     if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     const visible = visibleApps();
@@ -273,7 +614,7 @@
       selectApp(visible[visible.length - 1]);
     } else if (event.key === 'Enter' && selectedApp && visible.includes(selectedApp)) {
       event.preventDefault();
-      close();
+      launchApp(entryByRow.get(selectedApp));
     }
   });
 

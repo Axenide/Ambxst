@@ -7,6 +7,10 @@ Tune the shell in `css/shell.css`: the screen-corner radius is `--screen-corner-
 
 Avoid rectangular focus outlines in the default theme. Give keyboard focus a visible cue with `:focus-visible`, such as a change to the control's existing background, border, or icon. For a text field, highlight its container with `:focus-within` instead of outlining the input. Preserve focus indicators in forced-colors mode.
 
+## Launcher applications
+
+Inside AXTML, the launcher talks to the axctl daemon over its Unix socket using the AXTML socket bridge: `Application.Top` for the catalog, `Icon.ResolveMany` for icon paths, and `Application.Launch` on activation (which closes the launcher). The socket path is discovered from `AXCTL_SOCKET` or `XDG_RUNTIME_DIR` in the AXTML host environment, with `/run/user/<uid>/axctl.sock` and `/tmp/axctl-<uid>.sock` as fallbacks. Without the bridge (browser preview), the launcher shows applications as unavailable.
+
 ## Moving highlight
 
 Use `data-highlight-group` on a container and `data-highlight-target` on its items. The component draws one animated background per group, matching the highlighted item's size and corner radii. When there is no hover or keyboard focus, an item with `aria-pressed="true"` or `aria-expanded="true"` keeps the highlight. Set `--highlight-fill` on the group to customize the fill.
