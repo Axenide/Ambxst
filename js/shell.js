@@ -37,6 +37,8 @@
   let axctlSocketId = null;
   let axctlConnectPromise = null;
   let axctlSocketCandidates = null;
+  let axctlDaemonSpawned = false;
+  let axctlDaemonSpawnPromise = null;
   let axctlNextRequestId = 1;
   const axctlPending = new Map();
 
@@ -94,26 +96,62 @@
     return candidates;
   };
 
+  const startAxctlDaemon = () => {
+    if (axctlDaemonSpawned) return Promise.resolve(true);
+    if (axctlDaemonSpawnPromise) return axctlDaemonSpawnPromise;
+    axctlDaemonSpawnPromise = (async () => {
+      try {
+        const result = await window.axtml?.call('execSpawn', { cmd: ['axctl', 'daemon'] });
+        if (result?.id != null) {
+          axctlDaemonSpawned = true;
+          return true;
+        }
+      } catch {
+        // The connect retry below reports the failure.
+      }
+      return false;
+    })();
+    return axctlDaemonSpawnPromise;
+  };
+
   const connectAxctl = async () => {
     if (axctlSocketId !== null) return axctlSocketId;
     if (axctlConnectPromise) return axctlConnectPromise;
     axctlConnectPromise = (async () => {
       const candidates = await discoverAxctlSocketCandidates();
-      let lastError;
-      for (const path of candidates) {
-        try {
-          const connected = await window.axtml.call('socketConnect', {
-            path,
-            lineMode: true,
-            timeoutMs: 5000,
-          });
-          axctlSocketId = connected.id;
-          return axctlSocketId;
-        } catch (error) {
-          lastError = error;
+      const tryConnect = async () => {
+        let lastError;
+        for (const path of candidates) {
+          try {
+            const connected = await window.axtml.call('socketConnect', {
+              path,
+              lineMode: true,
+              timeoutMs: 5000,
+            });
+            axctlSocketId = connected.id;
+            return axctlSocketId;
+          } catch (error) {
+            lastError = error;
+          }
         }
+        throw lastError || new Error('axctl socket unavailable');
+      };
+      try {
+        return await tryConnect();
+      } catch (firstError) {
+        if (!(await startAxctlDaemon())) throw firstError;
+        const deadline = Date.now() + 5000;
+        let lastError = firstError;
+        while (Date.now() < deadline) {
+          try {
+            return await tryConnect();
+          } catch (error) {
+            lastError = error;
+            await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+        }
+        throw lastError;
       }
-      throw lastError || new Error('axctl socket unavailable');
     })();
     try {
       return await axctlConnectPromise;
