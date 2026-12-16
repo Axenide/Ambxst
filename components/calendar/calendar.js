@@ -187,7 +187,13 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     );
     const label = document.createElement('span');
     label.className = 'calendar-date';
-    label.textContent = String(date.getDate());
+    const number = document.createElement('span');
+    number.className = 'calendar-date-number';
+    number.textContent = String(date.getDate());
+    const weekday = document.createElement('span');
+    weekday.className = 'calendar-date-weekday';
+    weekday.textContent = weekdayNames[date.getDay()];
+    label.append(number, weekday);
     button.append(label);
     if (events[id]) {
       const dot = document.createElement('span');
