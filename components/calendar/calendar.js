@@ -21,11 +21,11 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   };
   const isoId = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const demoDayId = (offset) => isoId(new Date(2024, 5, 29 + offset));
-  const yesterdayId = demoDayId(-1);
-  const todayId = demoDayId(0);
-  const tomorrowId = demoDayId(1);
-  let selectedId = todayId;
+  const offsetDayId = (offset) => {
+    const now = new Date();
+    return isoId(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset));
+  };
+  let selectedId = offsetDayId(0);
 
   const parseId = (id) => new Date(`${id}T00:00:00`);
   const addDays = (id, offset) => {
@@ -35,9 +35,9 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   };
 
   function emptyMessage(id) {
-    if (id === yesterdayId) return 'Nothing yesterday';
-    if (id === todayId) return 'Nothing for today';
-    if (id === tomorrowId) return 'Nothing tomorrow';
+    if (id === offsetDayId(-1)) return 'Nothing yesterday';
+    if (id === offsetDayId(0)) return 'Nothing for today';
+    if (id === offsetDayId(1)) return 'Nothing tomorrow';
     const date = parseId(id);
     return `Nothing on ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
   }
@@ -235,7 +235,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
         button.tabIndex = isSelected ? 0 : -1;
         button.classList.toggle('is-selected', isSelected);
         button.classList.toggle('is-weekend', weekday === 0 || weekday === 6);
-        button.classList.toggle('is-today', id === todayId);
+        button.classList.toggle('is-today', id === offsetDayId(0));
         if (isSelected) button.setAttribute('aria-current', 'date');
         else button.removeAttribute('aria-current');
       }
@@ -304,6 +304,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   renderEvents();
 
   document.addEventListener('ambxst:dashboard-leave', () => {
+    const todayId = offsetDayId(0);
     if (selectedId === todayId) return;
     selectedId = todayId;
     renderWindow();
