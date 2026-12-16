@@ -180,7 +180,6 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     button.type = 'button';
     button.className = 'calendar-day';
     button.dataset.date = id;
-    button.dataset.weekday = String(date.getDay());
     button.setAttribute(
       'aria-label',
       date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
@@ -230,11 +229,9 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     const applyState = () => {
       for (const button of buttons) {
         const id = button.dataset.date;
-        const weekday = Number(button.dataset.weekday);
         const isSelected = id === selectedId;
         button.tabIndex = isSelected ? 0 : -1;
         button.classList.toggle('is-selected', isSelected);
-        button.classList.toggle('is-weekend', weekday === 0 || weekday === 6);
         button.classList.toggle('is-today', id === offsetDayId(0));
         if (isSelected) button.setAttribute('aria-current', 'date');
         else button.removeAttribute('aria-current');

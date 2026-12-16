@@ -1,7 +1,6 @@
 .calendar-component {
   --calendar-accent: #5b9cf5;
   --calendar-selected: #f2795c;
-  --calendar-weekend: #c98a80;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -87,9 +86,6 @@
   font: inherit;
   cursor: pointer;
   transition: color 120ms ease;
-}
-.calendar-day.is-weekend {
-  color: var(--calendar-weekend);
 }
 .calendar-day.is-today {
   color: var(--calendar-accent);
