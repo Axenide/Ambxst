@@ -50,9 +50,35 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   eventsEl.addEventListener('scroll', updateEventsMask, { passive: true });
 
+  let eventsWheelTarget = null;
+  let eventsWheelTimer = 0;
+  eventsEl.addEventListener(
+    'wheel',
+    (event) => {
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!delta) return;
+      const maxScroll = Math.max(0, eventsEl.scrollHeight - eventsEl.clientHeight);
+      if (maxScroll <= 0) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? eventsEl.clientHeight : 1;
+      const capped = Math.max(-24, Math.min(24, delta * unit));
+      const base = eventsWheelTarget ?? eventsEl.scrollTop;
+      const target = Math.max(0, Math.min(maxScroll, base + capped));
+      eventsWheelTarget = target;
+      eventsEl.scrollTo({ top: target, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      clearTimeout(eventsWheelTimer);
+      eventsWheelTimer = setTimeout(() => {
+        eventsWheelTarget = null;
+      }, 250);
+    },
+    { passive: false },
+  );
+
   function renderEvents() {
     eventsEl.replaceChildren();
     eventsEl.scrollTop = 0;
+    eventsWheelTarget = null;
+    clearTimeout(eventsWheelTimer);
     const date = parseId(selectedId);
     monthNameEl.textContent = date.toLocaleDateString('en-US', { month: 'long' });
     yearEl.textContent = String(date.getFullYear());

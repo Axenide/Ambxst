@@ -15,6 +15,10 @@ Inside AXTML, the launcher talks to the axctl daemon over its Unix socket using 
 
 Use `data-highlight-group` on a container and `data-highlight-target` on its items. The component draws one animated background per group, matching the highlighted item's size and corner radii. When there is no hover or keyboard focus, an item with `aria-pressed="true"` or `aria-expanded="true"` keeps the highlight. Set `--highlight-fill` on the group to customize the fill.
 
+## Scrolling
+
+Wheel scrolling over scrollable lists is capped to one row per tick and animated smoothly to the accumulated target (48 px in the launcher, 32 px in To-Do, 24 px in calendar events), normalizing pixel/line/page delta modes. Keep new scrollable components on the same rule instead of relying on native wheel deltas.
+
 ## Run locally
 
 From the repository root, initialize the pinned [Phosphor Icons](https://github.com/phosphor-icons/core) submodule and open the page with AXTML:
