@@ -416,8 +416,20 @@
     }
   }
 
+  function isSelectedAtEdge(direction) {
+    if (!selectedApp || !appList) return false;
+    const listRect = appList.getBoundingClientRect();
+    const rect = selectedApp.getBoundingClientRect();
+    return direction > 0 ? rect.bottom >= listRect.bottom - 2 : rect.top <= listRect.top + 2;
+  }
+
   function engageHeldNavigation() {
     if (heldFrame || !pendingDirection || selectedIndex < 0) return;
+    if (!isSelectedAtEdge(pendingDirection)) {
+      pendingDirection = 0;
+      return;
+    }
+    clearTimeout(heldTimer);
     const surface = appList?.querySelector('[data-highlight-surface]');
     if (surface && !surface.classList.contains('is-positioned')) {
       heldFrame = requestAnimationFrame(() => {
@@ -1082,9 +1094,19 @@ sys.stdout.write(json.dumps(out))
       event.preventDefault();
       const direction = event.key === 'ArrowDown' ? 1 : -1;
       if (event.repeat) {
-        if (!heldDirection) {
+        if (heldDirection) return;
+        const wrapsAtEnd = direction > 0 && selectedIndex >= filteredEntries.length - 1;
+        const clearsAtStart = direction < 0 && selectedIndex === 0;
+        if (!wrapsAtEnd && !clearsAtStart && selectedIndex >= 0 && isSelectedAtEdge(direction)) {
           pendingDirection = direction;
           engageHeldNavigation();
+        } else {
+          moveAppSelection(direction);
+          pendingDirection = selectedIndex >= 0 ? direction : 0;
+          if (pendingDirection) {
+            clearTimeout(heldTimer);
+            heldTimer = setTimeout(engageHeldNavigation, 180);
+          }
         }
         return;
       }
