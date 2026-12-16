@@ -47,13 +47,9 @@
   mask: url("../../vendor/phosphor/assets/bold/plus-circle-bold.svg") center / contain no-repeat;
 }
 .todo-add.is-editing {
-  visibility: hidden;
+  display: none;
 }
 .todo-composer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
   align-items: flex-start;
   gap: 8px;
   height: auto;
