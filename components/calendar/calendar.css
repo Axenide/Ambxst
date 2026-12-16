@@ -38,6 +38,7 @@
 }
 .calendar-selection {
   position: absolute;
+  z-index: 0;
   left: 50%;
   top: 34px;
   width: 30px;
@@ -54,6 +55,7 @@
 }
 .calendar-day {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
