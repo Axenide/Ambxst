@@ -75,50 +75,68 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     eventsEl.append(empty);
   }
 
+  function createDayButton(date, id) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'calendar-day';
+    button.dataset.date = id;
+    button.dataset.weekday = String(date.getDay());
+    button.setAttribute(
+      'aria-label',
+      date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+    );
+    const label = document.createElement('span');
+    label.className = 'calendar-date';
+    label.textContent = String(date.getDate());
+    button.append(label);
+    if (events[id]) {
+      const dot = document.createElement('span');
+      dot.className = 'calendar-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      button.append(dot);
+    }
+    button.addEventListener('click', () => selectDay(id));
+    return button;
+  }
+
   function renderWindow(deltaDays = 0) {
     const startId = addDays(selectedId, -3);
     weekdaysEl.replaceChildren();
-    weekEl.replaceChildren();
-    for (let offset = 0; offset < 7; offset += 1) {
-      const date = parseId(addDays(startId, offset));
+    const existingByDate = new Map(
+      [...weekEl.querySelectorAll('.calendar-day')].map((button) => [button.dataset.date, button]),
+    );
+    const windowDates = Array.from({ length: 7 }, (_, offset) => parseId(addDays(startId, offset)));
+    const nextIds = new Set(windowDates.map(isoId));
+    for (const [id, button] of existingByDate) {
+      if (!nextIds.has(id)) button.remove();
+    }
+    const buttons = [];
+    for (const date of windowDates) {
       const id = isoId(date);
-      const weekday = date.getDay();
-      const isSelected = id === selectedId;
 
       const weekdayLabel = document.createElement('span');
-      weekdayLabel.textContent = weekdayNames[weekday][0];
+      weekdayLabel.textContent = weekdayNames[date.getDay()][0];
       weekdaysEl.append(weekdayLabel);
 
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.tabIndex = isSelected ? 0 : -1;
-      button.className = 'calendar-day';
-      button.dataset.date = id;
-      button.dataset.weekday = String(weekday);
-      button.setAttribute(
-        'aria-label',
-        date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
-      );
-      if (weekday === 0 || weekday === 6) button.classList.add('is-weekend');
-      if (id === todayId) button.classList.add('is-today');
-      if (isSelected) {
-        button.classList.add('is-selected');
-        button.setAttribute('aria-current', 'date');
-      }
-      const label = document.createElement('span');
-      label.className = 'calendar-date';
-      label.textContent = String(date.getDate());
-      button.append(label);
-      if (events[id]) {
-        const dot = document.createElement('span');
-        dot.className = 'calendar-dot';
-        dot.setAttribute('aria-hidden', 'true');
-        button.append(dot);
-      }
-      button.addEventListener('click', () => selectDay(id));
+      const button = existingByDate.get(id) ?? createDayButton(date, id);
       weekEl.append(button);
+      buttons.push(button);
     }
+    const applyState = () => {
+      for (const button of buttons) {
+        const id = button.dataset.date;
+        const weekday = Number(button.dataset.weekday);
+        const isSelected = id === selectedId;
+        button.tabIndex = isSelected ? 0 : -1;
+        button.classList.toggle('is-selected', isSelected);
+        button.classList.toggle('is-weekend', weekday === 0 || weekday === 6);
+        button.classList.toggle('is-today', id === todayId);
+        if (isSelected) button.setAttribute('aria-current', 'date');
+        else button.removeAttribute('aria-current');
+      }
+    };
     if (deltaDays && !reduceMotion.matches && gridEl.clientWidth) {
+      requestAnimationFrame(applyState);
       const cellWidth = weekEl.clientWidth / 7;
       const offset = Math.sign(deltaDays) * cellWidth;
       gridEl.animate(
@@ -128,6 +146,8 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
         ],
         { duration: 180, easing: 'ease' },
       );
+    } else {
+      applyState();
     }
   }
 
