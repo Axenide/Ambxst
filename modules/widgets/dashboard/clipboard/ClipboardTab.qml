@@ -579,15 +579,26 @@ Item {
         ClipboardService.list();
     }
 
-    function copyToClipboard(itemId) {
+    function copyToClipboard(itemId, onDone) {
         // The daemon copies from the encrypted store (text, file URI or
         // image blob) with the right MIME type.
         for (var i = 0; i < root.allItems.length; i++) {
             if (root.allItems[i].id === itemId) {
-                ClipboardService.copyItem(itemId, root.allItems[i].mime);
-                break;
+                ClipboardService.copyItem(itemId, root.allItems[i].mime, onDone);
+                return;
             }
         }
+        if (onDone) {
+            onDone(false);
+        }
+    }
+
+    function copyAndClose(itemId) {
+        copyToClipboard(itemId, ok => {
+            if (ok && root.visible) {
+                Visibilities.setActiveModule("");
+            }
+        });
     }
 
     // Signal to request opening an item
@@ -715,8 +726,7 @@ Item {
                             if (item) {
                                 // Build options array dynamically
                                 let options = [function () {
-                                        root.copyToClipboard(item.id);
-                                        Visibilities.setActiveModule("");
+                                        root.copyAndClose(item.id);
                                     }];
 
                                 // Add Open if applicable
@@ -746,8 +756,7 @@ Item {
                             if (root.selectedIndex >= 0 && root.selectedIndex < root.allItems.length) {
                                 let selectedItem = root.allItems[root.selectedIndex];
                                 if (selectedItem && !root.deleteMode) {
-                                    root.copyToClipboard(selectedItem.id);
-                                    Visibilities.setActiveModule("");
+                                    root.copyAndClose(selectedItem.id);
                                 }
                             }
                         }
@@ -1203,8 +1212,7 @@ Item {
                                     }
 
                                     if (!root.deleteMode && !isExpanded) {
-                                        root.copyToClipboard(modelData.id);
-                                        Visibilities.setActiveModule("");
+                                        root.copyAndClose(modelData.id);
                                     }
                                 } else if (mouse.button === Qt.RightButton) {
                                     if (root.deleteMode) {
@@ -1639,14 +1647,22 @@ Item {
                                 root.anyItemDragging = false;
                             }
 
+                            onCanceled: {
+                                longPressTimer.stop();
+                                isDragging = false;
+                                longPressTriggered = false;
+                                isVerticalDrag = false;
+                                isDraggingForReorder = false;
+                                root.anyItemDragging = false;
+                            }
+
                             Timer {
                                 id: longPressTimer
                                 interval: 800
                                 repeat: false
                                 onTriggered: {
                                     if (!mouseArea.isDragging) {
-                                        root.copyToClipboard(modelData.id);
-                                        Visibilities.setActiveModule("");
+                                        root.copyAndClose(modelData.id);
                                         mouseArea.longPressTriggered = true;
                                     }
                                 }
@@ -1711,8 +1727,7 @@ Item {
                                                 highlightColor: Styling.srItem("overprimary"),
                                                 textColor: Styling.srItem("primary"),
                                                 action: function () {
-                                                    root.copyToClipboard(modelData.id);
-                                                    Visibilities.setActiveModule("");
+                                                    root.copyAndClose(modelData.id);
                                                 }
                                             }
                                         ];
