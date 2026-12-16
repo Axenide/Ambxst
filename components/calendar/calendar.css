@@ -10,14 +10,23 @@
   color: var(--shell-foreground);
   container-type: size;
 }
+.calendar-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
 .calendar-month {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding-top: 4px;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
 .calendar-year {
-  margin-left: 6px;
+  margin-top: 2px;
   font-weight: 400;
   color: #8b8b8b;
 }
@@ -35,6 +44,8 @@
 }
 .calendar-week-view {
   position: relative;
+  flex: 1;
+  min-width: 0;
 }
 .calendar-grid {
   position: relative;
@@ -149,9 +160,10 @@
 }
 .calendar-empty {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 .calendar-empty-icon {
