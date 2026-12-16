@@ -43,6 +43,18 @@
   display: none;
 }
 
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.launcher-search input,
+.todo-input,
+.todo-text {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 html,
 body {
   width: 100%;
