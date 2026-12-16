@@ -43,6 +43,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   }
 
   function updateEventsMask() {
+    if (!eventsEl.clientHeight) return;
     const rows = eventsEl.querySelectorAll('.calendar-event');
     if (!rows.length) {
       eventsEl.style.setProperty('--fade-top', '0px');

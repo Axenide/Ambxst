@@ -6,6 +6,7 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
   const template = root.querySelector('[data-todo-item]');
 
   function updateMask() {
+    if (!list.clientHeight) return;
     const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
     const fadeTop = Math.min(24, Math.max(0, list.scrollTop));
     const fadeBottom = Math.min(24, Math.max(0, maxScroll - list.scrollTop));
@@ -141,4 +142,13 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
   ];
   initialTasks.forEach(appendTask);
   updateMask();
+
+  document.addEventListener('ambxst:dashboard-leave', () => {
+    list.scrollTop = 0;
+    wheelTarget = null;
+    clearTimeout(wheelTimer);
+    cancelAnimationFrame(wheelFrame);
+    wheelFrame = 0;
+    updateMask();
+  });
 });
