@@ -68,30 +68,7 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
     { passive: false },
   );
 
-  function closeEditor() {
-    form.reset();
-    form.hidden = true;
-    add.classList.remove('is-editing');
-    add.focus({ preventScroll: true });
-  }
-
-  add.addEventListener('click', () => {
-    add.classList.add('is-editing');
-    form.hidden = false;
-    input.focus({ preventScroll: true });
-  });
-
-  input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.isComposing) return;
-    event.stopPropagation();
-    closeEditor();
-  });
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const task = input.value.trim();
-    if (!task) return;
-
+  function appendTask(task) {
     const item = template.content.firstElementChild.cloneNode(true);
     item.querySelector('[data-todo-text]').textContent = task;
     const remove = item.querySelector('[data-todo-delete]');
@@ -103,8 +80,49 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
       const nextFocus = neighbor?.querySelector('[data-todo-check]') ?? (form.hidden ? add : input);
       nextFocus.focus();
     });
-
     list.append(item);
+  }
+
+  function resizeInput() {
+    input.style.height = 'auto';
+    const maxHeight = Math.max(0, root.clientHeight - 12);
+    input.style.height = `${Math.min(input.scrollHeight, maxHeight)}px`;
+  }
+
+  function closeEditor() {
+    form.reset();
+    input.style.height = '';
+    form.hidden = true;
+    add.classList.remove('is-editing');
+    add.focus({ preventScroll: true });
+  }
+
+  add.addEventListener('click', () => {
+    add.classList.add('is-editing');
+    form.hidden = false;
+    resizeInput();
+    input.focus({ preventScroll: true });
+  });
+
+  input.addEventListener('input', resizeInput);
+
+  input.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      closeEditor();
+    } else if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const task = input.value.trim();
+    if (!task) return;
+
+    appendTask(task);
     list.scrollTop = list.scrollHeight;
     wheelTarget = null;
     clearTimeout(wheelTimer);
@@ -113,4 +131,14 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
     updateMask();
     closeEditor();
   });
+
+  const initialTasks = [
+    'Work on AXTML',
+    'Connect to axctl',
+    'Apply RSI to ax0',
+    'Research how to calm dawn an AI that gained self-awareness and went rogue',
+    'Buy eggs',
+  ];
+  initialTasks.forEach(appendTask);
+  updateMask();
 });
