@@ -41,13 +41,19 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
           last = now;
           const currentTarget = wheelTarget;
           if (currentTarget === null) return;
-          const diff = currentTarget - list.scrollTop;
+          const currentTop = list.scrollTop;
+          const diff = currentTarget - currentTop;
           if (Math.abs(diff) <= 2) {
             list.scrollTop = currentTarget;
             wheelTarget = null;
             return;
           }
-          list.scrollTop += diff * (1 - Math.exp(-dt / 60));
+          list.scrollTop = currentTop + diff * (1 - Math.exp(-dt / 60));
+          if (Math.abs(diff) <= 6 && list.scrollTop === currentTop) {
+            list.scrollTop = currentTarget;
+            wheelTarget = null;
+            return;
+          }
           wheelFrame = requestAnimationFrame(step);
         };
         wheelFrame = requestAnimationFrame(step);

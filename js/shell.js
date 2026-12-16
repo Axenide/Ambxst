@@ -713,13 +713,19 @@ sys.stdout.write(json.dumps(out))
             last = now;
             const currentTarget = wheelScrollTarget;
             if (currentTarget === null) return;
-            const diff = currentTarget - appList.scrollTop;
+            const currentTop = appList.scrollTop;
+            const diff = currentTarget - currentTop;
             if (Math.abs(diff) <= 2) {
               appList.scrollTop = currentTarget;
               wheelScrollTarget = null;
               return;
             }
-            appList.scrollTop += diff * (1 - Math.exp(-dt / 60));
+            appList.scrollTop = currentTop + diff * (1 - Math.exp(-dt / 60));
+            if (Math.abs(diff) <= 6 && appList.scrollTop === currentTop) {
+              appList.scrollTop = currentTarget;
+              wheelScrollTarget = null;
+              return;
+            }
             wheelScrollFrame = requestAnimationFrame(step);
           };
           wheelScrollFrame = requestAnimationFrame(step);

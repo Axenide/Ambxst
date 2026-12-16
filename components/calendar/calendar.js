@@ -43,9 +43,16 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   }
 
   function updateEventsMask() {
-    const maxScroll = Math.max(0, eventsEl.scrollHeight - eventsEl.clientHeight);
-    eventsEl.classList.toggle('mask-fade-top', eventsEl.scrollTop > 2);
-    eventsEl.classList.toggle('mask-fade-bottom', eventsEl.scrollTop < maxScroll - 2);
+    const rows = eventsEl.querySelectorAll('.calendar-event');
+    if (!rows.length) {
+      eventsEl.classList.remove('mask-fade-top', 'mask-fade-bottom');
+      return;
+    }
+    const containerRect = eventsEl.getBoundingClientRect();
+    const firstRect = rows[0].getBoundingClientRect();
+    const lastRect = rows[rows.length - 1].getBoundingClientRect();
+    eventsEl.classList.toggle('mask-fade-top', firstRect.top < containerRect.top - 2);
+    eventsEl.classList.toggle('mask-fade-bottom', lastRect.bottom > containerRect.bottom + 2);
   }
 
   eventsEl.addEventListener('scroll', updateEventsMask, { passive: true });
@@ -53,6 +60,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   let eventsWheelTarget = null;
   let eventsWheelTimer = 0;
   let eventsScrollFrame = 0;
+  let eventsWheelBottom = false;
   eventsEl.addEventListener(
     'wheel',
     (event) => {
@@ -64,32 +72,47 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? eventsEl.clientHeight : 1;
       const capped = Math.max(-24, Math.min(24, delta * unit));
       const base = eventsWheelTarget ?? eventsEl.scrollTop;
-      const target = Math.max(0, Math.min(maxScroll, base + capped));
+      const wanted = base + capped;
+      const target = Math.max(0, Math.min(maxScroll, wanted));
       eventsWheelTarget = target;
+      eventsWheelBottom = wanted > maxScroll;
       if (reduceMotion.matches) {
         eventsEl.scrollTop = target;
+        eventsWheelBottom = false;
       } else if (!eventsScrollFrame) {
         let last = performance.now();
         const step = (now) => {
           eventsScrollFrame = 0;
           const dt = Math.min(100, now - last);
           last = now;
-          const currentTarget = eventsWheelTarget;
-          if (currentTarget === null) return;
-          const diff = currentTarget - eventsEl.scrollTop;
+          if (eventsWheelTarget === null) return;
+          const currentMax = Math.max(0, eventsEl.scrollHeight - eventsEl.clientHeight);
+          const currentTarget = eventsWheelBottom ? currentMax : Math.min(eventsWheelTarget, currentMax);
+          const currentTop = eventsEl.scrollTop;
+          const diff = currentTarget - currentTop;
           if (Math.abs(diff) <= 2) {
             eventsEl.scrollTop = currentTarget;
             eventsWheelTarget = null;
+            eventsWheelBottom = false;
             return;
           }
-          eventsEl.scrollTop += diff * (1 - Math.exp(-dt / 60));
+          eventsEl.scrollTop = currentTop + diff * (1 - Math.exp(-dt / 60));
+          if (Math.abs(diff) <= 6 && eventsEl.scrollTop === currentTop) {
+            eventsEl.scrollTop = currentTarget;
+            eventsWheelTarget = null;
+            eventsWheelBottom = false;
+            return;
+          }
           eventsScrollFrame = requestAnimationFrame(step);
         };
         eventsScrollFrame = requestAnimationFrame(step);
       }
       clearTimeout(eventsWheelTimer);
       eventsWheelTimer = setTimeout(() => {
-        if (!eventsScrollFrame) eventsWheelTarget = null;
+        if (!eventsScrollFrame) {
+          eventsWheelTarget = null;
+          eventsWheelBottom = false;
+        }
       }, 250);
     },
     { passive: false },
@@ -99,6 +122,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     eventsEl.replaceChildren();
     eventsEl.scrollTop = 0;
     eventsWheelTarget = null;
+    eventsWheelBottom = false;
     clearTimeout(eventsWheelTimer);
     cancelAnimationFrame(eventsScrollFrame);
     eventsScrollFrame = 0;
