@@ -219,7 +219,10 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
         ? weekdayNames[date.getDay()].toUpperCase()
         : weekdayNames[date.getDay()][0];
       if (isSelectedDay) weekdayLabel.classList.add('is-selected');
-      weekdayLabel.addEventListener('click', () => selectDay(id));
+      weekdayLabel.addEventListener('click', () => {
+        selectDay(id);
+        weekEl.querySelector(`[data-date="${id}"]`)?.focus({ preventScroll: true });
+      });
       weekdaysEl.append(weekdayLabel);
 
       const button = existingByDate.get(id) ?? createDayButton(date, id);
@@ -261,7 +264,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     renderWindow(deltaDays);
     renderEvents();
     if (wasFocused) {
-      weekEl.querySelector('.is-selected')?.focus({ preventScroll: true });
+      weekEl.querySelector(`[data-date="${id}"]`)?.focus({ preventScroll: true });
     }
   }
 
