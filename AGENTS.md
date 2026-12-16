@@ -14,7 +14,7 @@ Static HTML/CSS/JS shell for AXTML (WPE WebKit). No package manager, linter, typ
 - `js/shell.js` — notch open/close/resize animations, panel crossfades, dashboard tab switching, launcher (search/filter/keyboard/axctl client), clock pill.
 - `css/shell.css` — design tokens (`--widget-unit: 128px`, `--shell-radius-base: 16px`, `--notch-padding: 20px`, `--notch-radius: calc(var(--shell-radius-base) * 3)`) and shell/dashboard/launcher styles.
 - `components/calendar/` — week-grid calendar (see below). `components/todo/` — 2×1 to-do. `components/tray/` — dashed dropzone filling its slot. `components/placeholder/` — parameterized dashed placeholder (`--placeholder-icon`, `--placeholder-name` from the host element). `components/highlight/` — moving highlight surface (see Shared rules). `components/widgets/player*` — 2×1 music player. `components/widgets/usage*` — detached metrics, currently not mounted.
-- Parent assigns widget footprints (`--widget-cols`/`--widget-rows` or `widget-NxM`); components fill their slot (`width/height: 100%`) and must not hardcode their own unit count. Current dashboard: Widgets tab = Player 2 + Calendar 3 + To-Do 2 (896×128), Tray 5×1, Wallpapers = placeholder 9×1.
+- Parent assigns widget footprints (`--widget-cols`/`--widget-rows` or `widget-NxM`); components fill their slot (`width/height: 100%`) and must not hardcode their own unit count. Spacing between widgets comes from `.widgets-pane`'s `gap` (`--widget-separator-gap`), never from widget margins/padding, so future vertical placement reuses it. Current dashboard: Widgets tab = Player 2 + Calendar 3 + To-Do 2 (930×128 including separator gaps), Tray 5×1, Wallpapers = placeholder 9×1.
 
 ## Launcher & axctl gotchas
 

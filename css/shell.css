@@ -32,6 +32,7 @@
   --separator-width: 1px;
   --separator-color: rgb(255 255 255 / 14%);
   --widget-separator-margin: 8px;
+  --widget-separator-gap: calc(var(--widget-separator-margin) * 2 + var(--separator-width));
 }
 
 * {
@@ -402,21 +403,18 @@ button {
 [data-dashboard-tab="wallpapers"] { --dashboard-tab-icon: url("../vendor/phosphor/assets/bold/image-square-bold.svg"); }
 .dashboard-pane { width: max-content; }
 .widgets-pane {
-  --widget-separator-clearance: calc(var(--widget-separator-margin) + var(--separator-width) / 2);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: auto;
+  gap: var(--widget-separator-gap);
 }
 .widgets-pane > article { position: relative; min-width: 0; }
-.widgets-pane > .widget:not(:last-child) { padding-inline-end: var(--widget-separator-clearance); }
-.widgets-pane > .widget + .widget { padding-inline-start: var(--widget-separator-clearance); }
 .widgets-pane > .widget + .widget::before {
   content: "";
   position: absolute;
   inset-block: 0;
-  inset-inline-start: calc(-1 * var(--widget-separator-clearance));
+  inset-inline-start: calc(-1 * (var(--widget-separator-margin) + var(--separator-width)));
   width: var(--separator-width);
-  margin: 0 var(--widget-separator-margin);
   background: var(--separator-color);
   pointer-events: none;
 }
