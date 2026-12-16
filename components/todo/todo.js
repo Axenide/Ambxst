@@ -136,7 +136,7 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
     'Work on AXTML',
     'Connect to axctl',
     'Apply RSI to ax0',
-    'Research how to calm dawn an AI that gained self-awareness and went rogue',
+    'Research how to calm down an AI that gained self-awareness and went rogue',
     'Buy eggs',
   ];
   initialTasks.forEach(appendTask);
