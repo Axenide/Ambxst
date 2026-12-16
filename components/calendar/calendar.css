@@ -12,14 +12,13 @@
 }
 .calendar-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
 }
 .calendar-month {
   display: flex;
   flex: none;
   flex-direction: column;
-  padding-top: 4px;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
