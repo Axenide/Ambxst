@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	sqlite3 "github.com/ncruces/go-sqlite3"
 	"github.com/ncruces/go-sqlite3/driver"
@@ -60,21 +61,35 @@ CREATE VIRTUAL TABLE IF NOT EXISTS clipboard_fts USING fts5(
 ` + schemaTriggersSQL
 
 const schemaTriggersSQL = `
-CREATE TRIGGER IF NOT EXISTS clipboard_items_ai AFTER INSERT ON clipboard_items BEGIN
+CREATE TRIGGER IF NOT EXISTS clipboard_items_ai AFTER INSERT ON clipboard_items
+WHEN new.is_image = 0 BEGIN
 	INSERT INTO clipboard_fts(rowid, preview, full_content)
 	VALUES (new.id, new.preview, new.full_content);
 END;
-CREATE TRIGGER IF NOT EXISTS clipboard_items_ad AFTER DELETE ON clipboard_items BEGIN
+CREATE TRIGGER IF NOT EXISTS clipboard_items_ad AFTER DELETE ON clipboard_items
+WHEN old.is_image = 0 BEGIN
 	INSERT INTO clipboard_fts(clipboard_fts, rowid, preview, full_content)
 	VALUES ('delete', old.id, old.preview, old.full_content);
 END;
-CREATE TRIGGER IF NOT EXISTS clipboard_items_au AFTER UPDATE ON clipboard_items BEGIN
+CREATE TRIGGER IF NOT EXISTS clipboard_items_au_del AFTER UPDATE OF preview, full_content, is_image ON clipboard_items
+WHEN old.is_image = 0 BEGIN
 	INSERT INTO clipboard_fts(clipboard_fts, rowid, preview, full_content)
 	VALUES ('delete', old.id, old.preview, old.full_content);
+END;
+CREATE TRIGGER IF NOT EXISTS clipboard_items_au_ins AFTER UPDATE OF preview, full_content, is_image ON clipboard_items
+WHEN new.is_image = 0 BEGIN
 	INSERT INTO clipboard_fts(rowid, preview, full_content)
 	VALUES (new.id, new.preview, new.full_content);
 END;
 `
+
+var allTriggerNames = []string{
+	"clipboard_items_ai",
+	"clipboard_items_ad",
+	"clipboard_items_au",
+	"clipboard_items_au_del",
+	"clipboard_items_au_ins",
+}
 
 type itemID struct {
 	pinned bool
@@ -191,16 +206,24 @@ func openDB(path, hexKey string) (*sql.DB, error) {
 		}.Encode(),
 	}
 	db, err := driver.Open(u.String(), func(conn *sqlite3.Conn) error {
-		return fts5.Register(conn)
+		if err := fts5.Register(conn); err != nil {
+			return err
+		}
+		return conn.Exec(`PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY;`)
 	})
 	if err != nil {
 		return nil, err
 	}
+	db.SetMaxOpenConns(1)
 	if _, err := db.Exec(schemaSQL); err != nil {
 		db.Close()
 		return nil, err
 	}
 	if err := migrateSchema(db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if err := migrateTriggers(db); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -225,7 +248,7 @@ func migrateSchema(db *sql.DB) error {
 		return err
 	}
 	defer tx.Rollback()
-	for _, trigger := range []string{"clipboard_items_ai", "clipboard_items_ad", "clipboard_items_au"} {
+	for _, trigger := range allTriggerNames {
 		if _, err := tx.Exec(`DROP TRIGGER IF EXISTS ` + trigger + `;`); err != nil {
 			return err
 		}
@@ -260,11 +283,62 @@ SELECT id, content_hash, mime_type, preview, full_content, is_image, size, pinne
 	if _, err := tx.Exec(schemaTriggersSQL); err != nil {
 		return err
 	}
+	if err := rebuildFTSTx(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// rebuildFTSTx repopulates clipboard_fts with non-image rows only.
+// Standard FTS5 'rebuild' ignores trigger WHEN clauses and would re-index image blobs.
+func rebuildFTSTx(tx *sql.Tx) error {
+	if _, err := tx.Exec(`INSERT INTO clipboard_fts(clipboard_fts) VALUES('delete-all');`); err != nil {
+		return err
+	}
+	_, err := tx.Exec(`INSERT INTO clipboard_fts(rowid, preview, full_content)
+SELECT id, preview, full_content FROM clipboard_items WHERE is_image = 0;`)
+	return err
+}
+
+// migrateTriggers upgrades databases that still have the unfiltered FTS5 triggers.
+func migrateTriggers(db *sql.DB) error {
+	var legacyCount int
+	if err := db.QueryRow(`SELECT COUNT(1) FROM sqlite_master WHERE type = 'trigger' AND name = 'clipboard_items_au';`).Scan(&legacyCount); err != nil {
+		return err
+	}
+	var aiSQL string
+	if err := db.QueryRow(`SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'clipboard_items_ai';`).Scan(&aiSQL); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if legacyCount == 0 && strings.Contains(aiSQL, "is_image = 0") {
+		return nil
+	}
+
+	log.Printf("[clipboard] migrating FTS5 triggers (skip image blobs and display_index updates)")
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, trigger := range allTriggerNames {
+		if _, err := tx.Exec(`DROP TRIGGER IF EXISTS ` + trigger + `;`); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(schemaTriggersSQL); err != nil {
+		return err
+	}
+	if err := rebuildFTSTx(tx); err != nil {
+		return err
+	}
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	_, err = db.Exec(`INSERT INTO clipboard_fts(clipboard_fts) VALUES('rebuild');`)
-	return err
+	var free int
+	if err := db.QueryRow(`PRAGMA freelist_count;`).Scan(&free); err == nil && free >= vacuumThresholdPages {
+		_, _ = db.Exec(`VACUUM;`)
+	}
+	return nil
 }
 
 // openDatabases opens (or reopens) both stores.
@@ -621,7 +695,9 @@ func compact(db *sql.DB) error {
 	SELECT id, ROW_NUMBER() OVER (ORDER BY display_index ASC, updated_at DESC, id DESC) - 1 AS new_idx
 	FROM clipboard_items
 )
-UPDATE clipboard_items SET display_index = (SELECT new_idx FROM ranked WHERE ranked.id = clipboard_items.id);`)
+UPDATE clipboard_items
+SET display_index = (SELECT new_idx FROM ranked WHERE ranked.id = clipboard_items.id)
+WHERE display_index IS NOT (SELECT new_idx FROM ranked WHERE ranked.id = clipboard_items.id);`)
 	return err
 }
 
@@ -708,7 +784,9 @@ func compactTx(tx *sql.Tx) error {
 	SELECT id, ROW_NUMBER() OVER (ORDER BY display_index ASC, updated_at DESC, id DESC) - 1 AS new_idx
 	FROM clipboard_items
 )
-UPDATE clipboard_items SET display_index = (SELECT new_idx FROM ranked WHERE ranked.id = clipboard_items.id);`)
+UPDATE clipboard_items
+SET display_index = (SELECT new_idx FROM ranked WHERE ranked.id = clipboard_items.id)
+WHERE display_index IS NOT (SELECT new_idx FROM ranked WHERE ranked.id = clipboard_items.id);`)
 	return err
 }
 
@@ -736,7 +814,7 @@ func (s *store) insertUnpinned(mime string, mimes []string, content []byte, isIm
 		return false, nil
 	}
 
-	preview := makePreview(string(content), isImage)
+	preview := makePreview(content, isImage)
 	now := time.Now().UnixMilli()
 	var mimesVal any
 	if len(mimes) > 0 {
@@ -744,19 +822,27 @@ func (s *store) insertUnpinned(mime string, mimes []string, content []byte, isIm
 			mimesVal = string(data)
 		}
 	}
-	if _, err := s.unpinned.Exec(`INSERT INTO clipboard_items (content_hash, mime_type, preview, full_content, is_image, size, pinned, display_index, mimes, created_at, updated_at)
+	tx, err := s.unpinned.Begin()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`INSERT INTO clipboard_items (content_hash, mime_type, preview, full_content, is_image, size, pinned, display_index, mimes, created_at, updated_at)
 VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)
 ON CONFLICT(content_hash) DO UPDATE SET updated_at = excluded.updated_at, display_index = 0, mimes = excluded.mimes;`,
 		hash, mime, preview, content, boolInt(isImage), size, mimesVal, now, now); err != nil {
 		return false, err
 	}
-	if err := compact(s.unpinned); err != nil {
-		return true, err
+	if err := compactTx(tx); err != nil {
+		return false, err
 	}
-	if _, err := s.unpinned.Exec(`DELETE FROM clipboard_items WHERE id NOT IN (
+	if _, err := tx.Exec(`DELETE FROM clipboard_items WHERE id NOT IN (
 	SELECT id FROM clipboard_items ORDER BY updated_at DESC, id DESC LIMIT ?
 );`, maxUnpinnedItems); err != nil {
-		return true, err
+		return false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, err
 	}
 	return true, nil
 }
@@ -807,14 +893,18 @@ func (s *store) VacuumIfBloated() {
 	log.Printf("[clipboard] vacuum done in %v", time.Since(start))
 }
 
-func makePreview(content string, isImage bool) string {
+func makePreview(content []byte, isImage bool) string {
 	if isImage {
 		return "[Image]"
 	}
-	if len(content) > 100 {
-		return content[:97] + "..."
+	if len(content) <= 100 {
+		return string(content)
 	}
-	return content
+	n := 97
+	for n > 0 && !utf8.RuneStart(content[n]) {
+		n--
+	}
+	return string(content[:n]) + "..."
 }
 
 func boolInt(b bool) int {
