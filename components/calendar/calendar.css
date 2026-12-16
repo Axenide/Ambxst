@@ -16,6 +16,11 @@
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
+.calendar-year {
+  margin-left: 6px;
+  font-weight: 400;
+  color: #8b8b8b;
+}
 .calendar-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);

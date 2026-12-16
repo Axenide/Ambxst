@@ -1,8 +1,12 @@
 document.querySelectorAll('[data-calendar]').forEach((root) => {
   const weekEl = root.querySelector('[data-calendar-days]');
-  const monthEl = root.querySelector('[data-calendar-month]');
+  const weekdaysEl = root.querySelector('[data-calendar-weekdays]');
+  const gridEl = root.querySelector('.calendar-grid');
+  const monthNameEl = root.querySelector('[data-calendar-month-name]');
+  const yearEl = root.querySelector('[data-calendar-year]');
   const eventsEl = root.querySelector('[data-calendar-events]');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const events = {
     '2024-06-26': 'Design catch-up · 10:30',
     '2024-06-27': 'Team lunch · 13:00',
@@ -16,17 +20,11 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   const todayId = demoDayId(0);
   const tomorrowId = demoDayId(1);
   let selectedId = todayId;
-  let renderedSunday = null;
 
   const parseId = (id) => new Date(`${id}T00:00:00`);
   const addDays = (id, offset) => {
     const date = parseId(id);
     date.setDate(date.getDate() + offset);
-    return isoId(date);
-  };
-  const weekSunday = (id) => {
-    const date = parseId(id);
-    date.setDate(date.getDate() - date.getDay());
     return isoId(date);
   };
 
@@ -41,10 +39,11 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   function renderEvents() {
     eventsEl.replaceChildren();
     const date = parseId(selectedId);
-    monthEl.textContent = `${date.toLocaleDateString('en-US', { month: 'short' })} ${date.getFullYear()}`;
+    monthNameEl.textContent = date.toLocaleDateString('en-US', { month: 'long' });
+    yearEl.textContent = String(date.getFullYear());
     weekEl.setAttribute(
       'aria-label',
-      `Week of ${parseId(renderedSunday).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`,
+      `Days around ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`,
     );
     const event = events[selectedId];
     if (event) {
@@ -76,17 +75,19 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     eventsEl.append(empty);
   }
 
-  function renderWeek(direction = 0) {
-    const sunday = weekSunday(selectedId);
-    const weekChanged = renderedSunday !== null && renderedSunday !== sunday;
-    renderedSunday = sunday;
+  function renderWindow(deltaDays = 0) {
+    const startId = addDays(selectedId, -3);
+    weekdaysEl.replaceChildren();
     weekEl.replaceChildren();
     for (let offset = 0; offset < 7; offset += 1) {
-      const date = parseId(sunday);
-      date.setDate(date.getDate() + offset);
+      const date = parseId(addDays(startId, offset));
       const id = isoId(date);
       const weekday = date.getDay();
       const isSelected = id === selectedId;
+
+      const weekdayLabel = document.createElement('span');
+      weekdayLabel.textContent = weekdayNames[weekday][0];
+      weekdaysEl.append(weekdayLabel);
 
       const button = document.createElement('button');
       button.type = 'button';
@@ -111,10 +112,12 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       button.addEventListener('click', () => selectDay(id));
       weekEl.append(button);
     }
-    if (direction && weekChanged && !reduceMotion.matches) {
-      weekEl.animate(
+    if (deltaDays && !reduceMotion.matches && gridEl.clientWidth) {
+      const cellWidth = weekEl.clientWidth / 7;
+      const offset = Math.sign(deltaDays) * cellWidth;
+      gridEl.animate(
         [
-          { transform: `translateX(${direction * 24}px)`, opacity: 0.35 },
+          { transform: `translateX(${offset}px)`, opacity: 0.35 },
           { transform: 'translateX(0)', opacity: 1 },
         ],
         { duration: 180, easing: 'ease' },
@@ -125,20 +128,9 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   function selectDay(id) {
     if (Number.isNaN(parseId(id).getTime())) return;
     const wasFocused = weekEl.contains(document.activeElement);
-    const previousSunday = renderedSunday;
+    const deltaDays = Math.round((parseId(id) - parseId(selectedId)) / 86400000);
     selectedId = id;
-    const newSunday = weekSunday(id);
-    if (newSunday !== previousSunday) {
-      renderWeek(previousSunday === null ? 0 : newSunday > previousSunday ? 1 : -1);
-    } else {
-      weekEl.querySelectorAll('.calendar-day').forEach((button) => {
-        const isSelected = button.dataset.date === id;
-        button.tabIndex = isSelected ? 0 : -1;
-        button.classList.toggle('is-selected', isSelected);
-        if (isSelected) button.setAttribute('aria-current', 'date');
-        else button.removeAttribute('aria-current');
-      });
-    }
+    renderWindow(deltaDays);
     renderEvents();
     if (wasFocused) {
       weekEl.querySelector('.is-selected')?.focus({ preventScroll: true });
@@ -177,6 +169,6 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     { passive: false },
   );
 
-  renderWeek();
+  renderWindow();
   renderEvents();
 });
