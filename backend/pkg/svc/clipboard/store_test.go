@@ -263,3 +263,116 @@ func TestMimesRoundtrip(t *testing.T) {
 		t.Fatalf("mimes not refreshed on bump: %v", items[0]["mimes"])
 	}
 }
+
+func TestFTSSkipsImagesAndStaysConsistent(t *testing.T) {
+	p := testPaths(t)
+	st, err := newStore(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.close()
+
+	if ok, err := st.insertUnpinned("text/plain", nil, []byte("needle text entry"), false, 17); err != nil || !ok {
+		t.Fatalf("insert text: ok=%v err=%v", ok, err)
+	}
+	imgBytes := []byte("PNGFAKEIMAGE_uniquetoken_payload")
+	if ok, err := st.insertUnpinned("image/png", nil, imgBytes, true, int64(len(imgBytes))); err != nil || !ok {
+		t.Fatalf("insert image: ok=%v err=%v", ok, err)
+	}
+
+	// Bump and reorder trigger compactTx; FTS5 should stay intact and never index the image.
+	if ok, err := st.insertUnpinned("text/plain", nil, []byte("needle text entry"), false, 17); err != nil || !ok {
+		t.Fatalf("bump text: ok=%v err=%v", ok, err)
+	}
+
+	var count int
+	if err := st.unpinned.QueryRow(`SELECT COUNT(*) FROM clipboard_fts WHERE clipboard_fts MATCH 'needle';`).Scan(&count); err != nil {
+		t.Fatalf("fts text query: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("expected 1 text match in fts, got %d", count)
+	}
+	if err := st.unpinned.QueryRow(`SELECT COUNT(*) FROM clipboard_fts WHERE clipboard_fts MATCH 'uniquetoken';`).Scan(&count); err != nil {
+		t.Fatalf("fts image query: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("image blob was indexed into fts (%d matches)", count)
+	}
+
+	// Delete both rows and verify FTS5 integrity.
+	for _, it := range st.listItems() {
+		id, _ := parseID(it["id"].(string))
+		if _, err := st.deleteItem(id); err != nil {
+			t.Fatalf("delete %v: %v", id, err)
+		}
+	}
+	if _, err := st.unpinned.Exec(`INSERT INTO clipboard_fts(clipboard_fts) VALUES('integrity-check');`); err != nil {
+		t.Fatalf("fts integrity-check after deletes: %v", err)
+	}
+}
+
+func TestMigrateTriggersDropsImageEntriesFromFTS(t *testing.T) {
+	p := testPaths(t)
+	st, err := newStore(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulate an existing database with the old unfiltered triggers.
+	legacyTriggers := `
+DROP TRIGGER IF EXISTS clipboard_items_ai;
+DROP TRIGGER IF EXISTS clipboard_items_ad;
+DROP TRIGGER IF EXISTS clipboard_items_au_del;
+DROP TRIGGER IF EXISTS clipboard_items_au_ins;
+CREATE TRIGGER clipboard_items_ai AFTER INSERT ON clipboard_items BEGIN
+	INSERT INTO clipboard_fts(rowid, preview, full_content) VALUES (new.id, new.preview, new.full_content);
+END;
+CREATE TRIGGER clipboard_items_ad AFTER DELETE ON clipboard_items BEGIN
+	INSERT INTO clipboard_fts(clipboard_fts, rowid, preview, full_content) VALUES ('delete', old.id, old.preview, old.full_content);
+END;
+CREATE TRIGGER clipboard_items_au AFTER UPDATE ON clipboard_items BEGIN
+	INSERT INTO clipboard_fts(clipboard_fts, rowid, preview, full_content) VALUES ('delete', old.id, old.preview, old.full_content);
+	INSERT INTO clipboard_fts(rowid, preview, full_content) VALUES (new.id, new.preview, new.full_content);
+END;`
+	if _, err := st.unpinned.Exec(legacyTriggers); err != nil {
+		t.Fatalf("seed legacy triggers: %v", err)
+	}
+	if ok, err := st.insertUnpinned("text/plain", nil, []byte("keepme text"), false, 11); err != nil || !ok {
+		t.Fatalf("insert text: ok=%v err=%v", ok, err)
+	}
+	if ok, err := st.insertUnpinned("image/png", nil, []byte("blobtoken image"), true, 15); err != nil || !ok {
+		t.Fatalf("insert image: ok=%v err=%v", ok, err)
+	}
+	st.close()
+
+	// Reopening runs migrateTriggers and purges image rows from clipboard_fts.
+	st2, err := newStore(p)
+	if err != nil {
+		t.Fatalf("reopen store: %v", err)
+	}
+	defer st2.close()
+
+	var legacyCount int
+	if err := st2.unpinned.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = 'clipboard_items_au';`).Scan(&legacyCount); err != nil {
+		t.Fatal(err)
+	}
+	if legacyCount != 0 {
+		t.Fatalf("legacy trigger clipboard_items_au still exists")
+	}
+	var imgMatches, textMatches int
+	if err := st2.unpinned.QueryRow(`SELECT COUNT(*) FROM clipboard_fts WHERE clipboard_fts MATCH 'blobtoken';`).Scan(&imgMatches); err != nil {
+		t.Fatal(err)
+	}
+	if imgMatches != 0 {
+		t.Fatalf("migrated fts still contains image data (%d matches)", imgMatches)
+	}
+	if err := st2.unpinned.QueryRow(`SELECT COUNT(*) FROM clipboard_fts WHERE clipboard_fts MATCH 'keepme';`).Scan(&textMatches); err != nil {
+		t.Fatal(err)
+	}
+	if textMatches != 1 {
+		t.Fatalf("migrated fts lost text entry (got %d matches)", textMatches)
+	}
+	if _, err := st2.unpinned.Exec(`INSERT INTO clipboard_fts(clipboard_fts) VALUES('integrity-check');`); err != nil {
+		t.Fatalf("fts integrity-check after migration: %v", err)
+	}
+}
