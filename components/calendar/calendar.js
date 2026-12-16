@@ -220,6 +220,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
         ? weekdayNames[date.getDay()].toUpperCase()
         : weekdayNames[date.getDay()][0];
       if (isSelectedDay) weekdayLabel.classList.add('is-selected');
+      weekdayLabel.addEventListener('click', () => selectDay(id));
       weekdaysEl.append(weekdayLabel);
 
       const button = existingByDate.get(id) ?? createDayButton(date, id);
@@ -280,7 +281,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   let wheelAccumulator = 0;
   let wheelIdleTimer = 0;
-  weekEl.addEventListener(
+  gridEl.addEventListener(
     'wheel',
     (event) => {
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;

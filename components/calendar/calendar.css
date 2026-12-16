@@ -40,6 +40,7 @@
   line-height: 1;
   letter-spacing: 0.06em;
   color: #8b8b8b;
+  cursor: pointer;
 }
 .calendar-weekdays span.is-selected {
   color: var(--calendar-selected);
