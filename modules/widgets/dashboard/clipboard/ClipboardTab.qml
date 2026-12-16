@@ -546,6 +546,7 @@ Item {
     }
 
     function onDownPressed() {
+        root.keyboardNavigation = true;
         if (!root.hasNavigatedFromSearch) {
             root.hasNavigatedFromSearch = true;
             if (resultsList.count > 0) {
@@ -565,6 +566,7 @@ Item {
     }
 
     function onUpPressed() {
+        root.keyboardNavigation = true;
         if (root.selectedIndex > 0) {
             root.selectedIndex--;
             resultsList.currentIndex = root.selectedIndex;
@@ -793,6 +795,7 @@ Item {
                         if (!root.deleteMode && !root.aliasMode && root.selectedIndex >= 0 && root.selectedIndex < root.allItems.length) {
                             let selectedItem = root.allItems[root.selectedIndex];
                             if (selectedItem) {
+                                root.keyboardNavigation = true;
                                 root.pendingItemIdToSelect = selectedItem.id;
                                 ClipboardService.moveItemUp(selectedItem.id);
                             }
@@ -803,6 +806,7 @@ Item {
                         if (!root.deleteMode && !root.aliasMode && root.selectedIndex >= 0 && root.selectedIndex < root.allItems.length) {
                             let selectedItem = root.allItems[root.selectedIndex];
                             if (selectedItem) {
+                                root.keyboardNavigation = true;
                                 root.pendingItemIdToSelect = selectedItem.id;
                                 ClipboardService.moveItemDown(selectedItem.id);
                             }
@@ -981,6 +985,16 @@ Item {
                     reuseItems: false
                     boundsBehavior: Flickable.StopAtBounds
 
+                    onMovementStarted: root.keyboardNavigation = false
+                    onFlickStarted: root.keyboardNavigation = false
+
+                    WheelHandler {
+                        onWheel: event => {
+                            root.keyboardNavigation = false;
+                            event.accepted = false;
+                        }
+                    }
+
                     // Propiedad para detectar si está en movimiento (drag o flick)
                     property bool isScrolling: dragging || flicking
 
@@ -990,8 +1004,9 @@ Item {
                     property bool enableScrollAnimation: true
 
                     Behavior on contentY {
-                        enabled: Config.animDuration > 0 && resultsList.enableScrollAnimation && !resultsList.moving
+                        enabled: Config.animDuration > 0 && resultsList.enableScrollAnimation && !resultsList.moving && root.keyboardNavigation
                         NumberAnimation {
+                            id: contentYAnim
                             duration: Config.animDuration / 2
                             easing.type: Easing.OutCubic
                         }
@@ -1003,7 +1018,7 @@ Item {
                         }
 
                         // Manual smooth auto-scroll (simplified for variable height items)
-                        if (currentIndex >= 0) {
+                        if (root.keyboardNavigation && currentIndex >= 0) {
                             var itemY = 0;
                             for (var i = 0; i < currentIndex && i < itemsModel.count; i++) {
                                 var itemData = itemsModel.get(i).itemData;
@@ -1030,15 +1045,16 @@ Item {
                                 currentItemHeight = 48 + 4 + listHeight + 8;
                             }
 
+                            var maxContentY = Math.max(0, resultsList.contentHeight - resultsList.height);
                             var viewportTop = resultsList.contentY;
                             var viewportBottom = viewportTop + resultsList.height;
 
                             if (itemY < viewportTop) {
                                 // Item is above viewport, scroll up
-                                resultsList.contentY = itemY;
+                                resultsList.contentY = Math.max(0, Math.min(itemY, maxContentY));
                             } else if (itemY + currentItemHeight > viewportBottom) {
                                 // Item is below viewport, scroll down
-                                resultsList.contentY = itemY + currentItemHeight - resultsList.height;
+                                resultsList.contentY = Math.max(0, Math.min(itemY + currentItemHeight - resultsList.height, maxContentY));
                             }
                         }
                     }
@@ -1188,6 +1204,9 @@ Item {
                             property bool isVerticalDrag: false
 
                             onEntered: {
+                                if (contentYAnim.running)
+                                    return;
+                                root.keyboardNavigation = false;
                                 // Don't change selection if there's an expanded menu open or dragging or scrolling
                                 if (!root.deleteMode && root.expandedItemIndex === -1 && !isDraggingForReorder && !resultsList.isScrolling) {
                                     root.selectedIndex = index;
