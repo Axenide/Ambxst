@@ -16,6 +16,7 @@ type Context struct {
 	objects   syncmap.Map[uint32, Proxy] // map[uint32]Proxy - thread-safe concurrent map
 	currentID uint32
 	idMu      sync.Mutex // protects currentID increment
+	fds       []int      // SCM_RIGHTS queue; decoupled from recvmsg boundaries
 }
 
 func (ctx *Context) Register(p Proxy) {
@@ -51,6 +52,7 @@ func (ctx *Context) GetProxy(id uint32) Proxy {
 }
 
 func (ctx *Context) Close() error {
+	ctx.closeFds()
 	return ctx.conn.Close()
 }
 
@@ -98,12 +100,9 @@ func (ctx *Context) GetDispatch() func() error {
 
 	return func() (dispatchErr error) {
 		proxy, ok := ctx.objects.Load(senderID)
-		if !ok {
-			return nil // Proxy already deleted via delete_id, silently ignore
-		}
-
-		if proxy.IsZombie() {
-			return nil // Zombie proxy, discard late events
+		if !ok || proxy.IsZombie() {
+			closeFd(fd)
+			return nil
 		}
 
 		sender, ok := proxy.(Dispatcher)

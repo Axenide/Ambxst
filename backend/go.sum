@@ -1,5 +1,5 @@
-github.com/AvengeMedia/dankgo v0.0.0-20260823164143-10434658325c h1:atnMN+/yyLgjNyY5UjECuCHH1fMOXqM+a2SrtDMkWg4=
-github.com/AvengeMedia/dankgo v0.0.0-20260823164143-10434658325c/go.mod h1:w1W/vDrWJCLdjVI4E/mURiKUQLMCmiGiPLxZEeP5kp8=
+github.com/AvengeMedia/dankgo v1.6.2 h1:CKYVrofyc0/VO5K41hM+FZWaQsjpo1rqTGccoX1iTuA=
+github.com/AvengeMedia/dankgo v1.6.2/go.mod h1:w1W/vDrWJCLdjVI4E/mURiKUQLMCmiGiPLxZEeP5kp8=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/godbus/dbus/v5 v5.2.2 h1:TUR3TgtSVDmjiXOgAAyaZbYmIeP3DPkld3jgKGV8mXQ=

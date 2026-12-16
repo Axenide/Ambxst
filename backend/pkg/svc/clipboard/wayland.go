@@ -38,8 +38,9 @@ type wlClient struct {
 	primOffer *wlr_data_control.ZwlrDataControlOfferV1
 	pendMimes []string
 	liveHash  string
-	confirmCh chan struct{}
-	source    *wlr_data_control.ZwlrDataControlSourceV1
+	confirmCh     chan struct{}
+	source        *wlr_data_control.ZwlrDataControlSourceV1
+	sourceDestroy func()
 
 	display *wlclient.Display
 	ctx     *wlclient.Context
@@ -375,36 +376,61 @@ func (w *wlClient) copyContent(mime string, content []byte) error {
 		return errors.New("empty content")
 	}
 	return w.write(func() error {
-		if w.source != nil {
-			w.source.Destroy()
-			w.source = nil
-		}
 		source, err := w.manager.CreateDataSource()
 		if err != nil {
 			return err
+		}
+		var destroyOnce sync.Once
+		destroySource := func() {
+			destroyOnce.Do(func() {
+				w.write(func() error {
+					if w.source == source {
+						w.source = nil
+						w.sourceDestroy = nil
+					}
+					return source.Destroy()
+				})
+			})
 		}
 		source.SetSendHandler(func(ev wlr_data_control.ZwlrDataControlSourceV1SendEvent) {
 			go serveData(ev.Fd, content)
 		})
 		source.SetCancelledHandler(func(wlr_data_control.ZwlrDataControlSourceV1CancelledEvent) {
-			w.write(func() error {
-				if w.source == source {
-					w.source = nil
-				}
-				return source.Destroy()
-			})
+			destroySource()
 		})
-		if err := source.Offer(mime); err != nil {
-			source.Destroy()
-			return err
+		for _, m := range offerMimes(mime) {
+			if err := source.Offer(m); err != nil {
+				source.Destroy()
+				return err
+			}
 		}
 		if err := w.device.SetSelection(source); err != nil {
 			source.Destroy()
 			return err
 		}
+		prevDestroy := w.sourceDestroy
 		w.source = source
+		w.sourceDestroy = destroySource
+		if prevDestroy != nil && w.display != nil && w.ctx != nil {
+			cb := wlclient.NewCallback(w.ctx)
+			cb.SetDoneHandler(func(wlclient.CallbackDoneEvent) {
+				prevDestroy()
+			})
+			if err := w.display.SyncWithProxy(cb); err != nil {
+				w.ctx.Unregister(cb)
+			}
+		}
 		return nil
 	})
+}
+
+func offerMimes(mime string) []string {
+	switch mime {
+	case "text/plain;charset=utf-8", "text/plain":
+		return []string{"text/plain;charset=utf-8", "text/plain", "UTF8_STRING"}
+	default:
+		return []string{mime}
+	}
 }
 
 // copyTextAwait waits for the compositor to echo the selection back (or
