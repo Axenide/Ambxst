@@ -818,6 +818,16 @@ sys.stdout.write(json.dumps(out))
     if (stateVersion === version) finish();
   };
 
+  const resetCalendar = () => document.dispatchEvent(new CustomEvent('ambxst:dashboard-leave'));
+
+  const resetAfterPanelHidden = (panel) => {
+    waitForTransitions(panel).then(() => {
+      requestAnimationFrame(() => {
+        if (panel.hidden) resetCalendar();
+      });
+    });
+  };
+
   const setNotchKeyboard = (isExpanded) => {
     const request = isExpanded
       ? window.axtml?.call('armKeyboard', { band: 2 })
@@ -848,6 +858,7 @@ sys.stdout.write(json.dumps(out))
       surface.style.width = `min(${collapsedSize.width}px, var(--notch-collapsed-max-width))`;
       surface.style.height = `${collapsedSize.height}px`;
       afterTransitions(surface, version, () => {
+        resetCalendar();
         surface.style.removeProperty('width');
         surface.style.removeProperty('height');
         expanded.hidden = true;
@@ -861,11 +872,8 @@ sys.stdout.write(json.dumps(out))
     target.focus({ preventScroll: true });
   };
 
-  const resetCalendar = () => document.dispatchEvent(new CustomEvent('ambxst:dashboard-leave'));
-
   const showView = (view) => {
     const isOpen = notch.classList.contains('is-expanded');
-    if (view !== 'dashboard') resetCalendar();
     notch.dataset.notchViewActive = view;
     if (view === 'dashboard') {
       const widgetsTab = dashboardTabs.find((item) => item.dataset.dashboardTab === 'widgets');
@@ -885,6 +893,10 @@ sys.stdout.write(json.dumps(out))
       }
     }
     swapPanels(panels, panels.find((panel) => panel.dataset.notchPanel === view), isOpen);
+    if (view !== 'dashboard') {
+      const dashboardPanel = panels.find((panel) => panel.dataset.notchPanel === 'dashboard');
+      if (dashboardPanel) resetAfterPanelHidden(dashboardPanel);
+    }
 
     if (view === 'launcher' && search) {
       search.value = '';
@@ -921,7 +933,6 @@ sys.stdout.write(json.dumps(out))
     const tab = button.dataset.dashboardTab;
     const currentTab = dashboardTabs.find((item) => item.getAttribute('aria-pressed') === 'true');
     if (currentTab === button) return;
-    resetCalendar();
     const previousTab = currentTab?.dataset.dashboardTab;
     const previousIndex = dashboardTabs.indexOf(currentTab);
     const nextIndex = dashboardTabs.indexOf(button);
@@ -936,6 +947,7 @@ sys.stdout.write(json.dumps(out))
     if (!reducedMotion.matches && incoming) incoming.style.setProperty('--pane-shift', `${direction * 20}%`);
     if (!reducedMotion.matches && outgoing) outgoing.style.setProperty('--pane-shift', `${direction * -20}%`);
     swapPanels(dashboardPanes, dashboardPanes.find((pane) => pane.dataset.dashboardPane === tab), true);
+    if (outgoing) resetAfterPanelHidden(outgoing);
     if (!reducedMotion.matches && incoming) {
       incoming.getBoundingClientRect();
       incoming.style.removeProperty('--pane-shift');
@@ -986,7 +998,6 @@ sys.stdout.write(json.dumps(out))
 
   const close = () => {
     if (!notch.classList.contains('is-expanded')) return;
-    resetCalendar();
     requestedView = undefined;
     syncTriggers();
     search?.setAttribute('aria-expanded', 'false');
