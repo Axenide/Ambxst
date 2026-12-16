@@ -44,8 +44,8 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   function updateEventsMask() {
     const maxScroll = Math.max(0, eventsEl.scrollHeight - eventsEl.clientHeight);
-    eventsEl.classList.toggle('mask-fade-top', eventsEl.scrollTop > 1);
-    eventsEl.classList.toggle('mask-fade-bottom', eventsEl.scrollTop < maxScroll - 1);
+    eventsEl.classList.toggle('mask-fade-top', eventsEl.scrollTop > 2);
+    eventsEl.classList.toggle('mask-fade-bottom', eventsEl.scrollTop < maxScroll - 2);
   }
 
   eventsEl.addEventListener('scroll', updateEventsMask, { passive: true });
