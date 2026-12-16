@@ -52,7 +52,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   let eventsWheelTarget = null;
   let eventsWheelTimer = 0;
-  let eventsScrollToken = 0;
+  let eventsScrollFrame = 0;
   eventsEl.addEventListener(
     'wheel',
     (event) => {
@@ -68,24 +68,28 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       eventsWheelTarget = target;
       if (reduceMotion.matches) {
         eventsEl.scrollTop = target;
-      } else {
-        const token = ++eventsScrollToken;
-        const from = eventsEl.scrollTop;
-        const duration = Math.min(260, Math.max(180, Math.abs(target - from) * 3));
-        let start;
+      } else if (!eventsScrollFrame) {
+        let last = performance.now();
         const step = (now) => {
-          if (token !== eventsScrollToken) return;
-          if (start === undefined) start = now;
-          const t = Math.min(1, (now - start) / duration);
-          const eased = t * t * (3 - 2 * t);
-          eventsEl.scrollTop = from + (target - from) * eased;
-          if (t < 1) requestAnimationFrame(step);
+          eventsScrollFrame = 0;
+          const dt = Math.min(100, now - last);
+          last = now;
+          const currentTarget = eventsWheelTarget;
+          if (currentTarget === null) return;
+          const diff = currentTarget - eventsEl.scrollTop;
+          if (Math.abs(diff) <= 2) {
+            eventsEl.scrollTop = currentTarget;
+            eventsWheelTarget = null;
+            return;
+          }
+          eventsEl.scrollTop += diff * (1 - Math.exp(-dt / 60));
+          eventsScrollFrame = requestAnimationFrame(step);
         };
-        requestAnimationFrame(step);
+        eventsScrollFrame = requestAnimationFrame(step);
       }
       clearTimeout(eventsWheelTimer);
       eventsWheelTimer = setTimeout(() => {
-        eventsWheelTarget = null;
+        if (!eventsScrollFrame) eventsWheelTarget = null;
       }, 250);
     },
     { passive: false },
@@ -96,7 +100,8 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     eventsEl.scrollTop = 0;
     eventsWheelTarget = null;
     clearTimeout(eventsWheelTimer);
-    eventsScrollToken += 1;
+    cancelAnimationFrame(eventsScrollFrame);
+    eventsScrollFrame = 0;
     const date = parseId(selectedId);
     monthNameEl.textContent = date.toLocaleDateString('en-US', { month: 'long' });
     yearEl.textContent = String(date.getFullYear());

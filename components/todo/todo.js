@@ -16,6 +16,7 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
 
   let wheelTarget = null;
   let wheelTimer = 0;
+  let wheelFrame = 0;
   list.addEventListener(
     'wheel',
     (event) => {
@@ -30,10 +31,30 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
       const target = Math.max(0, Math.min(maxScroll, base + capped));
       wheelTarget = target;
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      list.scrollTo({ top: target, behavior: reduced ? 'auto' : 'smooth' });
+      if (reduced) {
+        list.scrollTop = target;
+      } else if (!wheelFrame) {
+        let last = performance.now();
+        const step = (now) => {
+          wheelFrame = 0;
+          const dt = Math.min(100, now - last);
+          last = now;
+          const currentTarget = wheelTarget;
+          if (currentTarget === null) return;
+          const diff = currentTarget - list.scrollTop;
+          if (Math.abs(diff) <= 2) {
+            list.scrollTop = currentTarget;
+            wheelTarget = null;
+            return;
+          }
+          list.scrollTop += diff * (1 - Math.exp(-dt / 60));
+          wheelFrame = requestAnimationFrame(step);
+        };
+        wheelFrame = requestAnimationFrame(step);
+      }
       clearTimeout(wheelTimer);
       wheelTimer = setTimeout(() => {
-        wheelTarget = null;
+        if (!wheelFrame) wheelTarget = null;
       }, 250);
     },
     { passive: false },
@@ -79,6 +100,8 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
     list.scrollTop = list.scrollHeight;
     wheelTarget = null;
     clearTimeout(wheelTimer);
+    cancelAnimationFrame(wheelFrame);
+    wheelFrame = 0;
     updateMask();
     closeEditor();
   });

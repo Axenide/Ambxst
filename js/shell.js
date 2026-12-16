@@ -35,6 +35,7 @@
   let listScrollToken = 0;
   let wheelScrollTarget = null;
   let wheelScrollTimer = 0;
+  let wheelScrollFrame = 0;
   let windowStart = -1;
   let windowEnd = -1;
   let listScrollAnimating = false;
@@ -220,6 +221,8 @@
   const cancelListScrollAnimation = () => {
     listScrollToken += 1;
     listScrollAnimating = false;
+    if (wheelScrollFrame) cancelAnimationFrame(wheelScrollFrame);
+    wheelScrollFrame = 0;
     if (appList?.hasAttribute('data-highlight-lock')) {
       appList.removeAttribute('data-highlight-lock');
       const surface = appList.querySelector('[data-highlight-surface]');
@@ -233,6 +236,8 @@
     if (target === from) return;
     wheelScrollTarget = null;
     clearTimeout(wheelScrollTimer);
+    cancelAnimationFrame(wheelScrollFrame);
+    wheelScrollFrame = 0;
     if (reducedMotion.matches) {
       cancelListScrollAnimation();
       appList.scrollTop = target;
@@ -698,10 +703,30 @@ sys.stdout.write(json.dumps(out))
         const target = Math.max(0, Math.min(maxScroll, base + capped));
         wheelScrollTarget = target;
         renderWindowForScroll(target);
-        appList.scrollTo({ top: target, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+        if (reducedMotion.matches) {
+          appList.scrollTop = target;
+        } else if (!wheelScrollFrame) {
+          let last = performance.now();
+          const step = (now) => {
+            wheelScrollFrame = 0;
+            const dt = Math.min(100, now - last);
+            last = now;
+            const currentTarget = wheelScrollTarget;
+            if (currentTarget === null) return;
+            const diff = currentTarget - appList.scrollTop;
+            if (Math.abs(diff) <= 2) {
+              appList.scrollTop = currentTarget;
+              wheelScrollTarget = null;
+              return;
+            }
+            appList.scrollTop += diff * (1 - Math.exp(-dt / 60));
+            wheelScrollFrame = requestAnimationFrame(step);
+          };
+          wheelScrollFrame = requestAnimationFrame(step);
+        }
         clearTimeout(wheelScrollTimer);
         wheelScrollTimer = setTimeout(() => {
-          wheelScrollTarget = null;
+          if (!wheelScrollFrame) wheelScrollTarget = null;
         }, 250);
       },
       { passive: false },
