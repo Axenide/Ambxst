@@ -36,6 +36,10 @@
 .calendar-week-view {
   position: relative;
 }
+.calendar-grid {
+  position: relative;
+  z-index: 1;
+}
 .calendar-selection {
   position: absolute;
   z-index: 0;
