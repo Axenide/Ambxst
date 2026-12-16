@@ -236,10 +236,14 @@ QtObject {
     }
 
 // Copy an item back to the clipboard (the daemon records the copy).
-    function copyItem(id, mime) {
+    function copyItem(id, mime, onDone) {
         BackendService.call("clipboard.copy", {id: id, mime: mime || ""}, (result, error) => {
-            if (error) {
-                console.warn("ClipboardService: copy failed:", error);
+            const err = error || (result && result.error);
+            if (err) {
+                console.warn("ClipboardService: copy failed:", err);
+            }
+            if (onDone) {
+                onDone(!err);
             }
         });
     }
