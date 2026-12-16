@@ -6,7 +6,7 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 0;
+  padding: 4px;
   color: var(--shell-foreground);
   container-type: size;
 }
