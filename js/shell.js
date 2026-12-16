@@ -861,8 +861,11 @@ sys.stdout.write(json.dumps(out))
     target.focus({ preventScroll: true });
   };
 
+  const resetCalendar = () => document.dispatchEvent(new CustomEvent('ambxst:dashboard-leave'));
+
   const showView = (view) => {
     const isOpen = notch.classList.contains('is-expanded');
+    if (view !== 'dashboard') resetCalendar();
     notch.dataset.notchViewActive = view;
     if (view === 'dashboard') {
       const widgetsTab = dashboardTabs.find((item) => item.dataset.dashboardTab === 'widgets');
@@ -918,6 +921,7 @@ sys.stdout.write(json.dumps(out))
     const tab = button.dataset.dashboardTab;
     const currentTab = dashboardTabs.find((item) => item.getAttribute('aria-pressed') === 'true');
     if (currentTab === button) return;
+    resetCalendar();
     const previousTab = currentTab?.dataset.dashboardTab;
     const previousIndex = dashboardTabs.indexOf(currentTab);
     const nextIndex = dashboardTabs.indexOf(button);
@@ -982,6 +986,7 @@ sys.stdout.write(json.dumps(out))
 
   const close = () => {
     if (!notch.classList.contains('is-expanded')) return;
+    resetCalendar();
     requestedView = undefined;
     syncTriggers();
     search?.setAttribute('aria-expanded', 'false');

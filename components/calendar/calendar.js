@@ -296,4 +296,11 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   renderWindow();
   renderEvents();
+
+  document.addEventListener('ambxst:dashboard-leave', () => {
+    if (selectedId === todayId) return;
+    selectedId = todayId;
+    renderWindow();
+    renderEvents();
+  });
 });
