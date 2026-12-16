@@ -7,8 +7,10 @@ document.querySelectorAll('[data-todo]').forEach((root) => {
 
   function updateMask() {
     const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
-    list.classList.toggle('mask-fade-top', list.scrollTop > 1);
-    list.classList.toggle('mask-fade-bottom', list.scrollTop < maxScroll - 1);
+    const fadeTop = Math.min(24, Math.max(0, list.scrollTop));
+    const fadeBottom = Math.min(24, Math.max(0, maxScroll - list.scrollTop));
+    list.style.setProperty('--fade-top', `${fadeTop}px`);
+    list.style.setProperty('--fade-bottom', `${fadeBottom}px`);
   }
 
   list.addEventListener('scroll', updateMask, { passive: true });

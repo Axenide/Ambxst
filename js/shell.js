@@ -326,8 +326,8 @@
     if (!appList) return;
     const listRect = appList.getBoundingClientRect();
     const maxScroll = Math.max(0, appList.scrollHeight - appList.clientHeight);
-    let fadeTop = appList.scrollTop > 1;
-    let fadeBottom = appList.scrollTop < maxScroll - 1;
+    let fadeTop = Math.min(24, Math.max(0, appList.scrollTop));
+    let fadeBottom = Math.min(24, Math.max(0, maxScroll - appList.scrollTop));
     const surface = appList.querySelector('[data-highlight-surface]');
     const atBottomEdge = (element) => {
       if (!element) return false;
@@ -339,22 +339,12 @@
       const rect = element.getBoundingClientRect();
       return rect.top <= listRect.top + 2 && rect.bottom > listRect.top;
     };
-    let evadeTop = false;
-    let evadeBottom = false;
     if (surface?.classList.contains('is-visible')) {
-      if (atBottomEdge(surface) || atBottomEdge(selectedApp)) {
-        fadeBottom = false;
-        evadeBottom = true;
-      }
-      if (atTopEdge(surface) || atTopEdge(selectedApp)) {
-        fadeTop = false;
-        evadeTop = true;
-      }
+      if (atBottomEdge(surface) || atBottomEdge(selectedApp)) fadeBottom = 0;
+      if (atTopEdge(surface) || atTopEdge(selectedApp)) fadeTop = 0;
     }
-    appList.classList.toggle('mask-fade-top', fadeTop);
-    appList.classList.toggle('mask-fade-bottom', fadeBottom);
-    appList.classList.toggle('mask-evade-top', evadeTop);
-    appList.classList.toggle('mask-evade-bottom', evadeBottom);
+    appList.style.setProperty('--fade-top', `${fadeTop}px`);
+    appList.style.setProperty('--fade-bottom', `${fadeBottom}px`);
   }
 
   const scheduleAppListMask = () => {

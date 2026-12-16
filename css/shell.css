@@ -454,41 +454,8 @@ button {
   --fade-top: 0px;
   --fade-bottom: 0px;
   --mask-fade-size: 24px;
-  transition:
-    --fade-top 300ms ease,
-    --fade-bottom 300ms ease;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
-}
-.todo-list {
-  transition:
-    --fade-top 0ms ease,
-    --fade-bottom 0ms ease;
-}
-.app-list.mask-fade-top,
-.todo-list.mask-fade-top,
-.calendar-events.mask-fade-top {
-  --fade-top: var(--mask-fade-size);
-}
-.app-list.mask-fade-bottom,
-.todo-list.mask-fade-bottom,
-.calendar-events.mask-fade-bottom {
-  --fade-bottom: var(--mask-fade-size);
-}
-.app-list.mask-evade-top {
-  transition:
-    --fade-top 0ms ease,
-    --fade-bottom 300ms ease;
-}
-.app-list.mask-evade-bottom {
-  transition:
-    --fade-top 300ms ease,
-    --fade-bottom 0ms ease;
-}
-.app-list.mask-evade-top.mask-evade-bottom {
-  transition:
-    --fade-top 0ms ease,
-    --fade-bottom 0ms ease;
 }
 .app-row { display: flex; width: 100%; height: 48px; align-items: center; gap: 15px; padding: 0 10px; border: 0; border-radius: var(--notch-inset-radius); background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .app-icon { position: relative; display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: calc(var(--shell-radius-base) / 2); }

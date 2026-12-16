@@ -45,14 +45,17 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   function updateEventsMask() {
     const rows = eventsEl.querySelectorAll('.calendar-event');
     if (!rows.length) {
-      eventsEl.classList.remove('mask-fade-top', 'mask-fade-bottom');
+      eventsEl.style.setProperty('--fade-top', '0px');
+      eventsEl.style.setProperty('--fade-bottom', '0px');
       return;
     }
     const containerRect = eventsEl.getBoundingClientRect();
     const firstRect = rows[0].getBoundingClientRect();
     const lastRect = rows[rows.length - 1].getBoundingClientRect();
-    eventsEl.classList.toggle('mask-fade-top', firstRect.top < containerRect.top - 2);
-    eventsEl.classList.toggle('mask-fade-bottom', lastRect.bottom > containerRect.bottom + 2);
+    const fadeTop = Math.min(24, Math.max(0, containerRect.top - firstRect.top));
+    const fadeBottom = Math.min(24, Math.max(0, lastRect.bottom - containerRect.bottom));
+    eventsEl.style.setProperty('--fade-top', `${fadeTop}px`);
+    eventsEl.style.setProperty('--fade-bottom', `${fadeBottom}px`);
   }
 
   eventsEl.addEventListener('scroll', updateEventsMask, { passive: true });
