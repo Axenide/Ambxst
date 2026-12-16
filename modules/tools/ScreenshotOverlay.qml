@@ -37,17 +37,20 @@ PanelWindow {
 
     property bool _copyRequested: false
 
-    onImagePathChanged: {
-        if (imagePath !== "" && !_copyRequested) {
-            _copyRequested = true;
-            BackendService.call("clipboard.copyFile", {path: imagePath, mime: "image/png"}, (result, error) => {
-                if (error || (result && result.error))
-                    console.warn("Overlay Copy Failed:", error || result.error);
-                _copyRequested = false;
-            });
-        } else if (imagePath === "") {
+    function copyImage() {
+        if (imagePath === "" || _copyRequested)
+            return;
+        _copyRequested = true;
+        BackendService.call("clipboard.copyFile", {path: imagePath, mime: "image/png"}, (result, error) => {
+            if (error || (result && result.error))
+                console.warn("Overlay Copy Failed:", error || result.error);
             _copyRequested = false;
-        }
+        });
+    }
+
+    onImagePathChanged: {
+        if (imagePath === "")
+            _copyRequested = false;
     }
 
     // Timer to auto-hide after 5 seconds
@@ -205,7 +208,7 @@ PanelWindow {
             ActionButton {
                 icon: Icons.copy
                 onTriggered: {
-                    copyOverlayProcess.running = true
+                    root.copyImage();
                 }
 
                 StyledToolTip {
