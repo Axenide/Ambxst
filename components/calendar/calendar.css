@@ -121,10 +121,18 @@
 }
 .calendar-events {
   display: flex;
+  flex-direction: column;
   flex: 1;
-  align-items: center;
   min-height: 0;
   padding-top: 4px;
+  overflow-y: auto;
+}
+.calendar-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: auto 0;
 }
 .calendar-event {
   display: flex;
@@ -164,6 +172,7 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
+  margin: auto 0;
 }
 .calendar-empty-icon {
   width: 22px;

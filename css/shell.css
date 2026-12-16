@@ -449,7 +449,8 @@ button {
   initial-value: 0px;
 }
 .app-list,
-.todo-list {
+.todo-list,
+.calendar-events {
   --fade-top: 0px;
   --fade-bottom: 0px;
   --mask-fade-size: 24px;
@@ -465,11 +466,13 @@ button {
     --fade-bottom 0ms ease;
 }
 .app-list.mask-fade-top,
-.todo-list.mask-fade-top {
+.todo-list.mask-fade-top,
+.calendar-events.mask-fade-top {
   --fade-top: var(--mask-fade-size);
 }
 .app-list.mask-fade-bottom,
-.todo-list.mask-fade-bottom {
+.todo-list.mask-fade-bottom,
+.calendar-events.mask-fade-bottom {
   --fade-bottom: var(--mask-fade-size);
 }
 .app-list.mask-evade-top {

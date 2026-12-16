@@ -11,7 +11,13 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     '2024-06-26': 'Design catch-up · 10:30',
     '2024-06-27': 'Team lunch · 13:00',
     '2024-06-28': 'Release review · 16:00',
-    '2024-07-01': 'Planning · 09:00',
+    '2024-07-01': [
+      'Planning · 09:00',
+      'Roadmap review · 10:30',
+      'Sprint planning · 12:00',
+      'Budget planning · 15:00',
+      'Retrospective · 17:30',
+    ],
   };
   const isoId = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -36,8 +42,17 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     return `Nothing on ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
   }
 
+  function updateEventsMask() {
+    const maxScroll = Math.max(0, eventsEl.scrollHeight - eventsEl.clientHeight);
+    eventsEl.classList.toggle('mask-fade-top', eventsEl.scrollTop > 1);
+    eventsEl.classList.toggle('mask-fade-bottom', eventsEl.scrollTop < maxScroll - 1);
+  }
+
+  eventsEl.addEventListener('scroll', updateEventsMask, { passive: true });
+
   function renderEvents() {
     eventsEl.replaceChildren();
+    eventsEl.scrollTop = 0;
     const date = parseId(selectedId);
     monthNameEl.textContent = date.toLocaleDateString('en-US', { month: 'long' });
     yearEl.textContent = String(date.getFullYear());
@@ -45,22 +60,29 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       'aria-label',
       `Days around ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`,
     );
-    const event = events[selectedId];
-    if (event) {
-      const separator = event.lastIndexOf(' · ');
-      const row = document.createElement('div');
-      row.className = 'calendar-event';
-      const bar = document.createElement('span');
-      bar.className = 'calendar-event-bar';
-      bar.setAttribute('aria-hidden', 'true');
-      const title = document.createElement('span');
-      title.className = 'calendar-event-title';
-      title.textContent = separator >= 0 ? event.slice(0, separator) : event;
-      const when = document.createElement('span');
-      when.className = 'calendar-event-when';
-      when.textContent = separator >= 0 ? event.slice(separator + 3) : 'All-day';
-      row.append(bar, title, when);
-      eventsEl.append(row);
+    const dayEvents = events[selectedId];
+    const list = Array.isArray(dayEvents) ? dayEvents : dayEvents ? [dayEvents] : [];
+    if (list.length) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'calendar-event-list';
+      for (const event of list) {
+        const separator = event.lastIndexOf(' · ');
+        const row = document.createElement('div');
+        row.className = 'calendar-event';
+        const bar = document.createElement('span');
+        bar.className = 'calendar-event-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        const title = document.createElement('span');
+        title.className = 'calendar-event-title';
+        title.textContent = separator >= 0 ? event.slice(0, separator) : event;
+        const when = document.createElement('span');
+        when.className = 'calendar-event-when';
+        when.textContent = separator >= 0 ? event.slice(separator + 3) : 'All-day';
+        row.append(bar, title, when);
+        wrapper.append(row);
+      }
+      eventsEl.append(wrapper);
+      updateEventsMask();
       return;
     }
     const empty = document.createElement('div');
@@ -73,6 +95,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     message.textContent = emptyMessage(selectedId);
     empty.append(icon, message);
     eventsEl.append(empty);
+    updateEventsMask();
   }
 
   function createDayButton(date, id) {
