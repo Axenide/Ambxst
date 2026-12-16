@@ -31,12 +31,6 @@
   const empty = expanded.querySelector('[data-launcher-empty]');
   let selectedApp = null;
   let selectedIndex = -1;
-  let heldDirection = 0;
-  let pendingDirection = 0;
-  let heldFractional = null;
-  let heldFrame = 0;
-  let heldTimer = 0;
-  let lastHeldAt = 0;
   let filteredEntries = [];
   let listScrollToken = 0;
   let wheelScrollTarget = null;
@@ -212,17 +206,7 @@
   };
 
   const syncTriggers = () => {
-    search?.addEventListener('keyup', (event) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    const direction = event.key === 'ArrowDown' ? 1 : -1;
-    if (heldDirection === direction) stopHeldNavigation(true);
-    else if (pendingDirection === direction) {
-      pendingDirection = 0;
-      clearTimeout(heldTimer);
-    }
-  });
-
-  triggers.forEach((button) => {
+    triggers.forEach((button) => {
       button.setAttribute('aria-expanded', String(button.dataset.notchOpen === requestedView));
     });
   };
@@ -236,11 +220,6 @@
   const cancelListScrollAnimation = () => {
     listScrollToken += 1;
     listScrollAnimating = false;
-    if (heldFrame) cancelAnimationFrame(heldFrame);
-    heldFrame = 0;
-    heldDirection = 0;
-    pendingDirection = 0;
-    clearTimeout(heldTimer);
     if (appList?.hasAttribute('data-highlight-lock')) {
       appList.removeAttribute('data-highlight-lock');
       const surface = appList.querySelector('[data-highlight-surface]');
@@ -317,7 +296,6 @@
   };
 
   const selectAppByIndex = (index) => {
-    if (heldFrame) stopHeldNavigation(false);
     let targetScroll = null;
     const nextIndex = index != null && filteredEntries[index] ? index : -1;
     if (nextIndex >= 0 && appList) {
@@ -394,97 +372,6 @@
     }
     selectAppByIndex((selectedIndex + direction + filteredEntries.length) % filteredEntries.length);
   };
-
-  function stopHeldNavigation(settle = true) {
-    clearTimeout(heldTimer);
-    pendingDirection = 0;
-    if (heldFrame) cancelAnimationFrame(heldFrame);
-    heldFrame = 0;
-    const wasActive = heldDirection !== 0;
-    heldDirection = 0;
-    listScrollAnimating = false;
-    if (appList?.dataset.highlightLock === 'held') {
-      appList.removeAttribute('data-highlight-lock');
-      const surface = appList.querySelector('[data-highlight-surface]');
-      if (surface) surface.style.transition = '';
-    }
-    const fractional = heldFractional;
-    heldFractional = null;
-    if (settle && wasActive && fractional !== null && filteredEntries.length) {
-      const target = Math.max(0, Math.min(filteredEntries.length - 1, Math.round(fractional)));
-      selectAppByIndex(target);
-    }
-  }
-
-  function isSelectedAtEdge(direction) {
-    if (!selectedApp || !appList) return false;
-    const listRect = appList.getBoundingClientRect();
-    const rect = selectedApp.getBoundingClientRect();
-    return direction > 0 ? rect.bottom >= listRect.bottom - 2 : rect.top <= listRect.top + 2;
-  }
-
-  function engageHeldNavigation() {
-    if (heldFrame || !pendingDirection || selectedIndex < 0) return;
-    if (!isSelectedAtEdge(pendingDirection)) {
-      pendingDirection = 0;
-      return;
-    }
-    clearTimeout(heldTimer);
-    const surface = appList?.querySelector('[data-highlight-surface]');
-    if (surface && !surface.classList.contains('is-positioned')) {
-      heldFrame = requestAnimationFrame(() => {
-        heldFrame = 0;
-        engageHeldNavigation();
-      });
-      return;
-    }
-    heldDirection = pendingDirection;
-    heldFractional = selectedIndex;
-    lastHeldAt = performance.now();
-    if (surface) {
-      appList.dataset.highlightLock = 'held';
-      surface.style.transition = 'none';
-      surface.classList.add('is-visible', 'is-positioned');
-      surface.style.top = `${heldFractional * 48}px`;
-    }
-    listScrollAnimating = true;
-    heldFrame = requestAnimationFrame(stepHeldNavigation);
-  }
-
-  function stepHeldNavigation(now) {
-    heldFrame = 0;
-    if (!heldDirection || requestedView !== 'launcher') {
-      stopHeldNavigation(false);
-      return;
-    }
-    const dt = Math.min(100, now - lastHeldAt);
-    lastHeldAt = now;
-    heldFractional += (heldDirection * dt) / 120;
-    if (heldDirection > 0 && heldFractional >= filteredEntries.length) {
-      heldFractional -= filteredEntries.length;
-    }
-    if (heldDirection < 0 && heldFractional < 0) {
-      stopHeldNavigation(false);
-      setSelectedAppIndex(-1);
-      requestAnimationFrame(updateAppListMask);
-      setTimeout(updateAppListMask, 140);
-      return;
-    }
-    const viewHeight = 240;
-    const maxScroll = Math.max(0, filteredEntries.length * 48 - viewHeight);
-    const rowTop = heldFractional * 48;
-    let desired = appList.scrollTop;
-    if (rowTop < desired) desired = rowTop;
-    else if (rowTop + 48 > desired + viewHeight) desired = rowTop + 48 - viewHeight;
-    desired = Math.max(0, Math.min(maxScroll, desired));
-    renderWindowForScroll(desired);
-    const targetIndex = Math.max(0, Math.min(filteredEntries.length - 1, Math.round(heldFractional)));
-    if (targetIndex !== selectedIndex) setSelectedAppIndex(targetIndex);
-    appList.scrollTop = desired;
-    const surface = appList.querySelector('[data-highlight-surface]');
-    if (surface) surface.style.top = `${rowTop}px`;
-    heldFrame = requestAnimationFrame(stepHeldNavigation);
-  }
 
   const normalizeSearchText = (value) =>
     String(value ?? '')
@@ -1074,7 +961,6 @@ sys.stdout.write(json.dumps(out))
 
   const close = () => {
     if (!notch.classList.contains('is-expanded')) return;
-    stopHeldNavigation(false);
     requestedView = undefined;
     syncTriggers();
     search?.setAttribute('aria-expanded', 'false');
@@ -1092,30 +978,7 @@ sys.stdout.write(json.dumps(out))
     if (!filteredEntries.length) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const direction = event.key === 'ArrowDown' ? 1 : -1;
-      if (event.repeat) {
-        if (heldDirection) return;
-        const wrapsAtEnd = direction > 0 && selectedIndex >= filteredEntries.length - 1;
-        const clearsAtStart = direction < 0 && selectedIndex === 0;
-        if (!wrapsAtEnd && !clearsAtStart && selectedIndex >= 0 && isSelectedAtEdge(direction)) {
-          pendingDirection = direction;
-          engageHeldNavigation();
-        } else {
-          moveAppSelection(direction);
-          pendingDirection = selectedIndex >= 0 ? direction : 0;
-          if (pendingDirection) {
-            clearTimeout(heldTimer);
-            heldTimer = setTimeout(engageHeldNavigation, 180);
-          }
-        }
-        return;
-      }
-      moveAppSelection(direction);
-      pendingDirection = selectedIndex >= 0 ? direction : 0;
-      if (pendingDirection) {
-        clearTimeout(heldTimer);
-        heldTimer = setTimeout(engageHeldNavigation, 180);
-      }
+      moveAppSelection(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'Home') {
       event.preventDefault();
       selectAppByIndex(0);
