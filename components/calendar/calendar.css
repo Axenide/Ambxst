@@ -41,6 +41,9 @@
   letter-spacing: 0.06em;
   color: #8b8b8b;
 }
+.calendar-weekdays span.is-selected {
+  color: var(--calendar-selected);
+}
 .calendar-week-view {
   position: relative;
   flex: 1;
@@ -102,20 +105,9 @@
     color 120ms ease,
     box-shadow 120ms ease;
 }
-.calendar-date-weekday {
-  display: none;
-  font-size: 12px;
-  letter-spacing: 0.02em;
-}
 .calendar-day.is-selected .calendar-date {
   color: #201612;
   font-weight: 700;
-}
-.calendar-day.is-selected .calendar-date-number {
-  display: none;
-}
-.calendar-day.is-selected .calendar-date-weekday {
-  display: block;
 }
 .calendar-dot {
   position: absolute;

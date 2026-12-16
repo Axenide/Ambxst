@@ -187,13 +187,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     );
     const label = document.createElement('span');
     label.className = 'calendar-date';
-    const number = document.createElement('span');
-    number.className = 'calendar-date-number';
-    number.textContent = String(date.getDate());
-    const weekday = document.createElement('span');
-    weekday.className = 'calendar-date-weekday';
-    weekday.textContent = weekdayNames[date.getDay()];
-    label.append(number, weekday);
+    label.textContent = String(date.getDate());
     button.append(label);
     if (events[id]) {
       const dot = document.createElement('span');
@@ -221,7 +215,8 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       const id = isoId(date);
 
       const weekdayLabel = document.createElement('span');
-      weekdayLabel.textContent = weekdayNames[date.getDay()][0];
+      weekdayLabel.textContent = weekdayNames[date.getDay()];
+      if (id === selectedId) weekdayLabel.classList.add('is-selected');
       weekdaysEl.append(weekdayLabel);
 
       const button = existingByDate.get(id) ?? createDayButton(date, id);
