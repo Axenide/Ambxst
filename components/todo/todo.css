@@ -70,7 +70,7 @@
   color: var(--shell-foreground);
   font: inherit;
   font-size: 14px;
-  line-height: 1.2;
+  line-height: 17px;
   resize: none;
   overflow-y: auto;
 }
@@ -143,6 +143,7 @@
   flex: 1;
   min-width: 0;
   padding-top: 2px;
+  line-height: 17px;
   overflow-wrap: anywhere;
 }
 .todo-check:checked ~ .todo-text {
