@@ -52,6 +52,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   let eventsWheelTarget = null;
   let eventsWheelTimer = 0;
+  let eventsScrollToken = 0;
   eventsEl.addEventListener(
     'wheel',
     (event) => {
@@ -65,7 +66,23 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       const base = eventsWheelTarget ?? eventsEl.scrollTop;
       const target = Math.max(0, Math.min(maxScroll, base + capped));
       eventsWheelTarget = target;
-      eventsEl.scrollTo({ top: target, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      if (reduceMotion.matches) {
+        eventsEl.scrollTop = target;
+      } else {
+        const token = ++eventsScrollToken;
+        const from = eventsEl.scrollTop;
+        const duration = Math.min(260, Math.max(180, Math.abs(target - from) * 3));
+        let start;
+        const step = (now) => {
+          if (token !== eventsScrollToken) return;
+          if (start === undefined) start = now;
+          const t = Math.min(1, (now - start) / duration);
+          const eased = t * t * (3 - 2 * t);
+          eventsEl.scrollTop = from + (target - from) * eased;
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
       clearTimeout(eventsWheelTimer);
       eventsWheelTimer = setTimeout(() => {
         eventsWheelTarget = null;
@@ -79,6 +96,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     eventsEl.scrollTop = 0;
     eventsWheelTarget = null;
     clearTimeout(eventsWheelTimer);
+    eventsScrollToken += 1;
     const date = parseId(selectedId);
     monthNameEl.textContent = date.toLocaleDateString('en-US', { month: 'long' });
     yearEl.textContent = String(date.getFullYear());
@@ -190,10 +208,10 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       const offset = Math.sign(deltaDays) * cellWidth;
       gridEl.animate(
         [
-          { transform: `translateX(${offset}px)`, opacity: 0.35 },
+          { transform: `translateX(${offset}px)`, opacity: 0.55 },
           { transform: 'translateX(0)', opacity: 1 },
         ],
-        { duration: 180, easing: 'ease' },
+        { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
       );
     } else {
       applyState();
