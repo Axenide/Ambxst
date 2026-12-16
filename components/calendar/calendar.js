@@ -109,6 +109,12 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
       label.className = 'calendar-date';
       label.textContent = String(date.getDate());
       button.append(label);
+      if (events[id]) {
+        const dot = document.createElement('span');
+        dot.className = 'calendar-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        button.append(dot);
+      }
       button.addEventListener('click', () => selectDay(id));
       weekEl.append(button);
     }
