@@ -115,12 +115,6 @@
   border-radius: 50%;
   background: var(--calendar-accent);
 }
-.calendar-day:focus-visible {
-  color: #fff;
-}
-.calendar-day:focus-visible .calendar-date {
-  box-shadow: 0 0 0 2px var(--shell-foreground);
-}
 .calendar-events {
   display: flex;
   flex-direction: column;
