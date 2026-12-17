@@ -88,6 +88,11 @@
   overflow-y: auto;
   list-style: none;
 }
+.todo-spacer {
+  flex: none;
+  min-height: 0;
+  padding: 0;
+}
 .todo-item {
   display: flex;
   flex: none;
