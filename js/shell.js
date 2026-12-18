@@ -228,6 +228,8 @@
     });
   };
 
+  window.axctlRequest = axctlRequest;
+
   const workspacePill = document.querySelector('[data-workspaces]');
   if (workspacePill) {
     const activeRing = workspacePill.querySelector('.workspace-ring-active');

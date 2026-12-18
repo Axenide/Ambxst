@@ -1,130 +1,351 @@
 (() => {
   const root = document.querySelector('.music-card');
   if (!root) return;
-  let startWave = () => {};
   const positionBar = root.querySelector('[data-position-bar]');
   const positionCurrent = root.querySelector('[data-position-current]');
-  if (positionBar) {
-    const duration = 204;
-    let value = 0.34;
-    let dragging = false;
-    const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-    const waveSvg = positionBar.querySelector('[data-position-wave]');
-    const wavePath = waveSvg?.querySelector('path');
-    const waveCard = root;
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const wavePeriod = 28;
-    let amplitude = 1;
-    let phase = 0;
-    let waveFrame = 0;
-    let lastWaveTime = 0;
-    function renderWave() {
-      if (!waveSvg || !wavePath) return;
-      const width = positionBar.clientWidth;
-      if (!width) return;
-      const fillWidth = Math.max(0, Math.round(width * value) - 8);
-      waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 12`);
-      const waveY = (x) => 6 - 4 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
-      const waveSlope = (x) => -4 * amplitude * Math.cos(((x - phase) / wavePeriod) * Math.PI * 2) * ((Math.PI * 2) / wavePeriod);
-      let d = `M0 ${waveY(0).toFixed(2)}`;
-      for (let x0 = 0; x0 < fillWidth; x0 += wavePeriod / 4) {
-        const x1 = Math.min(fillWidth, x0 + wavePeriod / 4);
-        const dx = x1 - x0;
-        const c1x = x0 + dx / 3;
-        const c1y = waveY(x0) + (waveSlope(x0) * dx) / 3;
-        const c2x = x1 - dx / 3;
-        const c2y = waveY(x1) - (waveSlope(x1) * dx) / 3;
-        d += ` C${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${x1} ${waveY(x1).toFixed(2)}`;
-      }
-      wavePath.setAttribute('d', d);
+  const positionTotal = root.querySelector('[data-position-total]');
+  const playButton = root.querySelector('[data-play-button]');
+  const previousButton = root.querySelector('[data-previous-button]');
+  const nextButton = root.querySelector('[data-next-button]');
+  const modeButton = root.querySelector('[data-mode-button]');
+  const titleEl = root.querySelector('[data-track-title]');
+  const albumEl = root.querySelector('[data-track-album]');
+  const artistEl = root.querySelector('[data-track-artist]');
+  const artEl = root.querySelector('.album-art');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let selectedPlayer = null;
+  let hasPlayer = false;
+  let duration = 0;
+  let basePosition = 0;
+  let baseTimestamp = performance.now();
+  let scrubPosition = null;
+  let currentTrackId = null;
+  let currentArtUrl = '';
+  let pollPromise = null;
+
+  const mediaRequest = async (method, params = {}) => {
+    if (!window.axctlRequest) throw new Error('axctl unavailable');
+    return window.axctlRequest(method, params);
+  };
+  const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+  const isPlaying = () => root.dataset.playing === 'true';
+  const currentSeconds = () => {
+    if (scrubPosition !== null) return scrubPosition;
+    const position = basePosition + (isPlaying() ? Math.max(0, performance.now() - baseTimestamp) / 1000 : 0);
+    return duration > 0 ? Math.min(duration, position) : position;
+  };
+
+  const waveSvg = positionBar?.querySelector('[data-position-wave]');
+  const wavePath = waveSvg?.querySelector('path');
+  const wavePeriod = 28;
+  let amplitude = 1;
+  let phase = 0;
+  let waveFrame = 0;
+  let lastWaveTime = 0;
+  function renderWave() {
+    if (!waveSvg || !wavePath || !positionBar) return;
+    const width = positionBar.clientWidth;
+    if (!width) return;
+    const value = duration > 0 ? currentSeconds() / duration : 0;
+    const fillWidth = Math.max(0, Math.round(width * value) - 8);
+    waveSvg.setAttribute('viewBox', `0 0 ${fillWidth} 12`);
+    const waveY = (x) => 6 - 4 * amplitude * Math.sin(((x - phase) / wavePeriod) * Math.PI * 2);
+    const waveSlope = (x) => -4 * amplitude * Math.cos(((x - phase) / wavePeriod) * Math.PI * 2) * ((Math.PI * 2) / wavePeriod);
+    let d = `M0 ${waveY(0).toFixed(2)}`;
+    for (let x0 = 0; x0 < fillWidth; x0 += wavePeriod / 4) {
+      const x1 = Math.min(fillWidth, x0 + wavePeriod / 4);
+      const dx = x1 - x0;
+      const c1x = x0 + dx / 3;
+      const c1y = waveY(x0) + (waveSlope(x0) * dx) / 3;
+      const c2x = x1 - dx / 3;
+      const c2y = waveY(x1) - (waveSlope(x1) * dx) / 3;
+      d += ` C${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${x1} ${waveY(x1).toFixed(2)}`;
     }
-    function tickWave(timestamp) {
-      const dt = Math.min(50, timestamp - (lastWaveTime || timestamp));
-      lastWaveTime = timestamp;
-      const playing = waveCard?.dataset.playing !== 'false';
-      if (reduceMotion.matches) {
-        amplitude = playing ? 1 : 0;
-      } else {
-        if (playing) phase += dt * 0.018;
-        const target = playing ? 1 : 0;
-        amplitude += (target - amplitude) * (1 - Math.exp(-dt / 80));
-        if (Math.abs(target - amplitude) < 0.002) amplitude = target;
-      }
-      renderWave();
-      if (playing || amplitude > 0 || dragging) waveFrame = requestAnimationFrame(tickWave);
-      else waveFrame = 0;
+    wavePath.setAttribute('d', d);
+  }
+  function tickWave(timestamp) {
+    const dt = Math.min(50, timestamp - (lastWaveTime || timestamp));
+    lastWaveTime = timestamp;
+    const playing = isPlaying();
+    if (reduceMotion.matches) {
+      amplitude = playing ? 1 : 0;
+    } else {
+      if (playing) phase += dt * 0.018;
+      const target = playing ? 1 : 0;
+      amplitude += (target - amplitude) * (1 - Math.exp(-dt / 80));
+      if (Math.abs(target - amplitude) < 0.002) amplitude = target;
     }
-    startWave = () => {
-      if (!waveFrame) waveFrame = requestAnimationFrame(tickWave);
+    renderPosition();
+    if (playing || amplitude > 0) waveFrame = requestAnimationFrame(tickWave);
+    else waveFrame = 0;
+  }
+  const startWave = () => {
+    if (!waveFrame) waveFrame = requestAnimationFrame(tickWave);
+  };
+  function renderPosition() {
+    if (!positionBar) return;
+    const seconds = currentSeconds();
+    const percent = duration > 0 ? Math.round((seconds / duration) * 100) : 0;
+    positionBar.style.setProperty('--position', `${percent}%`);
+    positionBar.setAttribute('aria-valuenow', String(percent));
+    positionBar.setAttribute('aria-valuetext', `${formatTime(seconds)} of ${formatTime(duration)}`);
+    if (positionCurrent) positionCurrent.textContent = formatTime(seconds);
+    if (positionTotal) positionTotal.textContent = formatTime(duration);
+    renderWave();
+    startWave();
+  }
+
+  const seekTo = async (seconds) => {
+    if (!selectedPlayer) return;
+    const target = duration > 0 ? Math.min(duration, Math.max(0, seconds)) : Math.max(0, seconds);
+    basePosition = target;
+    baseTimestamp = performance.now();
+    renderPosition();
+    try {
+      await mediaRequest('Media.Position', { player: selectedPlayer, value: String(Math.round(target)) });
+    } catch {}
+  };
+
+  let dragging = false;
+  const scrubFromPointer = (event) => {
+    const rect = positionBar.getBoundingClientRect();
+    const fraction = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    scrubPosition = duration > 0 ? fraction * duration : 0;
+    renderPosition();
+  };
+  positionBar?.addEventListener('pointerdown', (event) => {
+    if (!selectedPlayer) return;
+    dragging = true;
+    positionBar.classList.add('is-dragging');
+    positionBar.setPointerCapture(event.pointerId);
+    scrubFromPointer(event);
+  });
+  positionBar?.addEventListener('pointermove', (event) => {
+    if (dragging) scrubFromPointer(event);
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    positionBar.classList.remove('is-dragging');
+    const target = scrubPosition;
+    scrubPosition = null;
+    if (target !== null) seekTo(target);
+    else renderPosition();
+  };
+  positionBar?.addEventListener('pointerup', endDrag);
+  positionBar?.addEventListener('pointercancel', endDrag);
+  positionBar?.addEventListener('keydown', (event) => {
+    if (!selectedPlayer) return;
+    if (event.key === 'ArrowRight') seekTo(currentSeconds() + 5);
+    else if (event.key === 'ArrowLeft') seekTo(currentSeconds() - 5);
+    else if (event.key === 'Home') seekTo(0);
+    else if (event.key === 'End') seekTo(duration);
+    else return;
+    event.preventDefault();
+  });
+
+  const setControlsEnabled = (enabled) => {
+    for (const button of [playButton, previousButton, nextButton, modeButton]) {
+      if (button) button.disabled = !enabled;
+    }
+    if (positionBar) positionBar.tabIndex = enabled ? 0 : -1;
+  };
+
+  const isDashboardVisible = () => {
+    const expanded = document.querySelector('[data-notch-expanded]');
+    const pane = root.closest('[data-dashboard-pane]');
+    return !expanded?.hidden && !!pane && !pane.hidden && !document.hidden;
+  };
+  function setWidgetVisible(visible) {
+    if (visible === hasPlayer) return;
+    hasPlayer = visible;
+    root.hidden = !visible;
+    root.classList.remove('is-appearing');
+    if (visible && isDashboardVisible()) {
+      void root.offsetWidth;
+      root.classList.add('is-appearing');
+    }
+  }
+  root.addEventListener('animationend', () => root.classList.remove('is-appearing'));
+
+  function updateArt(url) {
+    const next = url || '';
+    if (next === currentArtUrl) return;
+    currentArtUrl = next;
+    artEl?.querySelectorAll('.player-art-img').forEach((img) => img.remove());
+    if (!next || !artEl) return;
+    const img = document.createElement('img');
+    img.className = 'player-art-img';
+    img.alt = '';
+    img.addEventListener('load', () => img.classList.add('is-loaded'));
+    img.addEventListener('error', () => img.remove());
+    img.src = next;
+    artEl.append(img);
+  }
+
+  const modeLabels = { off: 'Playback mode off', shuffle: 'Shuffle on', all: 'Repeat all', one: 'Repeat one' };
+  async function refreshMode() {
+    if (!selectedPlayer || !modeButton) return;
+    const player = selectedPlayer;
+    const [shuffleResult, loopResult] = await Promise.allSettled([
+      mediaRequest('Media.Shuffle', { player }),
+      mediaRequest('Media.Loop', { player }),
+    ]);
+    if (selectedPlayer !== player) return;
+    const shuffle = shuffleResult.status === 'fulfilled' && shuffleResult.value === true;
+    const loop = loopResult.status === 'fulfilled' ? loopResult.value : 'None';
+    const state = loop === 'Track' ? 'one' : loop === 'Playlist' ? 'all' : shuffle ? 'shuffle' : 'off';
+    modeButton.dataset.state = state;
+    modeButton.setAttribute('aria-pressed', String(state !== 'off'));
+    modeButton.setAttribute('aria-label', modeLabels[state]);
+  }
+  modeButton?.addEventListener('click', async () => {
+    if (!selectedPlayer) return;
+    const desiredByState = {
+      off: { shuffle: false, loop: 'None' },
+      shuffle: { shuffle: true, loop: 'None' },
+      all: { shuffle: false, loop: 'Playlist' },
+      one: { shuffle: false, loop: 'Track' },
     };
-    addEventListener('resize', () => {
-      renderWave();
-      startWave();
-    });
-    const renderPosition = () => {
-      const percent = Math.round(value * 100);
-      positionBar.style.setProperty('--position', `${percent}%`);
-      positionBar.setAttribute('aria-valuenow', String(percent));
-      positionBar.setAttribute('aria-valuetext', `${formatTime(Math.round(value * duration))} of ${formatTime(duration)}`);
-      if (positionCurrent) positionCurrent.textContent = formatTime(Math.round(value * duration));
-      renderWave();
-      startWave();
-    };
-    const setFromPointer = (event) => {
-      const rect = positionBar.getBoundingClientRect();
-      value = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-      renderPosition();
-    };
-    positionBar.addEventListener('pointerdown', (event) => {
-      dragging = true;
-      positionBar.classList.add('is-dragging');
-      positionBar.setPointerCapture(event.pointerId);
-      setFromPointer(event);
-    });
-    positionBar.addEventListener('pointermove', (event) => {
-      if (dragging) setFromPointer(event);
-    });
-    const endDrag = () => {
-      dragging = false;
-      positionBar.classList.remove('is-dragging');
-    };
-    positionBar.addEventListener('pointerup', endDrag);
-    positionBar.addEventListener('pointercancel', endDrag);
-    positionBar.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowRight') value = Math.min(1, value + 0.05);
-      else if (event.key === 'ArrowLeft') value = Math.max(0, value - 0.05);
-      else if (event.key === 'Home') value = 0;
-      else if (event.key === 'End') value = 1;
-      else return;
-      event.preventDefault();
-      renderPosition();
-    });
+    const order = ['off', 'shuffle', 'all', 'one'];
+    const current = order.indexOf(modeButton.dataset.state || 'off');
+    const desired = desiredByState[order[(current + 1) % order.length]];
+    await Promise.allSettled([
+      mediaRequest('Media.Shuffle', { player: selectedPlayer, value: desired.shuffle ? 'On' : 'Off' }),
+      mediaRequest('Media.Loop', { player: selectedPlayer, value: desired.loop }),
+    ]);
+    refreshMode();
+  });
+
+  function applyStatus(status) {
+    const playing = status === 'Playing';
+    root.dataset.playing = String(playing);
+    playButton?.setAttribute('aria-pressed', String(playing));
+    playButton?.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  }
+
+  function applyMetadata(metadata) {
+    const title = typeof metadata?.['xesam:title'] === 'string' ? metadata['xesam:title'] : '';
+    const artistValue = metadata?.['xesam:artist'];
+    const artist = Array.isArray(artistValue) ? artistValue.join(', ') : typeof artistValue === 'string' ? artistValue : '';
+    const album = typeof metadata?.['xesam:album'] === 'string' ? metadata['xesam:album'] : '';
+    duration = (Number(metadata?.['mpris:length']) || 0) / 1e6;
+    const trackId = metadata?.['mpris:trackid'] || `${title}|${album}|${artist}|${duration}`;
+    if (trackId === currentTrackId) return;
+    currentTrackId = trackId;
+    if (titleEl) titleEl.textContent = title || 'Unknown title';
+    if (albumEl) albumEl.textContent = album;
+    if (artistEl) artistEl.textContent = artist;
+    updateArt(typeof metadata?.['mpris:artUrl'] === 'string' ? metadata['mpris:artUrl'] : '');
+    refreshMode();
+  }
+
+  function applyNoPlayer() {
+    selectedPlayer = null;
+    currentTrackId = null;
+    duration = 0;
+    basePosition = 0;
+    baseTimestamp = performance.now();
+    scrubPosition = null;
+    root.dataset.playing = 'false';
+    playButton?.setAttribute('aria-pressed', 'false');
+    playButton?.setAttribute('aria-label', 'Play');
+    if (titleEl) titleEl.textContent = 'Nothing playing';
+    if (albumEl) albumEl.textContent = '';
+    if (artistEl) artistEl.textContent = '';
+    updateArt('');
+    if (modeButton) {
+      modeButton.dataset.state = 'off';
+      modeButton.setAttribute('aria-pressed', 'false');
+      modeButton.setAttribute('aria-label', modeLabels.off);
+    }
+    setControlsEnabled(false);
+    setWidgetVisible(false);
     renderPosition();
   }
 
-  const playButton = root.querySelector('[data-play-button]');
-  const musicCard = root;
-  playButton?.addEventListener('click', () => {
-    const playing = musicCard.dataset.playing !== 'false';
-    musicCard.dataset.playing = String(!playing);
-    playButton.setAttribute('aria-pressed', String(!playing));
-    playButton.setAttribute('aria-label', !playing ? 'Pause' : 'Play');
+  playButton?.addEventListener('click', async () => {
+    if (!selectedPlayer) return;
+    try {
+      await mediaRequest('Media.PlayPause', { player: selectedPlayer });
+    } catch {}
+    pollPlayer();
+  });
+  previousButton?.addEventListener('click', async () => {
+    if (!selectedPlayer) return;
+    try {
+      await mediaRequest('Media.Previous', { player: selectedPlayer });
+    } catch {}
+    pollPlayer();
+    setTimeout(() => pollPlayer(), 350);
+  });
+  nextButton?.addEventListener('click', async () => {
+    if (!selectedPlayer) return;
+    try {
+      await mediaRequest('Media.Next', { player: selectedPlayer });
+    } catch {}
+    pollPlayer();
+    setTimeout(() => pollPlayer(), 350);
+  });
+
+  function pollPlayer() {
+    if (pollPromise) return pollPromise;
+    pollPromise = (async () => {
+      try {
+        const names = await mediaRequest('Media.List');
+        if (!Array.isArray(names) || !names.length) {
+          applyNoPlayer();
+          return;
+        }
+        const statuses = await Promise.allSettled(names.map((player) => mediaRequest('Media.Status', { player })));
+        const statusOf = (player) => {
+          const result = statuses[names.indexOf(player)];
+          return result.status === 'fulfilled' ? result.value : null;
+        };
+        let chosen = null;
+        if (selectedPlayer && names.includes(selectedPlayer) && statusOf(selectedPlayer) === 'Playing') {
+          chosen = selectedPlayer;
+        }
+        if (!chosen) {
+          const playingIndex = statuses.findIndex((result) => result.status === 'fulfilled' && result.value === 'Playing');
+          chosen = playingIndex >= 0 ? names[playingIndex] : names.includes(selectedPlayer) ? selectedPlayer : names[0];
+        }
+        selectedPlayer = chosen;
+        const [metadataResult, positionResult] = await Promise.allSettled([
+          mediaRequest('Media.Metadata', { player: chosen }),
+          mediaRequest('Media.Position', { player: chosen }),
+        ]);
+        if (selectedPlayer !== chosen) return;
+        const status = statusOf(chosen);
+        if (status) applyStatus(status);
+        if (metadataResult.status === 'fulfilled') applyMetadata(metadataResult.value);
+        if (positionResult.status === 'fulfilled' && typeof positionResult.value === 'number') {
+          basePosition = positionResult.value;
+          baseTimestamp = performance.now();
+        }
+        setControlsEnabled(true);
+        setWidgetVisible(true);
+        renderPosition();
+      } catch {
+        // Keep the last state; the next poll retries.
+      } finally {
+        pollPromise = null;
+      }
+    })();
+    return pollPromise;
+  }
+
+  setControlsEnabled(false);
+  renderPosition();
+  if (window.axctlRequest) {
+    pollPlayer();
+    setInterval(pollPlayer, 1000);
+  } else {
+    applyNoPlayer();
+  }
+  addEventListener('resize', () => {
+    renderPosition();
     startWave();
   });
-
-  const modeButton = root.querySelector('[data-mode-button]');
-  const playbackModes = [
-    { id: 'off', label: 'Playback mode off' },
-    { id: 'shuffle', label: 'Shuffle on' },
-    { id: 'all', label: 'Repeat all' },
-    { id: 'one', label: 'Repeat one' },
-  ];
-  modeButton?.addEventListener('click', () => {
-    const current = playbackModes.findIndex((mode) => mode.id === modeButton.dataset.state);
-    const next = playbackModes[(current + 1) % playbackModes.length];
-    modeButton.dataset.state = next.id;
-    modeButton.setAttribute('aria-pressed', String(next.id !== 'off'));
-    modeButton.setAttribute('aria-label', next.label);
-  });
-
 })();
