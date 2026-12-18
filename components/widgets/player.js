@@ -180,6 +180,15 @@
     const img = document.createElement('img');
     img.className = 'player-art-img';
     img.alt = '';
+    if (next.startsWith('file://')) {
+      const path = next.slice('file://'.length);
+      if (!path.startsWith('/')) return;
+      img.dataset.iconPath = path;
+      artEl.append(img);
+      if (window.loadAppIcon) window.loadAppIcon(img);
+      else img.src = next;
+      return;
+    }
     img.addEventListener('load', () => img.classList.add('is-loaded'));
     img.addEventListener('error', () => img.remove());
     img.src = next;
@@ -319,6 +328,17 @@
           const result = statuses[names.indexOf(player)];
           return result.status === 'fulfilled' ? result.value : null;
         };
+        const metadataResults = await Promise.allSettled(
+          names.map((player) => mediaRequest('Media.Metadata', { player })),
+        );
+        const metadataOf = (player) => {
+          const result = metadataResults[names.indexOf(player)];
+          return result.status === 'fulfilled' ? result.value : null;
+        };
+        const hasArt = (player) => {
+          const artUrl = metadataOf(player)?.['mpris:artUrl'];
+          return typeof artUrl === 'string' && artUrl.length > 0;
+        };
         let chosen = null;
         if (selectedPlayer && names.includes(selectedPlayer) && (manualSelection || statusOf(selectedPlayer) === 'Playing')) {
           chosen = selectedPlayer;
@@ -326,17 +346,22 @@
         if (!chosen) manualSelection = false;
         if (!chosen) {
           const playingIndex = statuses.findIndex((result) => result.status === 'fulfilled' && result.value === 'Playing');
-          chosen = playingIndex >= 0 ? names[playingIndex] : names.includes(selectedPlayer) ? selectedPlayer : names[0];
+          if (playingIndex >= 0) chosen = names[playingIndex];
+        }
+        if (!chosen) {
+          const pausedWithArt = names.findIndex((player) => statusOf(player) === 'Paused' && hasArt(player));
+          chosen = pausedWithArt >= 0 ? names[pausedWithArt] : names.includes(selectedPlayer) ? selectedPlayer : names[0];
         }
         selectedPlayer = chosen;
-        const [metadataResult, positionResult] = await Promise.allSettled([
-          mediaRequest('Media.Metadata', { player: chosen }),
-          mediaRequest('Media.Position', { player: chosen }),
-        ]);
+        const positionResult = await mediaRequest('Media.Position', { player: chosen }).then(
+          (value) => ({ status: 'fulfilled', value }),
+          (reason) => ({ status: 'rejected', reason }),
+        );
         if (selectedPlayer !== chosen) return;
         const status = statusOf(chosen);
         if (status) applyStatus(status);
-        if (metadataResult.status === 'fulfilled') applyMetadata(metadataResult.value);
+        const metadata = metadataOf(chosen);
+        if (metadata) applyMetadata(metadata);
         if (positionResult.status === 'fulfilled' && typeof positionResult.value === 'number') {
           basePosition = positionResult.value;
           baseTimestamp = performance.now();

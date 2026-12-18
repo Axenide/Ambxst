@@ -645,6 +645,8 @@ sys.stdout.write(json.dumps(out))
     img.src = `file://${path}`;
   };
 
+  window.loadAppIcon = loadAppIcon;
+
   const appIconObserver =
     appList && 'IntersectionObserver' in window
       ? new IntersectionObserver(
