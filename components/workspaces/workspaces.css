@@ -64,8 +64,8 @@
   background: rgb(var(--shell-foreground-rgb) / 70%);
 }
 .workspaces-icon {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   object-fit: contain;
   visibility: hidden;
 }
