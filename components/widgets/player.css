@@ -116,14 +116,11 @@
 .mode-button[data-state="one"] .media-mode { --media-icon: url("../../vendor/phosphor/assets/fill/repeat-once-fill.svg"); }
 .widgets-pane .music-controls .play-button { width: 24px; height: 16px; border: 0; border-radius: 0; background: transparent; color: var(--shell-foreground); font-size: 10px; }
 .music-card { display: grid; }
-.album-art { position: relative; overflow: hidden; background: linear-gradient(140deg,#aeb4b5 0%,#e2e2dc 40%,#58636c 68%,#d9d8d0 100%); }
-.ice-slab { position: absolute; inset: -10% 30% -5% -5%; background: linear-gradient(155deg,#f4f3e9,#a1a6a6 42%,#faf9ec 47%,#7f8a92); clip-path: polygon(0 0,100% 12%,72% 29%,96% 40%,57% 46%,83% 64%,53% 61%,48% 100%,20% 70%,30% 52%,5% 39%,32% 30%); }
-.ice-shard { position: absolute; inset: -5% -5% 5% 43%; background: linear-gradient(120deg,#28343c,#b9c0be 35%,#eef0e9 39%,#69767c 67%,#d4d7d0); clip-path: polygon(60% 0,100% 0,88% 33%,100% 46%,62% 56%,92% 70%,38% 100%,52% 66%,13% 52%,45% 38%); }
-.red-cut { position: absolute; top: 52%; left: -8%; width: 118%; height: 29%; background: linear-gradient(100deg,#a41824,#ef2931 48%,#79131d); clip-path: polygon(0 35%,29% 0,100% 32%,73% 55%,22% 100%); transform: rotate(-9deg); }
-.player-source-button { position: absolute; right: 6px; bottom: 6px; z-index: 1; display: grid; width: 16px; height: 16px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #c5ff00; color: #152000; font-size: 8px; cursor: pointer; }
+.album-art { position: relative; background: linear-gradient(140deg,#aeb4b5 0%,#e2e2dc 40%,#58636c 68%,#d9d8d0 100%); }
+.player-source-button { position: absolute; right: calc(var(--shell-radius-base) * 1.5 * 0.2929 - 8px); bottom: calc(var(--shell-radius-base) * 1.5 * 0.2929 - 8px); z-index: 1; display: grid; width: 16px; height: 16px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #c5ff00; color: #152000; font-size: 8px; cursor: pointer; }
 .player-source-button:focus-visible { box-shadow: 0 0 0 2px var(--shell-foreground); }
 .player-source-button:disabled { opacity: .35; cursor: default; }
-.player-art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
+.player-art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; visibility: hidden; }
 .player-art-img.is-loaded { visibility: visible; }
 .transport-button:disabled { opacity: .35; cursor: default; }
 .music-card.is-appearing { animation: player-appear 240ms ease-out; }
