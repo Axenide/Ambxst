@@ -272,6 +272,15 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     selectDay(addDays(selectedId, direction));
   }
 
+  function scheduleTodayRollover() {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    setTimeout(() => {
+      selectDay(offsetDayId(0));
+      scheduleTodayRollover();
+    }, Math.max(1000, midnight - now));
+  }
+
   weekEl.addEventListener('keydown', (event) => {
     if (!event.target.matches('.calendar-day') || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -302,6 +311,7 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
 
   renderWindow();
   renderEvents();
+  scheduleTodayRollover();
 
   document.addEventListener('ambxst:dashboard-leave', () => {
     const todayId = offsetDayId(0);
