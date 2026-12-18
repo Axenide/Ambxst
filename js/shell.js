@@ -231,6 +231,36 @@
   const workspacePill = document.querySelector('[data-workspaces]');
   if (workspacePill) {
     const activeRing = workspacePill.querySelector('.workspace-ring-active');
+    const iconSlot = workspacePill.querySelector('[data-workspace-center]');
+    let iconAppId = null;
+    let iconToken = 0;
+    const updateFocusedWindowIcon = async (windows) => {
+      const focused = windows?.find((window) => window.is_focused)
+        ?? windows?.find((window) => window.metadata?.focused);
+      const appId = focused?.app_id || '';
+      if (appId === iconAppId) return;
+      iconAppId = appId;
+      const token = ++iconToken;
+      iconSlot.replaceChildren();
+      if (!appId) return;
+      let path = iconPathByName.get(appId);
+      if (!path) {
+        try {
+          const resolved = await axctlRequest('Icon.ResolveMany', { names: [appId], size: 48, scale: 1 });
+          path = resolved?.[appId] || '';
+          if (path) iconPathByName.set(appId, path);
+        } catch {
+          return;
+        }
+      }
+      if (token !== iconToken || !path) return;
+      const img = document.createElement('img');
+      img.className = 'workspace-window-icon';
+      img.dataset.iconPath = path;
+      img.alt = '';
+      iconSlot.append(img);
+      loadAppIcon(img);
+    };
     const renderWorkspaces = (workspaces) => {
       const active = workspaces?.find((workspace) => workspace.is_active)
         ?? workspaces?.find((workspace) => workspace.metadata?.focused);
@@ -244,9 +274,14 @@
     };
     const refreshWorkspaces = () => {
       if (workspaceRefreshPromise) return workspaceRefreshPromise;
-      workspaceRefreshPromise = axctlRequest('Workspace.List')
-        .then((workspaces) => renderWorkspaces(workspaces))
-        .catch(() => {})
+      workspaceRefreshPromise = Promise.allSettled([
+        axctlRequest('Workspace.List'),
+        axctlRequest('Window.List'),
+      ])
+        .then(([workspaces, windows]) => {
+          if (workspaces.status === 'fulfilled') renderWorkspaces(workspaces.value);
+          if (windows.status === 'fulfilled') updateFocusedWindowIcon(windows.value);
+        })
         .finally(() => {
           workspaceRefreshPromise = null;
         });
@@ -255,6 +290,7 @@
     handleWorkspaceNotification = (message) => {
       if (Array.isArray(message.state?.workspaces)) {
         renderWorkspaces(message.state.workspaces);
+        if (Array.isArray(message.state?.windows)) updateFocusedWindowIcon(message.state.windows);
       } else if (typeof message.method === 'string' && message.method.startsWith('Event.')) {
         refreshWorkspaces();
       }
