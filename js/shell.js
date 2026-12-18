@@ -234,6 +234,14 @@
     const iconSlot = workspacePill.querySelector('[data-workspace-center]');
     let iconAppId = null;
     let iconToken = 0;
+    let workspaceNumber = null;
+    const showWorkspaceNumber = () => {
+      const text = workspaceNumber == null ? '' : String(workspaceNumber);
+      if (iconSlot.textContent !== text) iconSlot.textContent = text;
+    };
+    new MutationObserver(() => {
+      if (!iconSlot.querySelector('img')) showWorkspaceNumber();
+    }).observe(iconSlot, { childList: true });
     const updateFocusedWindowIcon = async (windows) => {
       const focused = windows?.find((window) => window.is_focused)
         ?? windows?.find((window) => window.metadata?.focused);
@@ -242,7 +250,10 @@
       iconAppId = appId;
       const token = ++iconToken;
       iconSlot.replaceChildren();
-      if (!appId) return;
+      if (!appId) {
+        showWorkspaceNumber();
+        return;
+      }
       let path = iconPathByName.get(appId);
       if (!path) {
         try {
@@ -254,6 +265,7 @@
         }
       }
       if (token !== iconToken || !path) return;
+      iconSlot.replaceChildren();
       const img = document.createElement('img');
       img.className = 'workspace-window-icon';
       img.dataset.iconPath = path;
@@ -269,6 +281,8 @@
       if (!active || !Number.isFinite(number)) return;
       const index = Math.min(9, Math.max(0, number - 1));
       activeRing.style.transform = `rotate(${-90 + index * 36}deg)`;
+      workspaceNumber = number;
+      if (!iconSlot.querySelector('img')) showWorkspaceNumber();
       workspacePill.setAttribute('aria-label', `Workspace ${number}`);
       workspacePill.hidden = false;
     };
