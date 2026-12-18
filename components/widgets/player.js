@@ -262,7 +262,7 @@
     } catch {
       return;
     }
-    pollPlayer();
+    pollPlayer(true);
   });
 
   function applyNoPlayer() {
@@ -292,17 +292,18 @@
 
   playButton?.addEventListener('click', async () => {
     if (!selectedPlayer) return;
+    applyStatus(isPlaying() ? 'Paused' : 'Playing');
     try {
       await mediaRequest('Media.PlayPause', { player: selectedPlayer });
     } catch {}
-    pollPlayer();
+    pollPlayer(true);
   });
   previousButton?.addEventListener('click', async () => {
     if (!selectedPlayer) return;
     try {
       await mediaRequest('Media.Previous', { player: selectedPlayer });
     } catch {}
-    pollPlayer();
+    pollPlayer(true);
     setTimeout(() => pollPlayer(), 350);
   });
   nextButton?.addEventListener('click', async () => {
@@ -310,12 +311,13 @@
     try {
       await mediaRequest('Media.Next', { player: selectedPlayer });
     } catch {}
-    pollPlayer();
+    pollPlayer(true);
     setTimeout(() => pollPlayer(), 350);
   });
 
-  function pollPlayer() {
-    if (pollPromise) return pollPromise;
+  function pollPlayer(force = false) {
+    if (pollPromise && !force) return pollPromise;
+    if (pollPromise) return pollPromise.catch(() => {}).then(() => pollPlayer());
     pollPromise = (async () => {
       try {
         const names = await mediaRequest('Media.List');
