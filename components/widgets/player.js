@@ -8,6 +8,7 @@
   const previousButton = root.querySelector('[data-previous-button]');
   const nextButton = root.querySelector('[data-next-button]');
   const modeButton = root.querySelector('[data-mode-button]');
+  const sourceButton = root.querySelector('[data-cycle-player]');
   const titleEl = root.querySelector('[data-track-title]');
   const albumEl = root.querySelector('[data-track-album]');
   const artistEl = root.querySelector('[data-track-artist]');
@@ -23,6 +24,7 @@
   let currentTrackId = null;
   let currentArtUrl = '';
   let pollPromise = null;
+  let manualSelection = false;
 
   const mediaRequest = async (method, params = {}) => {
     if (!window.axctlRequest) throw new Error('axctl unavailable');
@@ -146,7 +148,7 @@
   });
 
   const setControlsEnabled = (enabled) => {
-    for (const button of [playButton, previousButton, nextButton, modeButton]) {
+    for (const button of [playButton, previousButton, nextButton, modeButton, sourceButton]) {
       if (button) button.disabled = !enabled;
     }
     if (positionBar) positionBar.tabIndex = enabled ? 0 : -1;
@@ -241,8 +243,22 @@
     refreshMode();
   }
 
+  sourceButton?.addEventListener('click', async () => {
+    if (!selectedPlayer) return;
+    try {
+      const names = await mediaRequest('Media.List');
+      if (!Array.isArray(names) || !names.length) return;
+      selectedPlayer = names[(names.indexOf(selectedPlayer) + 1) % names.length];
+      manualSelection = true;
+    } catch {
+      return;
+    }
+    pollPlayer();
+  });
+
   function applyNoPlayer() {
     selectedPlayer = null;
+    manualSelection = false;
     currentTrackId = null;
     duration = 0;
     basePosition = 0;
@@ -304,9 +320,10 @@
           return result.status === 'fulfilled' ? result.value : null;
         };
         let chosen = null;
-        if (selectedPlayer && names.includes(selectedPlayer) && statusOf(selectedPlayer) === 'Playing') {
+        if (selectedPlayer && names.includes(selectedPlayer) && (manualSelection || statusOf(selectedPlayer) === 'Playing')) {
           chosen = selectedPlayer;
         }
+        if (!chosen) manualSelection = false;
         if (!chosen) {
           const playingIndex = statuses.findIndex((result) => result.status === 'fulfilled' && result.value === 'Playing');
           chosen = playingIndex >= 0 ? names[playingIndex] : names.includes(selectedPlayer) ? selectedPlayer : names[0];
