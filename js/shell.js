@@ -59,12 +59,22 @@
   let axctlDaemonSpawnPromise = null;
   let axctlNextRequestId = 1;
   const axctlPending = new Map();
+  let workspaceSocketId = null;
+  let workspaceConnectPromise = null;
+  let workspaceRetryTimer = 0;
+  let workspaceRefreshPromise = null;
+  let handleWorkspaceNotification = () => {};
+  let subscribeWorkspaces = () => {};
 
   window.addEventListener('socketData', (event) => {
     let response;
     try {
       response = JSON.parse(String(event.data ?? ''));
     } catch {
+      return;
+    }
+    if (event.id === workspaceSocketId && typeof response.method === 'string') {
+      handleWorkspaceNotification(response);
       return;
     }
     const pending = axctlPending.get(response.id);
@@ -81,6 +91,14 @@
     const error = new Error(String(event.error || 'axctl socket closed'));
     for (const pending of axctlPending.values()) pending.reject(error);
     axctlPending.clear();
+  });
+
+  window.addEventListener('socketClosed', (event) => {
+    if (event.id !== workspaceSocketId) return;
+    workspaceSocketId = null;
+    workspaceConnectPromise = null;
+    clearTimeout(workspaceRetryTimer);
+    workspaceRetryTimer = setTimeout(() => subscribeWorkspaces(), 1000);
   });
 
   const discoverAxctlSocketCandidates = async () => {
@@ -132,44 +150,48 @@
     return axctlDaemonSpawnPromise;
   };
 
+  const openAxctlSocket = async () => {
+    const candidates = await discoverAxctlSocketCandidates();
+    const tryConnect = async () => {
+      let lastError;
+      for (const path of candidates) {
+        try {
+          const connected = await window.axtml.call('socketConnect', {
+            path,
+            lineMode: true,
+            timeoutMs: 5000,
+          });
+          return connected.id;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw lastError || new Error('axctl socket unavailable');
+    };
+    try {
+      return await tryConnect();
+    } catch (firstError) {
+      if (!(await startAxctlDaemon())) throw firstError;
+      const deadline = Date.now() + 5000;
+      let lastError = firstError;
+      while (Date.now() < deadline) {
+        try {
+          return await tryConnect();
+        } catch (error) {
+          lastError = error;
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+      }
+      throw lastError;
+    }
+  };
+
   const connectAxctl = async () => {
     if (axctlSocketId !== null) return axctlSocketId;
     if (axctlConnectPromise) return axctlConnectPromise;
     axctlConnectPromise = (async () => {
-      const candidates = await discoverAxctlSocketCandidates();
-      const tryConnect = async () => {
-        let lastError;
-        for (const path of candidates) {
-          try {
-            const connected = await window.axtml.call('socketConnect', {
-              path,
-              lineMode: true,
-              timeoutMs: 5000,
-            });
-            axctlSocketId = connected.id;
-            return axctlSocketId;
-          } catch (error) {
-            lastError = error;
-          }
-        }
-        throw lastError || new Error('axctl socket unavailable');
-      };
-      try {
-        return await tryConnect();
-      } catch (firstError) {
-        if (!(await startAxctlDaemon())) throw firstError;
-        const deadline = Date.now() + 5000;
-        let lastError = firstError;
-        while (Date.now() < deadline) {
-          try {
-            return await tryConnect();
-          } catch (error) {
-            lastError = error;
-            await new Promise((resolve) => setTimeout(resolve, 250));
-          }
-        }
-        throw lastError;
-      }
+      axctlSocketId = await openAxctlSocket();
+      return axctlSocketId;
     })();
     try {
       return await axctlConnectPromise;
@@ -209,25 +231,62 @@
   const workspacePill = document.querySelector('[data-workspaces]');
   if (workspacePill) {
     const activeRing = workspacePill.querySelector('.workspace-ring-active');
-    const updateWorkspaces = async () => {
-      if (document.hidden) return;
-      try {
-        const workspaces = await axctlRequest('Workspace.List');
-        const active = workspaces?.find((workspace) => workspace.is_active)
-          ?? workspaces?.find((workspace) => workspace.metadata?.focused);
-        const raw = String(active?.name ?? active?.id ?? '').split(':').pop();
-        const number = Number.parseInt(raw, 10);
-        if (!active || !Number.isFinite(number)) return;
-        const index = Math.min(9, Math.max(0, number - 1));
-        activeRing.style.strokeDashoffset = `${-index * 5.02655}`;
-        workspacePill.setAttribute('aria-label', `Workspace ${number}`);
-        workspacePill.hidden = false;
-      } catch {
-        // No bridge or daemon yet; the pill stays hidden and polling retries.
+    const renderWorkspaces = (workspaces) => {
+      const active = workspaces?.find((workspace) => workspace.is_active)
+        ?? workspaces?.find((workspace) => workspace.metadata?.focused);
+      const raw = String(active?.name ?? active?.id ?? '').split(':').pop();
+      const number = Number.parseInt(raw, 10);
+      if (!active || !Number.isFinite(number)) return;
+      const index = Math.min(9, Math.max(0, number - 1));
+      activeRing.style.strokeDashoffset = `${-index * 5.02655}`;
+      workspacePill.setAttribute('aria-label', `Workspace ${number}`);
+      workspacePill.hidden = false;
+    };
+    const refreshWorkspaces = () => {
+      if (workspaceRefreshPromise) return workspaceRefreshPromise;
+      workspaceRefreshPromise = axctlRequest('Workspace.List')
+        .then((workspaces) => renderWorkspaces(workspaces))
+        .catch(() => {})
+        .finally(() => {
+          workspaceRefreshPromise = null;
+        });
+      return workspaceRefreshPromise;
+    };
+    handleWorkspaceNotification = (message) => {
+      if (Array.isArray(message.state?.workspaces)) {
+        renderWorkspaces(message.state.workspaces);
+      } else if (typeof message.method === 'string' && message.method.startsWith('Event.')) {
+        refreshWorkspaces();
       }
     };
-    updateWorkspaces();
-    setInterval(updateWorkspaces, 1000);
+    const connectWorkspaceSocket = async () => {
+      if (workspaceSocketId !== null) return workspaceSocketId;
+      if (workspaceConnectPromise) return workspaceConnectPromise;
+      workspaceConnectPromise = (async () => {
+        workspaceSocketId = await openAxctlSocket();
+        await window.axtml.call(
+          'socketSend',
+          workspaceSocketId,
+          `${JSON.stringify({ id: 'workspace-subscribe', method: 'System.Subscribe', params: {} })}\n`,
+        );
+        return workspaceSocketId;
+      })();
+      try {
+        return await workspaceConnectPromise;
+      } catch (error) {
+        workspaceSocketId = null;
+        throw error;
+      } finally {
+        workspaceConnectPromise = null;
+      }
+    };
+    subscribeWorkspaces = () => {
+      connectWorkspaceSocket().catch(() => {
+        clearTimeout(workspaceRetryTimer);
+        workspaceRetryTimer = setTimeout(() => subscribeWorkspaces(), 3000);
+      });
+    };
+    subscribeWorkspaces();
   }
 
   const syncTriggers = () => {
