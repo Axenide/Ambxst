@@ -304,6 +304,10 @@
       return workspaceRefreshPromise;
     };
     handleWorkspaceNotification = (message) => {
+      if (typeof message.method === 'string' && message.method.startsWith('Event.Media')) {
+        window.dispatchEvent(new CustomEvent('axctl:media-event', { detail: message }));
+        return;
+      }
       if (Array.isArray(message.state?.workspaces)) {
         renderWorkspaces(message.state.workspaces);
         if (Array.isArray(message.state?.windows)) updateFocusedWindowIcon(message.state.windows);

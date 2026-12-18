@@ -196,6 +196,13 @@
   }
 
   const modeLabels = { off: 'Playback mode off', shuffle: 'Shuffle on', all: 'Repeat all', one: 'Repeat one' };
+  function applyMode(loop, shuffle) {
+    if (!modeButton) return;
+    const state = loop === 'Track' ? 'one' : loop === 'Playlist' ? 'all' : shuffle ? 'shuffle' : 'off';
+    modeButton.dataset.state = state;
+    modeButton.setAttribute('aria-pressed', String(state !== 'off'));
+    modeButton.setAttribute('aria-label', modeLabels[state]);
+  }
   async function refreshMode() {
     if (!selectedPlayer || !modeButton) return;
     const player = selectedPlayer;
@@ -206,10 +213,7 @@
     if (selectedPlayer !== player) return;
     const shuffle = shuffleResult.status === 'fulfilled' && shuffleResult.value === true;
     const loop = loopResult.status === 'fulfilled' ? loopResult.value : 'None';
-    const state = loop === 'Track' ? 'one' : loop === 'Playlist' ? 'all' : shuffle ? 'shuffle' : 'off';
-    modeButton.dataset.state = state;
-    modeButton.setAttribute('aria-pressed', String(state !== 'off'));
-    modeButton.setAttribute('aria-label', modeLabels[state]);
+    applyMode(loop, shuffle);
   }
   modeButton?.addEventListener('click', async () => {
     if (!selectedPlayer) return;
@@ -363,6 +367,31 @@
     })();
     return pollPromise;
   }
+
+  window.addEventListener('axctl:media-event', (event) => {
+    const message = event.detail || {};
+    const params = message.params || {};
+    const player = params.player;
+    if (message.method === 'Event.MediaSeeked') {
+      if (player === selectedPlayer && typeof params.position === 'number') {
+        basePosition = params.position;
+        baseTimestamp = performance.now();
+        renderPosition();
+      }
+      return;
+    }
+    if (message.method === 'Event.MediaPlayerChanged' && player === selectedPlayer) {
+      const changed = params.changed;
+      if (changed?.PlaybackStatus) applyStatus(changed.PlaybackStatus);
+      if (changed?.Metadata) applyMetadata(changed.Metadata);
+      if (changed?.LoopStatus !== undefined || changed?.Shuffle !== undefined) {
+        applyMode(changed.LoopStatus || 'None', changed.Shuffle === true);
+      }
+      if (!changed || params.invalidated?.length) pollPlayer(true);
+      return;
+    }
+    pollPlayer(true);
+  });
 
   setControlsEnabled(false);
   renderPosition();
