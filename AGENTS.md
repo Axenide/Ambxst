@@ -35,6 +35,7 @@ Static HTML/CSS/JS shell for AXTML (WPE WebKit). No package manager, linter, typ
 
 ## Shared rules
 
+- Pixel alignment: avoid odd total element sizes (except 1px borders/separators and fluid percentage sizes) — an odd-sized element centered in an even container lands on a half-pixel and rasterizes shifted (e.g. workspace slot icons are 16px in 28px slots). Prefer even sizes so offsets are integers.
 - Focus: no rectangular outlines in the default theme (`:focus { outline: none }` globally). Use `:focus-visible` cues via background/border/foreground/icon changes; text fields highlight their container with `:focus-within`. Keep the forced-colors outline fallback.
 - Scrollbars are hidden by default (`* { scrollbar-width: none }` + `*::-webkit-scrollbar { display: none }`). A future component that truly needs one must opt in with a more specific rule in its own later stylesheet.
 - Text selection is off by default (`user-select: none` on `body`); the only selectable texts are explicitly `.launcher-search input`, `.todo-input`, and `.todo-text`. Add new selectable text there deliberately.

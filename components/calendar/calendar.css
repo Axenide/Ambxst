@@ -110,8 +110,8 @@
   position: absolute;
   top: 2px;
   left: calc(50% + 8px);
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--calendar-accent);
 }
@@ -140,7 +140,7 @@
 .calendar-event-bar {
   flex: none;
   align-self: stretch;
-  width: 3px;
+  width: 4px;
   border-radius: 2px;
   background: var(--calendar-accent);
 }

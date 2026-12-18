@@ -168,8 +168,8 @@
 }
 .todo-delete span {
   display: block;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   background: currentColor;
   -webkit-mask: url("../../vendor/phosphor/assets/regular/trash.svg") center / contain no-repeat;
   mask: url("../../vendor/phosphor/assets/regular/trash.svg") center / contain no-repeat;
