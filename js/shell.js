@@ -279,8 +279,8 @@
       const raw = String(active?.name ?? active?.id ?? '').split(':').pop();
       const number = Number.parseInt(raw, 10);
       if (!active || !Number.isFinite(number)) return;
-      const index = Math.min(9, Math.max(0, number - 1));
-      activeRing.style.transform = `rotate(${-90 + index * 36}deg)`;
+      const lapIndex = Math.max(1, number) - 1;
+      activeRing.style.transform = `rotate(${-90 + lapIndex * 36}deg)`;
       workspaceNumber = number;
       if (!iconSlot.querySelector('img')) showWorkspaceNumber();
       workspacePill.setAttribute('aria-label', `Workspace ${number}`);
