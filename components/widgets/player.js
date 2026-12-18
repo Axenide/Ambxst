@@ -328,17 +328,6 @@
           const result = statuses[names.indexOf(player)];
           return result.status === 'fulfilled' ? result.value : null;
         };
-        const metadataResults = await Promise.allSettled(
-          names.map((player) => mediaRequest('Media.Metadata', { player })),
-        );
-        const metadataOf = (player) => {
-          const result = metadataResults[names.indexOf(player)];
-          return result.status === 'fulfilled' ? result.value : null;
-        };
-        const hasArt = (player) => {
-          const artUrl = metadataOf(player)?.['mpris:artUrl'];
-          return typeof artUrl === 'string' && artUrl.length > 0;
-        };
         let chosen = null;
         if (selectedPlayer && names.includes(selectedPlayer) && (manualSelection || statusOf(selectedPlayer) === 'Playing')) {
           chosen = selectedPlayer;
@@ -346,22 +335,17 @@
         if (!chosen) manualSelection = false;
         if (!chosen) {
           const playingIndex = statuses.findIndex((result) => result.status === 'fulfilled' && result.value === 'Playing');
-          if (playingIndex >= 0) chosen = names[playingIndex];
-        }
-        if (!chosen) {
-          const pausedWithArt = names.findIndex((player) => statusOf(player) === 'Paused' && hasArt(player));
-          chosen = pausedWithArt >= 0 ? names[pausedWithArt] : names.includes(selectedPlayer) ? selectedPlayer : names[0];
+          chosen = playingIndex >= 0 ? names[playingIndex] : names.includes(selectedPlayer) ? selectedPlayer : names[0];
         }
         selectedPlayer = chosen;
-        const positionResult = await mediaRequest('Media.Position', { player: chosen }).then(
-          (value) => ({ status: 'fulfilled', value }),
-          (reason) => ({ status: 'rejected', reason }),
-        );
+        const [metadataResult, positionResult] = await Promise.allSettled([
+          mediaRequest('Media.Metadata', { player: chosen }),
+          mediaRequest('Media.Position', { player: chosen }),
+        ]);
         if (selectedPlayer !== chosen) return;
         const status = statusOf(chosen);
         if (status) applyStatus(status);
-        const metadata = metadataOf(chosen);
-        if (metadata) applyMetadata(metadata);
+        if (metadataResult.status === 'fulfilled') applyMetadata(metadataResult.value);
         if (positionResult.status === 'fulfilled' && typeof positionResult.value === 'number') {
           basePosition = positionResult.value;
           baseTimestamp = performance.now();
