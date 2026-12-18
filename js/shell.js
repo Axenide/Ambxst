@@ -206,6 +206,30 @@
     });
   };
 
+  const workspacePill = document.querySelector('[data-workspaces]');
+  if (workspacePill) {
+    const activeRing = workspacePill.querySelector('.workspace-ring-active');
+    const updateWorkspaces = async () => {
+      if (document.hidden) return;
+      try {
+        const workspaces = await axctlRequest('Workspace.List');
+        const active = workspaces?.find((workspace) => workspace.is_active)
+          ?? workspaces?.find((workspace) => workspace.metadata?.focused);
+        const raw = String(active?.name ?? active?.id ?? '').split(':').pop();
+        const number = Number.parseInt(raw, 10);
+        if (!active || !Number.isFinite(number)) return;
+        const index = Math.min(9, Math.max(0, number - 1));
+        activeRing.style.strokeDashoffset = `${-index * 5.02655}`;
+        workspacePill.setAttribute('aria-label', `Workspace ${number}`);
+        workspacePill.hidden = false;
+      } catch {
+        // No bridge or daemon yet; the pill stays hidden and polling retries.
+      }
+    };
+    updateWorkspaces();
+    setInterval(updateWorkspaces, 1000);
+  }
+
   const syncTriggers = () => {
     triggers.forEach((button) => {
       button.setAttribute('aria-expanded', String(button.dataset.notchOpen === requestedView));
