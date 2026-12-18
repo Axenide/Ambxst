@@ -231,6 +231,8 @@
   const workspacePill = document.querySelector('[data-workspaces]');
   if (workspacePill) {
     const activeRing = workspacePill.querySelector('.workspace-ring-active');
+    let activeIndex = -1;
+    let activeRotation = -90;
     const renderWorkspaces = (workspaces) => {
       const active = workspaces?.find((workspace) => workspace.is_active)
         ?? workspaces?.find((workspace) => workspace.metadata?.focused);
@@ -238,7 +240,16 @@
       const number = Number.parseInt(raw, 10);
       if (!active || !Number.isFinite(number)) return;
       const index = Math.min(9, Math.max(0, number - 1));
-      activeRing.style.strokeDashoffset = `${-index * 5.02655}`;
+      if (activeIndex >= 0) {
+        let delta = index - activeIndex;
+        if (delta > 5) delta -= 10;
+        else if (delta < -5) delta += 10;
+        activeRotation += delta * 36;
+      } else {
+        activeRotation = -90 + index * 36;
+      }
+      activeIndex = index;
+      activeRing.style.transform = `rotate(${activeRotation}deg)`;
       workspacePill.setAttribute('aria-label', `Workspace ${number}`);
       workspacePill.hidden = false;
     };

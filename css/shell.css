@@ -349,6 +349,10 @@ button {
 .workspace-ring-active {
   stroke: var(--shell-foreground);
   stroke-dasharray: 3.2 47.0655;
+  transform: rotate(-90deg);
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform 320ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .toolbar-pill {
@@ -531,6 +535,7 @@ button {
   .notch-hit-area,
   .notch-silhouette::after,
   .notch-shoulder-highlight-path,
+  .workspace-ring-active,
   .track-position-thumb,
   .dashboard-tabs button {
     transition: none;
