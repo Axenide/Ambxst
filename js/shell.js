@@ -819,6 +819,7 @@ sys.stdout.write(json.dumps(out))
   };
 
   const resetCalendar = () => document.dispatchEvent(new CustomEvent('ambxst:dashboard-leave'));
+  const openDashboard = () => document.dispatchEvent(new CustomEvent('ambxst:dashboard-open'));
 
   const resetAfterPanelHidden = (panel) => {
     waitForTransitions(panel).then(() => {
@@ -874,6 +875,7 @@ sys.stdout.write(json.dumps(out))
 
   const showView = (view) => {
     const isOpen = notch.classList.contains('is-expanded');
+    if (view === 'dashboard') openDashboard();
     notch.dataset.notchViewActive = view;
     if (view === 'dashboard') {
       const widgetsTab = dashboardTabs.find((item) => item.dataset.dashboardTab === 'widgets');

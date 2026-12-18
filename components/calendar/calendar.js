@@ -276,7 +276,8 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     const now = new Date();
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     setTimeout(() => {
-      selectDay(offsetDayId(0));
+      renderWindow();
+      renderEvents();
       scheduleTodayRollover();
     }, Math.max(1000, midnight - now));
   }
@@ -313,11 +314,13 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
   renderEvents();
   scheduleTodayRollover();
 
-  document.addEventListener('ambxst:dashboard-leave', () => {
+  const resetToToday = () => {
     const todayId = offsetDayId(0);
     if (selectedId === todayId) return;
     selectedId = todayId;
     renderWindow();
     renderEvents();
-  });
+  };
+  document.addEventListener('ambxst:dashboard-leave', resetToToday);
+  document.addEventListener('ambxst:dashboard-open', resetToToday);
 });
