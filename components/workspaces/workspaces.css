@@ -1,5 +1,5 @@
 .workspaces {
-  --workspaces-active: #6f9fd8;
+  --workspaces-active: var(--shell-foreground);
   --workspaces-slot: var(--toolbar-button-size);
   position: relative;
   display: flex;

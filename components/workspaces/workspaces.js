@@ -84,7 +84,7 @@
     const low = Math.min(displayedFast, displayedSlow);
     const high = Math.max(displayedFast, displayedSlow);
     highlightEl.style.opacity = '1';
-    highlightEl.style.left = `${4 + low * slotSize}px`;
+    highlightEl.style.left = `${8 + low * slotSize}px`;
     highlightEl.style.width = `${(high - low) * slotSize + slotSize - 8}px`;
     highlightEl.style.borderRadius = occupiedActive ? '12px' : '10px';
   }
