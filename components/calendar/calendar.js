@@ -276,8 +276,11 @@ document.querySelectorAll('[data-calendar]').forEach((root) => {
     const now = new Date();
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     setTimeout(() => {
-      renderWindow();
-      renderEvents();
+      if (selectedId === offsetDayId(-1)) selectDay(offsetDayId(0));
+      else {
+        renderWindow();
+        renderEvents();
+      }
       scheduleTodayRollover();
     }, Math.max(1000, midnight - now));
   }
