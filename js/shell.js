@@ -230,120 +230,132 @@
 
   window.axctlRequest = axctlRequest;
 
-  const workspacePill = document.querySelector('[data-workspaces]');
-  if (workspacePill) {
-    const activeRing = workspacePill.querySelector('.workspace-ring-active');
-    const iconSlot = workspacePill.querySelector('[data-workspace-center]');
-    let iconAppId = null;
-    let iconToken = 0;
-    let workspaceNumber = null;
-    const showWorkspaceNumber = () => {
-      const text = workspaceNumber == null ? '' : String(workspaceNumber);
-      if (iconSlot.textContent !== text) iconSlot.textContent = text;
-    };
+  const compactPill = document.querySelector('[data-workspaces-compact]');
+  const compactActiveRing = compactPill?.querySelector('.workspaces-compact-ring-active') || null;
+  const compactIconSlot = compactPill?.querySelector('[data-workspaces-compact-center]') || null;
+  let compactIconAppId = null;
+  let compactIconToken = 0;
+  let compactWorkspaceNumber = null;
+  const showCompactNumber = () => {
+    if (!compactIconSlot) return;
+    const text = compactWorkspaceNumber == null ? '' : String(compactWorkspaceNumber);
+    if (compactIconSlot.textContent !== text) compactIconSlot.textContent = text;
+  };
+  if (compactIconSlot) {
     new MutationObserver(() => {
-      if (!iconSlot.querySelector('img')) showWorkspaceNumber();
-    }).observe(iconSlot, { childList: true });
-    const updateFocusedWindowIcon = async (windows) => {
-      const focused = windows?.find((window) => window.is_focused)
-        ?? windows?.find((window) => window.metadata?.focused);
-      const appId = focused?.app_id || '';
-      if (appId === iconAppId) return;
-      iconAppId = appId;
-      const token = ++iconToken;
-      iconSlot.replaceChildren();
-      if (!appId) {
-        showWorkspaceNumber();
-        return;
-      }
-      let path = iconPathByName.get(appId);
-      if (!path) {
-        try {
-          const resolved = await axctlRequest('Icon.ResolveMany', { names: [appId], size: 48, scale: 1 });
-          path = resolved?.[appId] || '';
-          if (path) iconPathByName.set(appId, path);
-        } catch {
-          return;
-        }
-      }
-      if (token !== iconToken || !path) return;
-      iconSlot.replaceChildren();
-      const img = document.createElement('img');
-      img.className = 'workspace-window-icon';
-      img.dataset.iconPath = path;
-      img.alt = '';
-      iconSlot.append(img);
-      loadAppIcon(img);
-    };
-    const renderWorkspaces = (workspaces) => {
-      const active = workspaces?.find((workspace) => workspace.is_active)
-        ?? workspaces?.find((workspace) => workspace.metadata?.focused);
-      const raw = String(active?.name ?? active?.id ?? '').split(':').pop();
-      const number = Number.parseInt(raw, 10);
-      if (!active || !Number.isFinite(number)) return;
-      const lapIndex = Math.max(1, number) - 1;
-      activeRing.style.transform = `rotate(${-90 + lapIndex * 36}deg)`;
-      workspaceNumber = number;
-      if (!iconSlot.querySelector('img')) showWorkspaceNumber();
-      workspacePill.setAttribute('aria-label', `Workspace ${number}`);
-      workspacePill.hidden = false;
-    };
-    const refreshWorkspaces = () => {
-      if (workspaceRefreshPromise) return workspaceRefreshPromise;
-      workspaceRefreshPromise = Promise.allSettled([
-        axctlRequest('Workspace.List'),
-        axctlRequest('Window.List'),
-      ])
-        .then(([workspaces, windows]) => {
-          if (workspaces.status === 'fulfilled') renderWorkspaces(workspaces.value);
-          if (windows.status === 'fulfilled') updateFocusedWindowIcon(windows.value);
-        })
-        .finally(() => {
-          workspaceRefreshPromise = null;
-        });
-      return workspaceRefreshPromise;
-    };
-    handleWorkspaceNotification = (message) => {
-      if (typeof message.method === 'string' && message.method.startsWith('Event.Media')) {
-        window.dispatchEvent(new CustomEvent('axctl:media-event', { detail: message }));
-        return;
-      }
-      if (Array.isArray(message.state?.workspaces)) {
-        renderWorkspaces(message.state.workspaces);
-        if (Array.isArray(message.state?.windows)) updateFocusedWindowIcon(message.state.windows);
-      } else if (typeof message.method === 'string' && message.method.startsWith('Event.')) {
-        refreshWorkspaces();
-      }
-    };
-    const connectWorkspaceSocket = async () => {
-      if (workspaceSocketId !== null) return workspaceSocketId;
-      if (workspaceConnectPromise) return workspaceConnectPromise;
-      workspaceConnectPromise = (async () => {
-        workspaceSocketId = await openAxctlSocket();
-        await window.axtml.call(
-          'socketSend',
-          workspaceSocketId,
-          `${JSON.stringify({ id: 'workspace-subscribe', method: 'System.Subscribe', params: {} })}\n`,
-        );
-        return workspaceSocketId;
-      })();
-      try {
-        return await workspaceConnectPromise;
-      } catch (error) {
-        workspaceSocketId = null;
-        throw error;
-      } finally {
-        workspaceConnectPromise = null;
-      }
-    };
-    subscribeWorkspaces = () => {
-      connectWorkspaceSocket().catch(() => {
-        clearTimeout(workspaceRetryTimer);
-        workspaceRetryTimer = setTimeout(() => subscribeWorkspaces(), 3000);
-      });
-    };
-    subscribeWorkspaces();
+      if (!compactIconSlot.querySelector('img')) showCompactNumber();
+    }).observe(compactIconSlot, { childList: true });
   }
+  const updateCompactFocusedWindowIcon = async (windows) => {
+    if (!compactIconSlot) return;
+    const focused = windows?.find((window) => window.is_focused)
+      ?? windows?.find((window) => window.metadata?.focused);
+    const appId = focused?.app_id || '';
+    if (appId === compactIconAppId) return;
+    compactIconAppId = appId;
+    const token = ++compactIconToken;
+    compactIconSlot.replaceChildren();
+    if (!appId) {
+      showCompactNumber();
+      return;
+    }
+    let path = iconPathByName.get(appId);
+    if (!path) {
+      try {
+        const resolved = await axctlRequest('Icon.ResolveMany', { names: [appId], size: 48, scale: 1 });
+        path = resolved?.[appId] || '';
+        if (path) iconPathByName.set(appId, path);
+      } catch {
+        return;
+      }
+    }
+    if (token !== compactIconToken || !path) return;
+    compactIconSlot.replaceChildren();
+    const img = document.createElement('img');
+    img.className = 'workspaces-compact-window-icon';
+    img.dataset.iconPath = path;
+    img.alt = '';
+    compactIconSlot.append(img);
+    loadAppIcon(img);
+  };
+  const renderCompactWorkspaces = (workspaces) => {
+    if (!compactPill || !compactActiveRing) return;
+    const active = workspaces?.find((workspace) => workspace.is_active)
+      ?? workspaces?.find((workspace) => workspace.metadata?.focused);
+    const raw = String(active?.name ?? active?.id ?? '').split(':').pop();
+    const number = Number.parseInt(raw, 10);
+    if (!active || !Number.isFinite(number)) return;
+    const lapIndex = Math.max(1, number) - 1;
+    compactActiveRing.style.transform = `rotate(${-90 + lapIndex * 36}deg)`;
+    compactWorkspaceNumber = number;
+    if (!compactIconSlot?.querySelector('img')) showCompactNumber();
+    compactPill.setAttribute('aria-label', `Workspace ${number}`);
+    compactPill.hidden = false;
+  };
+  const refreshCompactWorkspaces = () => {
+    if (!compactPill) return Promise.resolve();
+    if (workspaceRefreshPromise) return workspaceRefreshPromise;
+    workspaceRefreshPromise = Promise.allSettled([
+      axctlRequest('Workspace.List'),
+      axctlRequest('Window.List'),
+    ])
+      .then(([workspaces, windows]) => {
+        if (workspaces.status === 'fulfilled') renderCompactWorkspaces(workspaces.value);
+        if (windows.status === 'fulfilled') updateCompactFocusedWindowIcon(windows.value);
+      })
+      .finally(() => {
+        workspaceRefreshPromise = null;
+      });
+    return workspaceRefreshPromise;
+  };
+
+  handleWorkspaceNotification = (message) => {
+    if (typeof message.method === 'string' && message.method.startsWith('Event.Media')) {
+      window.dispatchEvent(new CustomEvent('axctl:media-event', { detail: message }));
+      return;
+    }
+    if (Array.isArray(message.state?.workspaces)) {
+      window.dispatchEvent(
+        new CustomEvent('axctl:state', {
+          detail: { workspaces: message.state.workspaces, windows: message.state.windows || [] },
+        }),
+      );
+      if (compactPill) {
+        renderCompactWorkspaces(message.state.workspaces);
+        if (Array.isArray(message.state?.windows)) updateCompactFocusedWindowIcon(message.state.windows);
+      }
+    } else if (typeof message.method === 'string' && message.method.startsWith('Event.') && compactPill) {
+      refreshCompactWorkspaces();
+    }
+  };
+  const connectWorkspaceSocket = async () => {
+    if (workspaceSocketId !== null) return workspaceSocketId;
+    if (workspaceConnectPromise) return workspaceConnectPromise;
+    workspaceConnectPromise = (async () => {
+      workspaceSocketId = await openAxctlSocket();
+      await window.axtml.call(
+        'socketSend',
+        workspaceSocketId,
+        `${JSON.stringify({ id: 'workspace-subscribe', method: 'System.Subscribe', params: {} })}\n`,
+      );
+      return workspaceSocketId;
+    })();
+    try {
+      return await workspaceConnectPromise;
+    } catch (error) {
+      workspaceSocketId = null;
+      throw error;
+    } finally {
+      workspaceConnectPromise = null;
+    }
+  };
+  subscribeWorkspaces = () => {
+    connectWorkspaceSocket().catch(() => {
+      clearTimeout(workspaceRetryTimer);
+      workspaceRetryTimer = setTimeout(() => subscribeWorkspaces(), 3000);
+    });
+  };
+  subscribeWorkspaces();
 
   const syncTriggers = () => {
     triggers.forEach((button) => {

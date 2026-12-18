@@ -1,0 +1,58 @@
+.workspaces-compact {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--toolbar-pill-height);
+  padding: var(--toolbar-pill-padding);
+  border-radius: calc(var(--toolbar-button-radius) + var(--toolbar-pill-padding));
+  background: var(--notch-color);
+  box-shadow: 0 6px 14px #0003, inset 0 1px #ffffff0a;
+  pointer-events: none;
+}
+.workspaces-compact-ring {
+  display: block;
+  width: var(--toolbar-button-size);
+  height: var(--toolbar-button-size);
+}
+.workspaces-compact-ring circle {
+  fill: none;
+  stroke-width: 2.2;
+}
+.workspaces-compact-ring-base {
+  stroke: rgb(var(--shell-foreground-rgb) / 35%);
+  stroke-dasharray: 3.2 1.8265;
+}
+.workspaces-compact-ring-active {
+  stroke: var(--shell-foreground);
+  stroke-dasharray: 3.2 47.0655;
+  transform: rotate(-90deg);
+  transform-box: view-box;
+  transform-origin: center;
+  transition: transform 180ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.workspaces-compact-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--shell-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.workspaces-compact-window-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  visibility: hidden;
+}
+.workspaces-compact-window-icon.is-loaded {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspaces-compact-ring-active {
+    transition: none;
+  }
+}

@@ -11,11 +11,14 @@
   <link rel="stylesheet" href="components/todo/todo.css">
   <link rel="stylesheet" href="components/tray/tray.css">
   <link rel="stylesheet" href="components/placeholder/placeholder.css">
+  <link rel="stylesheet" href="components/workspaces-compact/workspaces-compact.css">
+  <link rel="stylesheet" href="components/workspaces/workspaces.css">
   <script src="js/shell.js" defer></script>
   <script src="components/highlight/highlight.js" defer></script>
   <script src="components/widgets/player.js" defer></script>
   <script src="components/calendar/calendar.js" defer></script>
   <script src="components/todo/todo.js" defer></script>
+  <script src="components/workspaces/workspaces.js" defer></script>
 </head>
 <body>
   <div class="shell-background ax-background" aria-hidden="true"></div>
@@ -29,13 +32,7 @@
         <span class="toolbar-icon dashboard-icon" aria-hidden="true"></span>
       </button>
     </div>
-    <div class="workspace-pill" data-workspaces role="img" aria-label="Workspaces" hidden>
-      <svg class="workspace-ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <circle class="workspace-ring-base" cx="12" cy="12" r="8" transform="rotate(-90 12 12)"></circle>
-        <circle class="workspace-ring-active" cx="12" cy="12" r="8"></circle>
-      </svg>
-      <span class="workspace-center" data-workspace-center aria-hidden="true"></span>
-    </div>
+    <!-- @component:workspaces -->
   </nav>
   <div class="clock-pill ax-top"><time class="clock-time" data-clock datetime="">--:--</time></div>
   <div class="screen-corners ax-top" aria-hidden="true"><span class="screen-corner screen-corner-tl"></span><span class="screen-corner screen-corner-tr"></span><span class="screen-corner screen-corner-bl"></span><span class="screen-corner screen-corner-br"></span></div>

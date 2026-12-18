@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 INCLUDE_PATTERN = re.compile(
-    r"^(?P<indent>[ ]*)<!-- @(?P<kind>widget|component):(?P<name>[a-z]+) -->\n", re.MULTILINE
+    r"^(?P<indent>[ ]*)<!-- @(?P<kind>widget|component):(?P<name>[a-z]+(?:-[a-z]+)*) -->\n", re.MULTILINE
 )
 
 

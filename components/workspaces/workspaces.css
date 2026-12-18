@@ -1,0 +1,80 @@
+.workspaces {
+  --workspaces-active: #6f9fd8;
+  --workspaces-slot: var(--toolbar-button-size);
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--toolbar-pill-height);
+  padding: var(--toolbar-pill-padding);
+  border-radius: calc(var(--toolbar-button-radius) + var(--toolbar-pill-padding));
+  background: var(--notch-color);
+  box-shadow: 0 6px 14px #0003, inset 0 1px #ffffff0a;
+}
+.workspaces-ranges {
+  position: absolute;
+  inset: var(--toolbar-pill-padding);
+  z-index: 0;
+  pointer-events: none;
+}
+.workspaces-range {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 12px;
+  background: rgb(var(--shell-foreground-rgb) / 12%);
+  transition: left 180ms ease, width 180ms ease, opacity 180ms ease;
+}
+.workspaces-highlight {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  height: 20px;
+  border-radius: 12px;
+  background: var(--workspaces-active);
+  pointer-events: none;
+  transition: border-radius 180ms ease;
+}
+.workspaces-slots {
+  position: relative;
+  z-index: 2;
+  display: flex;
+}
+.workspaces-slot {
+  display: grid;
+  width: var(--workspaces-slot);
+  height: var(--workspaces-slot);
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--shell-foreground);
+  cursor: pointer;
+}
+.workspaces-slot:focus-visible {
+  background: rgb(var(--shell-foreground-rgb) / 16%);
+}
+.workspaces-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(var(--shell-foreground-rgb) / 35%);
+}
+.workspaces-slot.is-occupied .workspaces-dot {
+  background: rgb(var(--shell-foreground-rgb) / 70%);
+}
+.workspaces-icon {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  visibility: hidden;
+}
+.workspaces-icon.is-loaded {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspaces-range,
+  .workspaces-highlight {
+    transition: none;
+  }
+}
