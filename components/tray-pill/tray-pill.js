@@ -65,8 +65,17 @@
   }
 
   function fitSubmenuHeight(scroller) {
+    const slots = scroller._slots || [];
+    if (!slots.length) return;
     const maxPx = Math.max(32, Math.floor((window.innerHeight * 0.7 - 12) / 32) * 32);
-    scroller.style.maxHeight = `${maxPx}px`;
+    let total = 0;
+    const boundaries = [0];
+    for (const slot of slots) {
+      total += slot.height;
+      if (slot.type === 'item') boundaries.push(total);
+    }
+    const fit = total <= maxPx ? total : Math.max(32, ...boundaries.filter((boundary) => boundary <= maxPx));
+    scroller.style.maxHeight = `${fit}px`;
   }
 
   function updateMenuMask(menuEl) {
@@ -77,14 +86,26 @@
   }
 
   function buildMenuItems(parent, items, trayId) {
+    let section = null;
+    const ensureSection = () => {
+      if (!section) {
+        section = document.createElement('div');
+        section.className = 'tray-menu-section';
+        parent.append(section);
+      }
+      return section;
+    };
     for (const item of items) {
       if (item.type === 'separator') {
+        section = null;
+        if (parent._slots) parent._slots.push({ type: 'separator', height: 9 });
         const separator = document.createElement('div');
         separator.className = 'tray-menu-separator';
         separator.setAttribute('aria-hidden', 'true');
         parent.append(separator);
         continue;
       }
+      if (parent._slots) parent._slots.push({ type: 'item', height: 32 });
       const wrap = document.createElement('div');
       wrap.className = 'tray-menu-item-wrap';
       const button = document.createElement('button');
@@ -142,8 +163,10 @@
         const submenu = document.createElement('div');
         submenu.className = 'tray-menu tray-submenu';
         submenu.dataset.highlightGroup = '';
+        submenu.dataset.highlightStickyHover = '';
         const scroller = document.createElement('div');
         scroller.className = 'tray-submenu-scroll';
+        scroller._slots = [];
         scroller.addEventListener('scroll', () => updateMenuMask(scroller), { passive: true });
         let wheelTarget = null;
         let wheelTimer = 0;
@@ -160,7 +183,27 @@
             const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? scroller.clientHeight : 1;
             const capped = Math.max(-32, Math.min(32, delta * unit));
             const base = wheelTarget ?? scroller.scrollTop;
-            wheelTarget = Math.max(0, Math.min(maxScroll, base + capped));
+            const starts = [];
+            let offset = 0;
+            for (const slot of scroller._slots || []) {
+              if (slot.type === 'item') starts.push(offset);
+              offset += slot.height;
+            }
+            if (!starts.length) return;
+            let target;
+            if (capped > 0) {
+              const next = starts.find((start) => start > base + 1);
+              target = next ?? starts[starts.length - 1];
+            } else {
+              target = 0;
+              for (let index = starts.length - 1; index >= 0; index -= 1) {
+                if (starts[index] < base - 1) {
+                  target = starts[index];
+                  break;
+                }
+              }
+            }
+            wheelTarget = Math.max(0, Math.min(maxScroll, target));
             if (reduceMotion.matches) {
               scroller.scrollTop = wheelTarget;
             } else if (!wheelFrame) {
@@ -217,7 +260,7 @@
         closeMenu();
       });
       wrap.append(button);
-      parent.append(wrap);
+      ensureSection().append(wrap);
     }
   }
 
@@ -301,6 +344,7 @@
     const menu = document.createElement('div');
     menu.className = 'tray-menu';
     menu.dataset.highlightGroup = '';
+    menu.dataset.highlightStickyHover = '';
     menu.setAttribute('role', 'menu');
     buildMenuItems(menu, data.items, item.id);
     menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
