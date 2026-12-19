@@ -51,6 +51,14 @@
 .tray-menu.is-resizing > .tray-menu-separator {
   transition: opacity 180ms ease;
 }
+.tray-menu-layer {
+  position: absolute;
+  inset: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
 .tray-submenu.is-resizing {
   transition: top 180ms ease, width 180ms ease, height 180ms ease;
 }
@@ -62,7 +70,8 @@
   .tray-submenu.is-resizing,
   .tray-menu.is-resizing > .tray-menu-section,
   .tray-menu.is-resizing > .tray-menu-separator,
-  .tray-submenu.is-resizing > .tray-submenu-scroll {
+  .tray-submenu.is-resizing > .tray-submenu-scroll,
+  .tray-menu-layer {
     transition: none;
   }
 }
@@ -132,6 +141,16 @@
 .tray-submenu-scroll {
   max-height: calc(70vh - 12px);
   overflow-y: auto;
+}
+.tray-morph-snapshot {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.tray-morph-snapshot.is-fading {
+  opacity: 0;
 }
 .tray-menu-item-wrap.is-open > .tray-submenu {
   display: block;

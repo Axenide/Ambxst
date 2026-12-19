@@ -69,10 +69,42 @@
     }
   }
 
-  let lastOpenedPanel = null;
-  function morphPanelIn(panel, fromRect) {
-    const wrap = panel.parentElement;
+  function morphPanelIn(panel, fromRect, fromPanel = null) {
     const scroller = panel.querySelector('.tray-submenu-scroll');
+    panel.querySelectorAll(':scope > .tray-morph-snapshot').forEach((existing) => existing.remove());
+    let snapshot = null;
+    if (fromPanel) {
+      const source = fromPanel.querySelector(':scope > .tray-submenu-scroll');
+      if (source) {
+        snapshot = source.cloneNode(true);
+        snapshot.className = 'tray-submenu-scroll tray-morph-snapshot';
+        snapshot.removeAttribute('id');
+        snapshot.setAttribute('aria-hidden', 'true');
+        snapshot.inert = true;
+        snapshot._scrollTop = source.scrollTop;
+        snapshot.style.width = `${source.getBoundingClientRect().width}px`;
+        snapshot.querySelectorAll('.tray-submenu').forEach((nested) => nested.remove());
+      }
+    }
+    panel.parentElement?.parentElement?.parentElement?.querySelectorAll(':scope > .tray-menu-section > .tray-menu-item-wrap > .tray-submenu').forEach((candidate) => {
+      clearTimeout(candidate._resizeTimer);
+      candidate.classList.remove('is-resizing');
+      candidate.style.cssText = '';
+      candidate.querySelector('.tray-submenu-scroll')?.style.removeProperty('opacity');
+      if (candidate !== panel) candidate.parentElement?.classList.remove('is-open');
+    });
+    if (reduceMotion.matches) {
+      snapshot?.remove();
+      panel.querySelector('.tray-morph-snapshot')?.remove();
+      return;
+    }
+    const wrap = panel.parentElement;
+    if (snapshot) {
+      panel.append(snapshot);
+      snapshot.scrollTop = snapshot._scrollTop;
+      snapshot.style.left = '6px';
+      snapshot.style.top = '6px';
+    }
     fitSubmenuHeight(scroller);
     const natural = panel.getBoundingClientRect();
     if (!natural.width) return;
@@ -93,6 +125,7 @@
       panel.style.height = `${natural.height}px`;
       panel.style.top = '-6px';
       if (scroller) scroller.style.opacity = '1';
+      panel.querySelector('.tray-morph-snapshot')?.classList.add('is-fading');
     });
     clearTimeout(panel._resizeTimer);
     panel._resizeTimer = setTimeout(() => {
@@ -102,6 +135,7 @@
       panel.style.top = '';
       panel.style.overflow = '';
       if (scroller) scroller.style.opacity = '';
+      panel.querySelector('.tray-morph-snapshot')?.remove();
     }, 220);
   }
 
@@ -199,20 +233,27 @@
         chevron.textContent = '›';
         button.append(chevron);
         const openSubmenu = () => {
-          const fromPanel = lastOpenedPanel && lastOpenedPanel.isConnected
-            && lastOpenedPanel.closest('.tray-menu-item-wrap')?.classList.contains('is-open')
-            && !wrap.contains(lastOpenedPanel) && !lastOpenedPanel.contains(wrap)
-            ? lastOpenedPanel
-            : null;
+          const contentContainer = wrap.parentElement?.parentElement;
+          const fromWrap = [...(openMenuEl?.querySelectorAll('.tray-menu-item-wrap.is-open') || [])].find((openWrap) =>
+            openWrap !== wrap
+            && openWrap.parentElement?.parentElement === contentContainer
+            && !wrap.contains(openWrap)
+            && !openWrap.contains(wrap),
+          );
+          const fromPanel = fromWrap?.querySelector(':scope > .tray-submenu') || null;
           const fromRect = fromPanel && fromPanel !== submenu ? fromPanel.getBoundingClientRect() : null;
-          closeSubmenusExcept(wrap);
+          if (fromPanel) {
+            openMenuEl?.querySelectorAll('.tray-menu-item-wrap.is-open').forEach((openWrap) => {
+              if (openWrap === fromPanel.parentElement) return;
+              if (!wrap.contains(openWrap) && !openWrap.contains(wrap)) openWrap.classList.remove('is-open');
+            });
+          } else {
+            closeSubmenusExcept(wrap);
+          }
           wrap.classList.add('is-open');
-          lastOpenedPanel = submenu;
-          requestAnimationFrame(() => {
-            fitSubmenuHeight(scroller);
-            updateMenuMask(scroller);
-            if (fromRect) morphPanelIn(submenu, fromRect);
-          });
+          fitSubmenuHeight(scroller);
+          updateMenuMask(scroller);
+          if (fromRect) morphPanelIn(submenu, fromRect, fromPanel);
         };
         button.addEventListener('pointerenter', openSubmenu);
         button.addEventListener('focus', openSubmenu);
@@ -323,7 +364,6 @@
   let menuSwitchToken = 0;
   function closeMenu() {
     menuSwitchToken += 1;
-    lastOpenedPanel = null;
     if (dismissEl) dismissEl.hidden = true;
     releaseTrayKeyboard();
     openMenuEl?.remove();
@@ -341,52 +381,72 @@
 
   function morphMenu(items, item, button) {
     const menu = openMenuEl;
+    clearTimeout(menu._resizeTimer);
     const oldRect = menu.getBoundingClientRect();
     const oldRight = window.innerWidth - oldRect.right;
-    [...menu.children].forEach((child) => {
-      if (!child.hasAttribute('data-highlight-surface')) child.remove();
-    });
-    buildMenuItems(menu, items, item.id);
-    const contentEls = [...menu.children].filter(
-      (child) => child.classList.contains('tray-menu-section') || child.classList.contains('tray-menu-separator'),
-    );
-    contentEls.forEach((element) => {
-      element.style.transition = 'none';
-      element.style.opacity = '0';
-    });
-    menu.style.width = 'max-content';
-    menu.style.height = 'auto';
-    menu.style.overflow = 'visible';
-    const newRect = menu.getBoundingClientRect();
     const rect = button.getBoundingClientRect();
+    const oldContent = [...menu.children].filter((child) => !child.hasAttribute('data-highlight-surface'));
+    if (reduceMotion.matches) {
+      oldContent.forEach((element) => element.remove());
+      buildMenuItems(menu, items, item.id);
+      menu.style.width = '';
+      menu.style.height = '';
+      menu.style.overflow = '';
+      menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+      menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
+      return;
+    }
+    oldContent.forEach((element) => {
+      element.setAttribute('aria-hidden', 'true');
+      element.inert = true;
+    });
+    const layer = document.createElement('div');
+    layer.className = 'tray-menu-layer';
+    buildMenuItems(layer, items, item.id);
+    menu.append(layer);
+    layer.style.left = '6px';
+    layer.style.top = '6px';
+    layer.style.right = 'auto';
+    layer.style.bottom = 'auto';
+    layer.style.width = 'max-content';
+    const layerRect = layer.getBoundingClientRect();
+    const newWidth = layerRect.width;
+    const newHeight = layerRect.height;
+    layer.style.inset = '0';
+    layer.style.width = '';
+    layer.style.transition = 'none';
+    layer.style.opacity = '0';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.inert = true;
     menu.style.width = `${oldRect.width}px`;
     menu.style.height = `${oldRect.height}px`;
     menu.style.right = `${oldRight}px`;
     menu.style.top = `${oldRect.top}px`;
     menu.style.overflow = 'hidden';
     void menu.offsetWidth;
-    contentEls.forEach((element) => {
-      element.style.transition = '';
-    });
+    layer.style.transition = '';
     menu.classList.add('is-resizing');
     requestAnimationFrame(() => {
-      menu.style.width = `${newRect.width}px`;
-      menu.style.height = `${newRect.height}px`;
+      menu.style.width = `${newWidth}px`;
+      menu.style.height = `${newHeight}px`;
       menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
       menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
-      contentEls.forEach((element) => {
-        element.style.opacity = '1';
+      layer.style.opacity = '1';
+      layer.removeAttribute('aria-hidden');
+      layer.inert = false;
+      oldContent.forEach((element) => {
+        element.style.opacity = '0';
       });
     });
     clearTimeout(menu._resizeTimer);
     menu._resizeTimer = setTimeout(() => {
+      oldContent.forEach((element) => element.remove());
+      [...layer.childNodes].forEach((node) => menu.append(node));
+      layer.remove();
       menu.classList.remove('is-resizing');
       menu.style.width = '';
       menu.style.height = '';
       menu.style.overflow = '';
-      contentEls.forEach((element) => {
-        element.style.opacity = '';
-      });
     }, 220);
   }
 
