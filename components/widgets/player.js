@@ -24,7 +24,18 @@
   let currentTrackId = null;
   let currentArtUrl = '';
   let pollPromise = null;
-  let manualSelection = false;
+  const LAST_PLAYER_KEY = 'ambxst:last-player';
+  let persistedPlayer = null;
+  try {
+    persistedPlayer = localStorage.getItem(LAST_PLAYER_KEY);
+  } catch {}
+  let missingPolls = 0;
+  const persistSelectedPlayer = () => {
+    persistedPlayer = selectedPlayer;
+    try {
+      if (selectedPlayer) localStorage.setItem(LAST_PLAYER_KEY, selectedPlayer);
+    } catch {}
+  };
 
   const mediaRequest = async (method, params = {}) => {
     if (!window.axctlRequest) throw new Error('axctl unavailable');
@@ -262,7 +273,8 @@
       const names = await mediaRequest('Media.List');
       if (!Array.isArray(names) || !names.length) return;
       selectedPlayer = names[(names.indexOf(selectedPlayer) + 1) % names.length];
-      manualSelection = true;
+      missingPolls = 0;
+      persistSelectedPlayer();
     } catch {
       return;
     }
@@ -271,7 +283,7 @@
 
   function applyNoPlayer() {
     selectedPlayer = null;
-    manualSelection = false;
+    missingPolls = 0;
     currentTrackId = null;
     duration = 0;
     basePosition = 0;
@@ -335,15 +347,26 @@
           return result.status === 'fulfilled' ? result.value : null;
         };
         let chosen = null;
-        if (selectedPlayer && names.includes(selectedPlayer) && (manualSelection || statusOf(selectedPlayer) === 'Playing')) {
+        if (selectedPlayer && names.includes(selectedPlayer)) {
           chosen = selectedPlayer;
+          missingPolls = 0;
+        } else if (selectedPlayer && missingPolls < 2) {
+          missingPolls += 1;
+          return;
         }
-        if (!chosen) manualSelection = false;
         if (!chosen) {
-          const playingIndex = statuses.findIndex((result) => result.status === 'fulfilled' && result.value === 'Playing');
-          chosen = playingIndex >= 0 ? names[playingIndex] : names.includes(selectedPlayer) ? selectedPlayer : names[0];
+          missingPolls = 0;
+          if (persistedPlayer && names.includes(persistedPlayer)) {
+            chosen = persistedPlayer;
+          } else {
+            const playingIndex = statuses.findIndex((result) => result.status === 'fulfilled' && result.value === 'Playing');
+            chosen = playingIndex >= 0 ? names[playingIndex] : names[0];
+          }
         }
-        selectedPlayer = chosen;
+        if (chosen !== selectedPlayer) {
+          selectedPlayer = chosen;
+          persistSelectedPlayer();
+        }
         const [metadataResult, positionResult] = await Promise.allSettled([
           mediaRequest('Media.Metadata', { player: chosen }),
           mediaRequest('Media.Position', { player: chosen }),
