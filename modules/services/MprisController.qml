@@ -333,6 +333,6 @@ Singleton {
 
     Component.onCompleted: {
         loadSelection();
-        if (!generation) reset(true);
+        if (!generation && AxctlBackend.mediaReady) reset(true);
     }
 }
