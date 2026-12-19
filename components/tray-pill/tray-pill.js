@@ -72,7 +72,8 @@
   let lastOpenedPanel = null;
   function morphPanelIn(panel, fromRect) {
     const wrap = panel.parentElement;
-    fitSubmenuHeight(panel.querySelector('.tray-submenu-scroll'));
+    const scroller = panel.querySelector('.tray-submenu-scroll');
+    fitSubmenuHeight(scroller);
     const natural = panel.getBoundingClientRect();
     if (!natural.width) return;
     const wrapRect = wrap.getBoundingClientRect();
@@ -80,16 +81,18 @@
     panel.style.height = `${fromRect.height}px`;
     panel.style.top = `${fromRect.top - wrapRect.top}px`;
     panel.style.overflow = 'hidden';
-    panel.style.transition = 'none';
-    panel.style.opacity = '0';
+    if (scroller) {
+      scroller.style.transition = 'none';
+      scroller.style.opacity = '0';
+    }
     void panel.offsetWidth;
-    panel.style.transition = '';
+    if (scroller) scroller.style.transition = '';
     panel.classList.add('is-resizing');
     requestAnimationFrame(() => {
       panel.style.width = `${natural.width}px`;
       panel.style.height = `${natural.height}px`;
       panel.style.top = '-6px';
-      panel.style.opacity = '1';
+      if (scroller) scroller.style.opacity = '1';
     });
     clearTimeout(panel._resizeTimer);
     panel._resizeTimer = setTimeout(() => {
@@ -98,7 +101,7 @@
       panel.style.height = '';
       panel.style.top = '';
       panel.style.overflow = '';
-      panel.style.opacity = '';
+      if (scroller) scroller.style.opacity = '';
     }, 220);
   }
 
@@ -344,6 +347,13 @@
       if (!child.hasAttribute('data-highlight-surface')) child.remove();
     });
     buildMenuItems(menu, items, item.id);
+    const contentEls = [...menu.children].filter(
+      (child) => child.classList.contains('tray-menu-section') || child.classList.contains('tray-menu-separator'),
+    );
+    contentEls.forEach((element) => {
+      element.style.transition = 'none';
+      element.style.opacity = '0';
+    });
     menu.style.width = 'max-content';
     menu.style.height = 'auto';
     menu.style.overflow = 'visible';
@@ -354,17 +364,19 @@
     menu.style.right = `${oldRight}px`;
     menu.style.top = `${oldRect.top}px`;
     menu.style.overflow = 'hidden';
-    menu.style.transition = 'none';
-    menu.style.opacity = '0';
     void menu.offsetWidth;
-    menu.style.transition = '';
+    contentEls.forEach((element) => {
+      element.style.transition = '';
+    });
     menu.classList.add('is-resizing');
     requestAnimationFrame(() => {
       menu.style.width = `${newRect.width}px`;
       menu.style.height = `${newRect.height}px`;
       menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
       menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
-      menu.style.opacity = '1';
+      contentEls.forEach((element) => {
+        element.style.opacity = '1';
+      });
     });
     clearTimeout(menu._resizeTimer);
     menu._resizeTimer = setTimeout(() => {
@@ -372,7 +384,9 @@
       menu.style.width = '';
       menu.style.height = '';
       menu.style.overflow = '';
-      menu.style.opacity = '';
+      contentEls.forEach((element) => {
+        element.style.opacity = '';
+      });
     }, 220);
   }
 
