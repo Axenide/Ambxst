@@ -47,8 +47,12 @@
 .tray-menu.is-resizing {
   transition: top 180ms ease, right 180ms ease, width 180ms ease, height 180ms ease;
 }
+.tray-submenu.is-resizing {
+  transition: top 180ms ease, width 180ms ease, height 180ms ease;
+}
 @media (prefers-reduced-motion: reduce) {
-  .tray-menu.is-resizing {
+  .tray-menu.is-resizing,
+  .tray-submenu.is-resizing {
     transition: none;
   }
 }

@@ -69,6 +69,32 @@
     }
   }
 
+  let lastOpenedPanel = null;
+  function morphPanelIn(panel, fromRect) {
+    const wrap = panel.parentElement;
+    fitSubmenuHeight(panel.querySelector('.tray-submenu-scroll'));
+    const natural = panel.getBoundingClientRect();
+    if (!natural.width) return;
+    const wrapRect = wrap.getBoundingClientRect();
+    panel.style.width = `${fromRect.width}px`;
+    panel.style.height = `${fromRect.height}px`;
+    panel.style.top = `${fromRect.top - wrapRect.top}px`;
+    panel.style.overflow = 'hidden';
+    void panel.offsetWidth;
+    panel.classList.add('is-resizing');
+    panel.style.width = `${natural.width}px`;
+    panel.style.height = `${natural.height}px`;
+    panel.style.top = '-6px';
+    clearTimeout(panel._resizeTimer);
+    panel._resizeTimer = setTimeout(() => {
+      panel.classList.remove('is-resizing');
+      panel.style.width = '';
+      panel.style.height = '';
+      panel.style.top = '';
+      panel.style.overflow = '';
+    }, 200);
+  }
+
   function closeSubmenusExcept(keepWrap) {
     if (!openMenuEl) return;
     openMenuEl.querySelectorAll('.tray-menu-item-wrap.is-open').forEach((wrap) => {
@@ -163,11 +189,19 @@
         chevron.textContent = '›';
         button.append(chevron);
         const openSubmenu = () => {
+          const fromPanel = lastOpenedPanel && lastOpenedPanel.isConnected
+            && lastOpenedPanel.closest('.tray-menu-item-wrap')?.classList.contains('is-open')
+            && !wrap.contains(lastOpenedPanel) && !lastOpenedPanel.contains(wrap)
+            ? lastOpenedPanel
+            : null;
+          const fromRect = fromPanel && fromPanel !== submenu ? fromPanel.getBoundingClientRect() : null;
           closeSubmenusExcept(wrap);
           wrap.classList.add('is-open');
+          lastOpenedPanel = submenu;
           requestAnimationFrame(() => {
             fitSubmenuHeight(scroller);
             updateMenuMask(scroller);
+            if (fromRect) morphPanelIn(submenu, fromRect);
           });
         };
         button.addEventListener('pointerenter', openSubmenu);
@@ -279,6 +313,7 @@
   let menuSwitchToken = 0;
   function closeMenu() {
     menuSwitchToken += 1;
+    lastOpenedPanel = null;
     if (dismissEl) dismissEl.hidden = true;
     releaseTrayKeyboard();
     openMenuEl?.remove();
