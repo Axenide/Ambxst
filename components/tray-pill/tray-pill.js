@@ -257,7 +257,7 @@
     menu.dataset.highlightGroup = '';
     menu.setAttribute('role', 'menu');
     buildMenuItems(menu, data.items, item.id);
-    menu.style.top = `${rect.bottom + 4}px`;
+    menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
     menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
     document.body.append(menu);
     openMenuEl = menu;
