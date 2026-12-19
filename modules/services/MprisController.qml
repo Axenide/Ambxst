@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Services.Mpris as QtMpris
 import qs.config
 
 Singleton {
@@ -38,14 +37,15 @@ Singleton {
         Metadata: "Metadata", Status: "PlaybackStatus", Volume: "Volume",
         Loop: "LoopStatus", Shuffle: "Shuffle", Position: "Position"
     })
+    readonly property var infoFields: ({
+        Identity: "identity", DesktopEntry: "desktopEntry", CanControl: "canControl",
+        CanPlay: "canPlay", CanPause: "canPause", CanGoNext: "canGoNext",
+        CanGoPrevious: "canGoPrevious", CanSeek: "canSeek"
+    })
 
     Component {
         id: playerFactory
-        AxctlMediaPlayer {
-            id: proxy
-            controller: root
-            details: QtMpris.Mpris.players.values.find(player => player.dbusName === proxy.dbusName) ?? null
-        }
+        AxctlMediaPlayer { controller: root }
     }
 
     function shortName(name) {
@@ -91,14 +91,30 @@ Singleton {
         return players.find(player => player.playerName === name) ?? null;
     }
 
-    function addPlayer(name, changed) {
+    function decodeInfo(info, name, keys) {
+        const changed = {};
+        if (info?.player !== name) return changed;
+        for (const key of keys) {
+            const value = info[infoFields[key]];
+            const expectedType = key.startsWith("Can") ? "boolean" : "string";
+            changed[key] = typeof value === expectedType ? value : undefined;
+        }
+        return changed;
+    }
+
+    function addPlayer(name, info, pending) {
         if (!name || findPlayer(name)) return;
         const player = playerFactory.createObject(root, {playerName: name});
         if (!player) return;
-        if (changed) applyChanges(player, changed, []);
+        const changed = Object.assign(decodeInfo(info, name, Object.keys(infoFields)), pending?.changed);
+        const invalidated = pending?.invalidated ?? [];
+        for (const key of invalidated) delete changed[key];
+        applyChanges(player, changed, []);
         players = [...players, player];
+        if (info === undefined) refreshInfo(player, Object.keys(infoFields));
+        else refreshInfo(player, invalidated.filter(key => key in infoFields));
         for (const method of ["Metadata", "Status", "Volume", "Loop", "Shuffle"]) {
-            if (!changed || !(propertiesByMethod[method] in changed))
+            if (!(propertiesByMethod[method] in changed))
                 refreshProperty(player, method);
         }
     }
@@ -123,14 +139,14 @@ Singleton {
         for (const player of previousPlayers) player.destroy();
         if (!online) return;
 
-        AxctlBackend.call("Media.List", {}, (names, error) => {
+        AxctlBackend.call("Media.Info", {all: true}, (entries, error) => {
             if (epoch !== generation) return;
             const changes = listChanges;
             listChanges = null;
-            if (error || !Array.isArray(names)) return;
-            for (const entry of names) {
-                const name = shortName(entry);
-                if (changes[name] !== false) addPlayer(name, changes[name]);
+            if (error || !Array.isArray(entries)) return;
+            for (const entry of entries) {
+                const name = shortName(entry.player);
+                if (changes[name] !== false) addPlayer(name, entry.error ? null : (entry.result ?? null), changes[name]);
             }
         });
     }
@@ -160,6 +176,17 @@ Singleton {
         });
     }
 
+    function refreshInfo(player, keys) {
+        if (!keys.length) return;
+        const versions = {};
+        for (const key of keys) versions[key] = player.advance(key);
+        readExact(player, "Info", info => {
+            if (info?.player !== player.playerName) return;
+            const current = keys.filter(key => player.versions[key] === versions[key]);
+            if (current.length) applyChanges(player, decodeInfo(info, player.playerName, current), []);
+        });
+    }
+
     function applyChanges(player, changed, invalidated) {
         const previousTrack = player.trackId;
         const previousTitle = player.trackTitle;
@@ -169,11 +196,12 @@ Singleton {
         const patch = Object.assign({}, player.values);
         for (const key of invalidated) {
             player.advance(key);
-            if (key.startsWith("Can")) delete patch[key];
+            if (key in infoFields) delete patch[key];
         }
         for (const key of Object.keys(changed)) {
             player.advance(key);
-            patch[key] = changed[key];
+            if (changed[key] === undefined) delete patch[key];
+            else patch[key] = changed[key];
         }
         player.values = patch;
         const trackChanged = previousTrack !== player.trackId || (!player.trackId &&
@@ -191,6 +219,7 @@ Singleton {
             if (method !== "Position" && invalidated.includes(propertiesByMethod[method]) &&
                 !(propertiesByMethod[method] in changed)) refreshProperty(player, method);
         }
+        refreshInfo(player, invalidated.filter(key => key in infoFields && !(key in changed)));
     }
 
     function schedulePosition() {
@@ -247,7 +276,7 @@ Singleton {
             return;
         }
         if (service === "media.added") {
-            if (listChanges) listChanges[name] = {};
+            if (listChanges) delete listChanges[name];
             addPlayer(name);
             return;
         }
@@ -257,9 +286,12 @@ Singleton {
             const invalidated = data.invalidated ?? [];
             if (player) applyChanges(player, changed, invalidated);
             else if (listChanges && listChanges[name] !== false) {
-                const pending = Object.assign({}, listChanges[name]);
-                for (const key of invalidated) delete pending[key];
-                listChanges[name] = Object.assign(pending, changed);
+                const pending = listChanges[name] ?? {changed: {}, invalidated: []};
+                for (const key of invalidated) delete pending.changed[key];
+                Object.assign(pending.changed, changed);
+                pending.invalidated = [...new Set([...pending.invalidated, ...invalidated])]
+                    .filter(key => !(key in changed));
+                listChanges[name] = pending;
             }
         } else if (service === "media.seeked" && player && typeof data.position === "number") {
             player.advance("Position");

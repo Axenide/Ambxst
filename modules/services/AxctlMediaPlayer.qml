@@ -7,14 +7,13 @@ QtObject {
 
     required property string playerName
     required property var controller
-    property var details: null
     property var values: ({})
     property var versions: ({})
     property real positionSample: 0
 
     readonly property string dbusName: controller.busPrefix + playerName
-    readonly property string identity: details?.identity || playerName
-    readonly property string desktopEntry: details?.desktopEntry ?? ""
+    readonly property string identity: values.Identity || playerName
+    readonly property string desktopEntry: values.DesktopEntry ?? ""
     readonly property var metadata: values.Metadata ?? ({})
     readonly property string trackId: metadata["mpris:trackid"] || ""
     readonly property string trackTitle: metadata["xesam:title"] || ""
@@ -26,14 +25,13 @@ QtObject {
     readonly property real position: length > 0 ? Math.min(positionSample, length) : positionSample
     readonly property string status: values.PlaybackStatus ?? ""
     readonly property bool isPlaying: status === "Playing"
-    readonly property bool canControl: values.CanControl ?? details?.canControl ?? true
-    readonly property bool canPlay: canControl && (values.CanPlay ?? details?.canPlay ?? true)
-    readonly property bool canPause: canControl && (values.CanPause ?? details?.canPause ?? true)
+    readonly property bool canControl: values.CanControl === true
+    readonly property bool canPlay: canControl && values.CanPlay === true
+    readonly property bool canPause: canControl && values.CanPause === true
     readonly property bool canTogglePlaying: isPlaying ? canPause : canPlay
-    readonly property bool canGoPrevious: canControl && (values.CanGoPrevious ?? details?.canGoPrevious ?? true)
-    readonly property bool canGoNext: canControl && (values.CanGoNext ?? details?.canGoNext ?? true)
-    readonly property bool canSeek: canControl && (values.CanSeek ?? details?.canSeek
-        ?? (trackId.startsWith("/") && trackId !== "/org/mpris/MediaPlayer2/TrackList/NoTrack"))
+    readonly property bool canGoPrevious: canControl && values.CanGoPrevious === true
+    readonly property bool canGoNext: canControl && values.CanGoNext === true
+    readonly property bool canSeek: canControl && values.CanSeek === true
     readonly property bool volumeSupported: typeof values.Volume === "number"
     readonly property real volume: values.Volume ?? 0
     readonly property bool loopSupported: ["None", "Track", "Playlist"].includes(values.LoopStatus)
