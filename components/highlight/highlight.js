@@ -1,6 +1,8 @@
-const highlightGroups = document.querySelectorAll("[data-highlight-group]");
+const registeredHighlightGroups = new WeakSet();
 
-highlightGroups.forEach((group) => {
+const registerHighlightGroup = (group) => {
+  if (registeredHighlightGroups.has(group)) return;
+  registeredHighlightGroups.add(group);
   const surface = document.createElement("span");
   surface.dataset.highlightSurface = "";
   surface.setAttribute("aria-hidden", "true");
@@ -124,4 +126,15 @@ highlightGroups.forEach((group) => {
   }
   window.addEventListener("resize", scheduleUpdate);
   scheduleUpdate();
-});
+};
+
+document.querySelectorAll("[data-highlight-group]").forEach(registerHighlightGroup);
+new MutationObserver((records) => {
+  records.forEach((record) => {
+    record.addedNodes.forEach((node) => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node.matches?.("[data-highlight-group]")) registerHighlightGroup(node);
+      node.querySelectorAll?.("[data-highlight-group]").forEach(registerHighlightGroup);
+    });
+  });
+}).observe(document.documentElement, { childList: true, subtree: true });

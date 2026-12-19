@@ -51,10 +51,6 @@
   text-align: left;
   cursor: pointer;
 }
-.tray-menu-item:hover:not(:disabled),
-.tray-menu-item:focus-visible:not(:disabled) {
-  background: rgb(var(--shell-foreground-rgb) / 12%);
-}
 .tray-menu-item:disabled {
   opacity: .45;
   cursor: default;
@@ -90,8 +86,9 @@
   background: var(--separator-color);
 }
 .tray-submenu {
+  /* 6px menu padding + 4px gap to the parent menu edge */
   position: absolute;
-  right: calc(100% + 4px);
+  right: calc(100% + 10px);
   top: -6px;
   display: none;
   max-height: 70vh;

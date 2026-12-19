@@ -77,6 +77,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'tray-menu-item';
+      button.dataset.highlightTarget = '';
       button.disabled = !item.enabled;
       if (item.toggleType) {
         const check = document.createElement('span');
@@ -123,6 +124,7 @@
         button.addEventListener('focus', openSubmenu);
         const submenu = document.createElement('div');
         submenu.className = 'tray-menu tray-submenu';
+        submenu.dataset.highlightGroup = '';
         buildMenuItems(submenu, item.children, trayId);
         wrap.append(submenu);
       } else {
@@ -181,6 +183,7 @@
     }
     const menu = document.createElement('div');
     menu.className = 'tray-menu';
+    menu.dataset.highlightGroup = '';
     menu.setAttribute('role', 'menu');
     buildMenuItems(menu, data.items, item.id);
     menu.style.top = `${rect.bottom + 4}px`;
