@@ -96,6 +96,7 @@
   color: var(--shell-foreground);
 }
 .transport-button:focus-visible { color: #fff; filter: drop-shadow(0 0 3px currentColor); }
+.music-controls .transport-button { color: var(--shell-foreground); }
 .mode-button {
   flex: none;
 }

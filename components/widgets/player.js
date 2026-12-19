@@ -23,6 +23,7 @@
   let scrubPosition = null;
   let currentTrackId = null;
   let currentArtUrl = '';
+  let canSeek = true;
   let pollPromise = null;
   const LAST_PLAYER_KEY = 'ambxst:last-player';
   let persistedPlayer = null;
@@ -109,8 +110,24 @@
     startWave();
   }
 
+  function applyCapabilities(info) {
+    if (!info) return;
+    const previous = info.canGoPrevious ?? info.CanGoPrevious;
+    const next = info.canGoNext ?? info.CanGoNext;
+    const play = info.canPlay ?? info.CanPlay;
+    const pause = info.canPause ?? info.CanPause;
+    const seek = info.canSeek ?? info.CanSeek;
+    if (previous !== undefined && previousButton) previousButton.disabled = previous !== true;
+    if (next !== undefined && nextButton) nextButton.disabled = next !== true;
+    if (playButton && (play !== undefined || pause !== undefined)) {
+      const relevant = isPlaying() ? pause ?? play : play ?? pause;
+      if (relevant !== undefined) playButton.disabled = relevant !== true;
+    }
+    if (seek !== undefined) canSeek = seek === true;
+  }
+
   const seekTo = async (seconds) => {
-    if (!selectedPlayer) return;
+    if (!selectedPlayer || !canSeek) return;
     const target = duration > 0 ? Math.min(duration, Math.max(0, seconds)) : Math.max(0, seconds);
     basePosition = target;
     baseTimestamp = performance.now();
@@ -128,7 +145,7 @@
     renderPosition();
   };
   positionBar?.addEventListener('pointerdown', (event) => {
-    if (!selectedPlayer) return;
+    if (!selectedPlayer || !canSeek) return;
     dragging = true;
     positionBar.classList.add('is-dragging');
     positionBar.setPointerCapture(event.pointerId);
@@ -149,7 +166,7 @@
   positionBar?.addEventListener('pointerup', endDrag);
   positionBar?.addEventListener('pointercancel', endDrag);
   positionBar?.addEventListener('keydown', (event) => {
-    if (!selectedPlayer) return;
+    if (!selectedPlayer || !canSeek) return;
     if (event.key === 'ArrowRight') seekTo(currentSeconds() + 5);
     else if (event.key === 'ArrowLeft') seekTo(currentSeconds() - 5);
     else if (event.key === 'Home') seekTo(0);
@@ -367,9 +384,10 @@
           selectedPlayer = chosen;
           persistSelectedPlayer();
         }
-        const [metadataResult, positionResult] = await Promise.allSettled([
+        const [metadataResult, positionResult, infoResult] = await Promise.allSettled([
           mediaRequest('Media.Metadata', { player: chosen }),
           mediaRequest('Media.Position', { player: chosen }),
+          mediaRequest('Media.Info', { player: chosen }),
         ]);
         if (selectedPlayer !== chosen) return;
         const status = statusOf(chosen);
@@ -380,6 +398,7 @@
           baseTimestamp = performance.now();
         }
         setControlsEnabled(true);
+        if (infoResult.status === 'fulfilled') applyCapabilities(infoResult.value);
         setWidgetVisible(true);
         renderPosition();
       } catch {
@@ -410,6 +429,7 @@
       if (changed?.LoopStatus !== undefined || changed?.Shuffle !== undefined) {
         applyMode(changed.LoopStatus || 'None', changed.Shuffle === true);
       }
+      applyCapabilities(changed);
       if (!changed || params.invalidated?.length) pollPlayer(true);
       return;
     }
