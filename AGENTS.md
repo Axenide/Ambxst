@@ -13,6 +13,17 @@ When changes are made to axctl (in `/home/adriano/Repos/Axenide/axctl/`), manual
 
 The agent cannot test axctl changes directly because the backend runs in the user's session environment.
 
+## Inspect the Installed axctl
+
+Use the documentation and source bundled in the installed binary to check the
+contract Ambxst is integrating with. These commands work without the daemon:
+
+- `axctl skill` prints the axctl usage guide.
+- `axctl docs` lists documentation topics; `axctl docs ipc-api` reads a topic
+  and `axctl docs find "Media.List"` searches the local documentation.
+- `axctl source` exposes the embedded source as text. Use `axctl source list pkg`,
+  `axctl source search 'Media\.List'`, or `axctl source read pkg/server/media.go`.
+
 ## OVERVIEW
 Ambxst is a highly customizable Wayland shell built with Quickshell. It provides a unified panel (bar, dock, notch), dashboard, lockscreen, desktop widgets, and notification system, driven by a reactive JSON configuration system. Multi-monitor support via `Variants` on `Quickshell.screens`.
 
