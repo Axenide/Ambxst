@@ -423,7 +423,8 @@ button {
 }
 .app-list,
 .todo-list,
-.calendar-events {
+.calendar-events,
+.tray-submenu {
   --fade-top: 0px;
   --fade-bottom: 0px;
   --mask-fade-size: 24px;

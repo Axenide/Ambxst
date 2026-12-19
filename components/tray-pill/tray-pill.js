@@ -63,6 +63,13 @@
     });
   }
 
+  function updateMenuMask(menuEl) {
+    if (!menuEl.clientHeight) return;
+    const maxScroll = Math.max(0, menuEl.scrollHeight - menuEl.clientHeight);
+    menuEl.style.setProperty('--fade-top', `${Math.min(24, Math.max(0, menuEl.scrollTop))}px`);
+    menuEl.style.setProperty('--fade-bottom', `${Math.min(24, Math.max(0, maxScroll - menuEl.scrollTop))}px`);
+  }
+
   function buildMenuItems(parent, items, trayId) {
     for (const item of items) {
       if (item.type === 'separator') {
@@ -119,12 +126,14 @@
         const openSubmenu = () => {
           closeSubmenusExcept(wrap);
           wrap.classList.add('is-open');
+          requestAnimationFrame(() => updateMenuMask(submenu));
         };
         button.addEventListener('pointerenter', openSubmenu);
         button.addEventListener('focus', openSubmenu);
         const submenu = document.createElement('div');
         submenu.className = 'tray-menu tray-submenu';
         submenu.dataset.highlightGroup = '';
+        submenu.addEventListener('scroll', () => updateMenuMask(submenu), { passive: true });
         buildMenuItems(submenu, item.children, trayId);
         wrap.append(submenu);
       } else {
