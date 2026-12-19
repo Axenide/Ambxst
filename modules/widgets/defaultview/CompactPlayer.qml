@@ -256,7 +256,7 @@ Item {
                         color: playPauseHover.hovered ? ((hasArtwork || wallpaperPath !== "") ? Styling.srItem("overprimary") : Styling.srItem("overprimary")) : ((hasArtwork || wallpaperPath !== "") ? Colors.overBackground : Colors.overBackground)
                         font.pixelSize: 16
                         font.family: Icons.font
-                        opacity: canToggle ? 1.0 : 0.0
+                        opacity: canToggle || (compactPlayer.notchHovered && compactPlayer.player?.playbackPending) ? 1.0 : 0.0
                         scale: 1.0
                         layer.enabled: true
                         layer.effect: BgShadow {}
