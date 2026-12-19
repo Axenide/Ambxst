@@ -283,6 +283,7 @@
     if (artistEl) artistEl.textContent = artist;
     updateArt(artUrl);
     refreshMode();
+    renderPosition();
   }
 
   sourceButton?.addEventListener('click', async () => {
