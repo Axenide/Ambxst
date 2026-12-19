@@ -428,8 +428,8 @@ StyledRect {
 
             MouseArea {
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                enabled: player.hasActivePlayer
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                enabled: MprisController.canTogglePlaying
                 onClicked: MprisController.togglePlaying()
             }
         }

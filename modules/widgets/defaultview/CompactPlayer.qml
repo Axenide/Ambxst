@@ -249,13 +249,14 @@ Item {
 
                     Text {
                         id: playPauseBtn
+                        readonly property bool canToggle: compactPlayer.notchHovered && (compactPlayer.player?.canTogglePlaying ?? false)
                         anchors.centerIn: parent
                         text: compactPlayer.isPlaying ? Icons.pause : Icons.play
                         textFormat: Text.RichText
                         color: playPauseHover.hovered ? ((hasArtwork || wallpaperPath !== "") ? Styling.srItem("overprimary") : Styling.srItem("overprimary")) : ((hasArtwork || wallpaperPath !== "") ? Colors.overBackground : Colors.overBackground)
                         font.pixelSize: 16
                         font.family: Icons.font
-                        opacity: (compactPlayer.player?.canPause ?? false) && compactPlayer.notchHovered ? 1.0 : 0.0
+                        opacity: canToggle ? 1.0 : 0.0
                         scale: 1.0
                         layer.enabled: true
                         layer.effect: BgShadow {}
@@ -284,12 +285,12 @@ Item {
                         }
                         HoverHandler {
                             id: playPauseHover
-                            enabled: compactPlayer.player !== null && compactPlayer.notchHovered
+                            enabled: playPauseBtn.canToggle
                         }
                         MouseArea {
                             anchors.fill: parent
-                            cursorShape: compactPlayer.player ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            enabled: compactPlayer.player !== null && compactPlayer.notchHovered
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            enabled: playPauseBtn.canToggle
                             onClicked: {
                                 playPauseBtn.scale = 1.1;
                                 compactPlayer.player?.togglePlaying();
