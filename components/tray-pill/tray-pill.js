@@ -29,7 +29,7 @@
     const label = item.toolTipTitle || item.title || item.service || '?';
     const initial = [...label].find((character) => /[a-z0-9]/i.test(character))?.toUpperCase() || '?';
     const span = document.createElement('span');
-    span.className = 'tray-pill-fallback';
+    span.className = 'tray-fallback';
     span.setAttribute('aria-hidden', 'true');
     span.textContent = initial;
     button.replaceChildren(span);
@@ -44,7 +44,7 @@
       return;
     }
     const img = document.createElement('img');
-    img.className = 'tray-pill-icon';
+    img.className = 'tray-icon';
     img.dataset.iconPath = path;
     img.alt = '';
     button.append(img);
