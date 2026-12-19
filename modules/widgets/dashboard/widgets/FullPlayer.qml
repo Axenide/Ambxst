@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Effects
 import Quickshell.Widgets
-import Quickshell.Services.Mpris
 import qs.modules.theme
 import qs.modules.components
 import qs.modules.services
@@ -24,9 +23,9 @@ StyledRect {
 
     readonly property bool isDragging: realSeekBar.isDragging
 
-    property bool isPlaying: MprisController.activePlayer?.playbackState === MprisPlaybackState.Playing
+    property bool isPlaying: MprisController.isPlaying
     property real position: MprisController.activePlayer?.position ?? 0.0
-    property real length: MprisController.activePlayer?.length ?? 1.0
+    property real length: MprisController.activePlayer?.length ?? 0
     property bool hasArtwork: (MprisController.activePlayer?.trackArtUrl ?? "") !== ""
     property string wallpaperPath: {
         if (!GlobalStates.wallpaperManager) return "";
@@ -35,14 +34,6 @@ StyledRect {
         return frame ? "file://" + frame : "";
     }
     property bool hasActivePlayer: MprisController.activePlayer !== null
-    property bool isSeeking: false
-
-    Timer {
-        id: seekUnlockTimer
-        interval: 1000
-        repeat: false
-        onTriggered: player.isSeeking = false
-    }
 
     function formatTime(seconds) {
         const totalSeconds = Math.floor(seconds);
@@ -54,54 +45,6 @@ StyledRect {
             return hours + ":" + (minutes < 10 ? "0" : "") + minutes + ":" + (secs < 10 ? "0" : "") + secs;
         } else {
             return minutes + ":" + (secs < 10 ? "0" : "") + secs;
-        }
-    }
-
-    // Function to sync seekBar with current media position
-    function syncSeekBarPosition() {
-        if (!realSeekBar.isDragging && !player.isSeeking) {
-            if (player.hasActivePlayer) {
-                realSeekBar.value = player.length > 0 ? player.position / player.length : 0;
-            } else {
-                realSeekBar.value = 0;
-            }
-        }
-    }
-
-    Timer {
-        running: player.isPlaying && player.visible
-        interval: 1000
-        repeat: true
-        onTriggered: {
-            syncSeekBarPosition();
-            MprisController.activePlayer?.positionChanged();
-        }
-    }
-
-    Connections {
-        target: MprisController.activePlayer
-        function onPositionChanged() {
-            syncSeekBarPosition();
-        }
-    }
-
-    Component.onCompleted: {
-        syncSeekBarPosition();
-    }
-
-    Connections {
-        target: MprisController
-        function onActivePlayerChanged() {
-            Qt.callLater(syncSeekBarPosition);
-        }
-    }
-
-    Connections {
-        target: GlobalStates
-        function onDashboardOpenChanged() {
-            if (GlobalStates.dashboardOpen) {
-                Qt.callLater(syncSeekBarPosition);
-            }
         }
     }
 
@@ -212,15 +155,12 @@ StyledRect {
                 startAngleDeg: 180
                 spanAngleDeg: 180
 
-                enabled: player.hasActivePlayer && (MprisController.activePlayer?.canSeek ?? false)
+                value: player.length > 0 ? Math.min(1, player.position / player.length) : 0
+                enabled: player.length > 0 && (MprisController.activePlayer?.canSeek ?? false)
 
                 onValueEdited: newValue => {
-                    if (MprisController.activePlayer && MprisController.activePlayer.canSeek) {
-                        player.isSeeking = true;
-                        seekUnlockTimer.restart();
-                        realSeekBar.value = newValue;
-                        MprisController.activePlayer.position = newValue * player.length;
-                    }
+                    if (enabled)
+                        MprisController.activePlayer.seek(newValue * player.length);
                 }
             }
 
@@ -507,9 +447,9 @@ StyledRect {
             icon: {
                 if (MprisController.hasShuffle)
                     return Icons.shuffle;
-                if (MprisController.loopState === MprisLoopState.Track)
+                if (MprisController.loopState === "Track")
                     return Icons.repeatOnce;
-                if (MprisController.loopState === MprisLoopState.Playlist)
+                if (MprisController.loopState === "Playlist")
                     return Icons.repeat;
                 return Icons.shuffle;
             }
@@ -517,11 +457,11 @@ StyledRect {
             onClicked: {
                 if (MprisController.hasShuffle) {
                     MprisController.setShuffle(false);
-                    MprisController.setLoopState(MprisLoopState.Playlist);
-                } else if (MprisController.loopState === MprisLoopState.Playlist) {
-                    MprisController.setLoopState(MprisLoopState.Track);
-                } else if (MprisController.loopState === MprisLoopState.Track) {
-                    MprisController.setLoopState(MprisLoopState.None);
+                    MprisController.setLoopState("Playlist");
+                } else if (MprisController.loopState === "Playlist") {
+                    MprisController.setLoopState("Track");
+                } else if (MprisController.loopState === "Track") {
+                    MprisController.setLoopState("None");
                 } else {
                     MprisController.setShuffle(true);
                 }

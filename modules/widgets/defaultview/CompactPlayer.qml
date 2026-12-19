@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
-import Quickshell.Services.Mpris
 import qs.modules.theme
 import qs.modules.bar.workspaces
 import qs.modules.services
@@ -19,15 +18,7 @@ Item {
     required property var player
     required property bool notchHovered
 
-    onPlayerChanged: {
-        if (!player) {
-            positionSlider.value = 0;
-        }
-    }
-
-    property bool isPlaying: player?.playbackState === MprisPlaybackState.Playing
-    property real position: player?.position ?? 0.0
-    property real length: player?.length ?? 1.0
+    property bool isPlaying: player?.isPlaying ?? false
     property bool hasArtwork: (player?.trackArtUrl ?? "") !== ""
     property string wallpaperPath: {
         if (!GlobalStates.wallpaperManager) return "";
@@ -102,27 +93,6 @@ Item {
         if (dbusName.includes("telegram") || desktopEntry.includes("telegram") || identity.includes("telegram"))
             return Icons.telegram;
         return Icons.player;
-    }
-
-    Timer {
-        running: compactPlayer.isPlaying && compactPlayer.visible
-        interval: 1000
-        repeat: true
-        onTriggered: {
-            if (!positionSlider.isDragging) {
-                positionSlider.value = compactPlayer.length > 0 ? Math.min(1.0, compactPlayer.position / compactPlayer.length) : 0;
-            }
-            compactPlayer.player?.positionChanged();
-        }
-    }
-
-    Connections {
-        target: compactPlayer.player
-        function onPositionChanged() {
-            if (!positionSlider.isDragging && compactPlayer.player) {
-                positionSlider.value = compactPlayer.length > 0 ? Math.min(1.0, compactPlayer.position / compactPlayer.length) : 0;
-            }
-        }
     }
 
     StyledRect {
@@ -392,14 +362,12 @@ Item {
             }
 
             PositionSlider {
-                id: positionSlider
                 Layout.fillWidth: true
                 Layout.preferredHeight: 4
                 Layout.leftMargin: compactPlayer.notchHovered ? 0 : 8
                 Layout.rightMargin: compactPlayer.notchHovered ? 0 : 8
                 player: compactPlayer.player
                 visible: compactPlayer.notchHovered
-                hasArtwork: compactPlayer.hasArtwork || compactPlayer.wallpaperPath !== ""
             }
 
             Text {
@@ -464,9 +432,9 @@ Item {
                     if (MprisController.hasShuffle)
                         return Icons.shuffle;
                     switch (MprisController.loopState) {
-                    case MprisLoopState.Track:
+                    case "Track":
                         return Icons.repeatOnce;
-                    case MprisLoopState.Playlist:
+                    case "Playlist":
                         return Icons.repeat;
                     default:
                         return Icons.shuffle;
@@ -480,7 +448,7 @@ Item {
                 opacity: {
                     if (!(MprisController.shuffleSupported || MprisController.loopSupported))
                         return 0.3;
-                    if (!MprisController.hasShuffle && MprisController.loopState === MprisLoopState.None)
+                    if (!MprisController.hasShuffle && MprisController.loopState === "None")
                         return 0.3;
                     return 1.0;
                 }
@@ -523,11 +491,11 @@ Item {
                         modeBtn.scale = 1.1;
                         if (MprisController.hasShuffle) {
                             MprisController.setShuffle(false);
-                            MprisController.setLoopState(MprisLoopState.Playlist);
-                        } else if (MprisController.loopState === MprisLoopState.Playlist) {
-                            MprisController.setLoopState(MprisLoopState.Track);
-                        } else if (MprisController.loopState === MprisLoopState.Track) {
-                            MprisController.setLoopState(MprisLoopState.None);
+                            MprisController.setLoopState("Playlist");
+                        } else if (MprisController.loopState === "Playlist") {
+                            MprisController.setLoopState("Track");
+                        } else if (MprisController.loopState === "Track") {
+                            MprisController.setLoopState("None");
                         } else {
                             MprisController.setShuffle(true);
                         }

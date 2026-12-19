@@ -1,193 +1,306 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
-import QtQml.Models
 import QtQuick
 import Quickshell
-import Quickshell.Services.Mpris
+import Quickshell.Services.Mpris as QtMpris
 import qs.config
 
 Singleton {
     id: root
 
-    // --- Properties ---
-    property var trackedPlayer: null
-    property var filteredPlayers: {
-        const filtered = Mpris.players.values.filter(player => {
-            const dbusName = (player.dbusName || "").toLowerCase();
-            if (!Config.bar.enableFirefoxPlayer && dbusName.includes("firefox")) {
-                return false;
-            }
-            return true;
-        });
-        return filtered;
-    }
+    readonly property string busPrefix: "org.mpris.MediaPlayer2."
+    readonly property var filteredPlayers: players.filter(player =>
+        Config.bar.enableFirefoxPlayer || !player.dbusName.toLowerCase().includes("firefox"))
+    readonly property var activePlayer: filteredPlayers.find(player => player.playerName === selectedName)
+        ?? filteredPlayers.find(player => player.isPlaying) ?? filteredPlayers[0] ?? null
 
-    property var activePlayer: trackedPlayer ? trackedPlayer : (filteredPlayers.length > 0 ? filteredPlayers[0] : null)
-    
-    property bool isInitializing: true
-    property string cachedDbusName: ""
+    readonly property bool isPlaying: activePlayer?.isPlaying ?? false
+    readonly property bool canTogglePlaying: activePlayer?.canTogglePlaying ?? false
+    readonly property bool canGoPrevious: activePlayer?.canGoPrevious ?? false
+    readonly property bool canGoNext: activePlayer?.canGoNext ?? false
+    readonly property bool canChangeVolume: (activePlayer?.volumeSupported ?? false) && activePlayer.canControl
+    readonly property bool loopSupported: (activePlayer?.loopSupported ?? false) && activePlayer.canControl
+    readonly property string loopState: activePlayer?.loopState ?? "None"
+    readonly property bool shuffleSupported: (activePlayer?.shuffleSupported ?? false) && activePlayer.canControl
+    readonly property bool hasShuffle: activePlayer?.shuffle ?? false
 
-    property bool isPlaying: activePlayer ? activePlayer.isPlaying : false
-    property bool canTogglePlaying: activePlayer ? activePlayer.canTogglePlaying : false
-    property bool canGoPrevious: activePlayer ? activePlayer.canGoPrevious : false
-    property bool canGoNext: activePlayer ? activePlayer.canGoNext : false
-    property bool canChangeVolume: activePlayer && activePlayer.volumeSupported && activePlayer.canControl
-    property bool loopSupported: activePlayer && activePlayer.loopSupported && activePlayer.canControl
-    property var loopState: activePlayer ? activePlayer.loopState : (typeof MprisLoopState !== 'undefined' ? MprisLoopState.None : 0)
-    property bool shuffleSupported: activePlayer && activePlayer.shuffleSupported && activePlayer.canControl
-    property bool hasShuffle: activePlayer ? activePlayer.shuffle : false
+    property var players: []
+    property string selectedName: ""
+    property bool selectionLoaded: false
+    property int generation: 0
+    property bool available: false
+    property var listChanges: null
+    property int positionRequest: 0
+    property bool positionPending: false
+    property bool positionNeeded: false
+    readonly property var propertiesByMethod: ({
+        Metadata: "Metadata", Status: "PlaybackStatus", Volume: "Volume",
+        Loop: "LoopStatus", Shuffle: "Shuffle", Position: "Position"
+    })
 
-    // --- Handlers ---
-    onFilteredPlayersChanged: {
-        if (root.isInitializing && root.cachedDbusName && root.filteredPlayers.length > 0) {
-            for (let i = 0; i < root.filteredPlayers.length; i++) {
-                const player = root.filteredPlayers[i];
-                if (player.dbusName === root.cachedDbusName) {
-                    root.trackedPlayer = player;
-                    root.isInitializing = false;
-                    return;
-                }
-            }
+    Component {
+        id: playerFactory
+        AxctlMediaPlayer {
+            id: proxy
+            controller: root
+            details: QtMpris.Mpris.players.values.find(player => player.dbusName === proxy.dbusName) ?? null
         }
     }
 
-    property bool _restored: false
-    Component.onCompleted: {
-        root.cachedDbusName = StateService.get("lastPlayerDbusName", "");
-        root._restore();
+    function shortName(name) {
+        if (typeof name !== "string") return "";
+        return name.startsWith(busPrefix) ? name.slice(busPrefix.length) : name;
+    }
+
+    function loadSelection() {
+        if (!StateService.initialized) return;
+        if (selectionLoaded)
+            persistSelection();
+        else
+            selectedName = shortName(StateService.get("lastPlayerDbusName", ""));
+        selectionLoaded = true;
+    }
+
+    function persistSelection() {
+        if (StateService.initialized)
+            StateService.set("lastPlayerDbusName", selectedName ? busPrefix + selectedName : "");
+    }
+
+    function setActivePlayer(player) {
+        if (player && !filteredPlayers.includes(player)) return;
+        selectionLoaded = true;
+        selectedName = player?.playerName ?? "";
+        persistSelection();
+    }
+
+    function cyclePlayer(direction) {
+        const list = filteredPlayers;
+        if (!list.length) return;
+        const index = list.indexOf(activePlayer);
+        setActivePlayer(list[(index + (direction > 0 ? 1 : -1) + list.length) % list.length]);
+    }
+
+    function togglePlaying() { activePlayer?.togglePlaying(); }
+    function previous() { activePlayer?.previous(); }
+    function next() { activePlayer?.next(); }
+    function setLoopState(value) { activePlayer?.setLoopState(value); }
+    function setShuffle(value) { activePlayer?.setShuffle(value); }
+
+    function findPlayer(name) {
+        return players.find(player => player.playerName === name) ?? null;
+    }
+
+    function addPlayer(name, changed) {
+        if (!name || findPlayer(name)) return;
+        const player = playerFactory.createObject(root, {playerName: name});
+        if (!player) return;
+        if (changed) applyChanges(player, changed, []);
+        players = [...players, player];
+        for (const method of ["Metadata", "Status", "Volume", "Loop", "Shuffle"]) {
+            if (!changed || !(propertiesByMethod[method] in changed))
+                refreshProperty(player, method);
+        }
+    }
+
+    function removePlayer(name) {
+        const player = findPlayer(name);
+        if (!player) return;
+        players = players.filter(candidate => candidate !== player);
+        player.destroy();
+    }
+
+    function reset(online) {
+        const epoch = ++generation;
+        available = online;
+        listChanges = online ? Object.create(null) : null;
+        positionPending = false;
+        positionNeeded = false;
+        ++positionRequest;
+        positionTimeout.stop();
+        const previousPlayers = players;
+        players = [];
+        for (const player of previousPlayers) player.destroy();
+        if (!online) return;
+
+        AxctlBackend.call("Media.List", {}, (names, error) => {
+            if (epoch !== generation) return;
+            const changes = listChanges;
+            listChanges = null;
+            if (error || !Array.isArray(names)) return;
+            for (const entry of names) {
+                const name = shortName(entry);
+                if (changes[name] !== false) addPlayer(name, changes[name]);
+            }
+        });
+    }
+
+    function isCurrent(epoch, name, player) {
+        return epoch === generation && !!player && findPlayer(name) === player;
+    }
+
+    function readExact(player, method, callback, finished) {
+        const epoch = generation;
+        const name = player.playerName;
+        AxctlBackend.call("Media." + method, {player: name, all: true}, (entries, error) => {
+            if (isCurrent(epoch, name, player)) {
+                const entry = !error && Array.isArray(entries) ? entries.find(item => item.player === name) : null;
+                callback(entry && !entry.error ? entry.result : undefined);
+            }
+            if (finished) finished();
+        });
+    }
+
+    function refreshProperty(player, method) {
+        const key = propertiesByMethod[method];
+        const serial = player.advance(key);
+        readExact(player, method, value => {
+            if (player.versions[key] === serial && value !== undefined)
+                applyChanges(player, {[key]: value}, []);
+        });
+    }
+
+    function applyChanges(player, changed, invalidated) {
+        const previousTrack = player.trackId;
+        const previousTitle = player.trackTitle;
+        const previousArtist = player.trackArtist;
+        const previousAlbum = player.trackAlbum;
+        const previousStatus = player.status;
+        const patch = Object.assign({}, player.values);
+        for (const key of invalidated) {
+            player.advance(key);
+            if (key.startsWith("Can")) delete patch[key];
+        }
+        for (const key of Object.keys(changed)) {
+            player.advance(key);
+            patch[key] = changed[key];
+        }
+        player.values = patch;
+        const trackChanged = previousTrack !== player.trackId || (!player.trackId &&
+            (previousTitle !== player.trackTitle || previousArtist !== player.trackArtist || previousAlbum !== player.trackAlbum));
+        const hasPosition = typeof changed.Position === "number";
+        if (trackChanged || previousStatus !== player.status || hasPosition)
+            player.advance("Position");
+        if (hasPosition) player.setPositionSample(changed.Position / 1000000);
+        else if (trackChanged || (previousStatus !== player.status && player.status === "Stopped"))
+            player.setPositionSample(0);
+        if (player === activePlayer && (trackChanged || previousStatus !== player.status ||
+            invalidated.includes("Position"))) schedulePosition();
+
+        for (const method of Object.keys(propertiesByMethod)) {
+            if (method !== "Position" && invalidated.includes(propertiesByMethod[method]) &&
+                !(propertiesByMethod[method] in changed)) refreshProperty(player, method);
+        }
+    }
+
+    function schedulePosition() {
+        positionNeeded = activePlayer !== null;
+        if (positionNeeded) Qt.callLater(root.refreshPosition);
+    }
+
+    function refreshPosition() {
+        if (!positionNeeded || positionPending || !activePlayer) return;
+        const player = activePlayer;
+        const serial = player.versions.Position;
+        const request = ++positionRequest;
+        positionNeeded = false;
+        positionPending = true;
+        positionTimeout.restart();
+        readExact(player, "Position", value => {
+            if (request !== positionRequest) return;
+            if (activePlayer === player && player.versions.Position === serial && typeof value === "number")
+                player.setPositionSample(value);
+        }, () => {
+            if (request !== positionRequest) return;
+            positionTimeout.stop();
+            positionPending = false;
+            refreshPosition();
+        });
+    }
+
+    function control(player, method, value, refresh) {
+        const name = player.playerName;
+        if (!available || findPlayer(name) !== player) return;
+        const epoch = generation;
+        const params = {player: name};
+        if (value !== undefined) params.value = value;
+        if (method === "Position") player.advance("Position");
+        AxctlBackend.call("Media." + method, params, (result, error) => {
+            if (!isCurrent(epoch, name, player) || error || result !== true) return;
+            if (method === "Position") {
+                player.advance("Position");
+                if (player === activePlayer) schedulePosition();
+            } else if (refresh) {
+                refreshProperty(player, refresh);
+            }
+        });
+    }
+
+    function handleEvent(service, data) {
+        if (service === "media.ready") { reset(true); return; }
+        if (service === "media.unavailable") { reset(false); return; }
+        const name = shortName(data?.player);
+        if (!available || !name) return;
+        if (service === "media.removed") {
+            if (listChanges) listChanges[name] = false;
+            removePlayer(name);
+            return;
+        }
+        if (service === "media.added") {
+            if (listChanges) listChanges[name] = {};
+            addPlayer(name);
+            return;
+        }
+        const player = findPlayer(name);
+        if (service === "media.changed") {
+            const changed = data.changed ?? {};
+            const invalidated = data.invalidated ?? [];
+            if (player) applyChanges(player, changed, invalidated);
+            else if (listChanges && listChanges[name] !== false) {
+                const pending = Object.assign({}, listChanges[name]);
+                for (const key of invalidated) delete pending[key];
+                listChanges[name] = Object.assign(pending, changed);
+            }
+        } else if (service === "media.seeked" && player && typeof data.position === "number") {
+            player.advance("Position");
+            player.setPositionSample(data.position);
+        }
+    }
+
+    onActivePlayerChanged: {
+        activePlayer?.advance("Position");
+        schedulePosition();
+    }
+
+    Connections {
+        target: AxctlBackend
+        function onEventReceived(service, data) { root.handleEvent(service, data); }
     }
 
     Connections {
         target: StateService
-        function onInitializedChanged() {
-            root._restore();
+        function onInitializedChanged() { root.loadSelection(); }
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.isPlaying
+        onTriggered: root.schedulePosition()
+    }
+
+    Timer {
+        id: positionTimeout
+        interval: 7000
+        onTriggered: {
+            ++root.positionRequest;
+            root.positionPending = false;
+            root.refreshPosition();
         }
     }
 
-    function _restore() {
-        if (StateService.initialized && !root._restored) {
-            root._restored = true;
-            root.cachedDbusName = StateService.get("lastPlayerDbusName", "");
-            root.loadLastPlayer();
-        }
-    }
-
-    // --- Functions ---
-    function loadLastPlayer() {
-        if (!root.cachedDbusName) {
-            root.isInitializing = false;
-            return;
-        }
-
-        for (let i = 0; i < root.filteredPlayers.length; i++) {
-            const player = root.filteredPlayers[i];
-            if (player.dbusName === root.cachedDbusName) {
-                root.trackedPlayer = player;
-                root.isInitializing = false;
-                return;
-            }
-        }
-    }
-
-    function saveLastPlayer() {
-        if (!root.trackedPlayer || root.isInitializing)
-            return;
-
-        StateService.set("lastPlayerDbusName", root.trackedPlayer.dbusName);
-    }
-
-    function togglePlaying() {
-        if (root.canTogglePlaying)
-            root.activePlayer.togglePlaying();
-    }
-
-    function previous() {
-        if (root.canGoPrevious) {
-            root.activePlayer.previous();
-        }
-    }
-
-    function next() {
-        if (root.canGoNext) {
-            root.activePlayer.next();
-        }
-    }
-
-    function setLoopState(loopState) {
-        if (root.loopSupported) {
-            root.activePlayer.loopState = loopState;
-        }
-    }
-
-    function setShuffle(shuffle) {
-        if (root.shuffleSupported) {
-            root.activePlayer.shuffle = shuffle;
-        }
-    }
-
-    function setActivePlayer(player) {
-        const targetPlayer = player ? player : (root.filteredPlayers.length > 0 ? root.filteredPlayers[0] : null);
-
-        root.trackedPlayer = targetPlayer;
-        root.saveLastPlayer();
-    }
-
-    function cyclePlayer(direction) {
-        const players = root.filteredPlayers;
-        if (players.length === 0)
-            return;
-
-        const currentIndex = players.indexOf(root.activePlayer);
-        let newIndex;
-
-        if (direction > 0) {
-            newIndex = (currentIndex + 1) % players.length;
-        } else {
-            newIndex = (currentIndex - 1 + players.length) % players.length;
-        }
-
-        root.trackedPlayer = players[newIndex];
-        root.saveLastPlayer();
-    }
-
-    // --- Components ---
-    Instantiator {
-        model: Mpris.players
-
-        Connections {
-            required property var modelData
-            target: modelData
-
-            Component.onCompleted: {
-                const dbusName = (modelData.dbusName || "").toLowerCase();
-                const shouldIgnore = !Config.bar.enableFirefoxPlayer && dbusName.includes("firefox");
-
-                if (!shouldIgnore && (root.trackedPlayer == null || modelData.isPlaying)) {
-                    root.trackedPlayer = modelData;
-                }
-            }
-
-            Component.onDestruction: {
-                if (root.trackedPlayer === modelData) {
-                    for (let i = 0; i < root.filteredPlayers.length; i++) {
-                        const player = root.filteredPlayers[i];
-                        if (player.playbackState.isPlaying) {
-                            root.trackedPlayer = player;
-                            break;
-                        }
-                    }
-
-                    if (root.trackedPlayer === modelData) {
-                        root.trackedPlayer = root.filteredPlayers.length > 0 ? root.filteredPlayers[0] : null;
-                    }
-                }
-            }
-
-            function onPlaybackStateChanged() {
-                // Comentado para evitar cambio automático de player
-                // if (root.trackedPlayer !== modelData) root.trackedPlayer = modelData
-            }
-        }
+    Component.onCompleted: {
+        loadSelection();
+        if (!generation) reset(true);
     }
 }

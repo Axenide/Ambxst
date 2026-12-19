@@ -4,7 +4,6 @@ import Quickshell.Widgets
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Mpris
 import qs.modules.theme
 import qs.modules.components
 import qs.modules.globals

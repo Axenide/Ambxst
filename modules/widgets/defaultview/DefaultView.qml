@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Services.Mpris
 import qs.modules.theme
 import qs.modules.services
 import qs.modules.notch
@@ -90,10 +89,11 @@ Item {
                 activePlayer.togglePlaying();
                 event.accepted = true;
             } else if (event.key === Qt.Key_Left && activePlayer.canSeek) {
-                activePlayer.position = Math.max(0, activePlayer.position - 10);
+                activePlayer.seek(Math.max(0, activePlayer.position - 10));
                 event.accepted = true;
             } else if (event.key === Qt.Key_Right && activePlayer.canSeek) {
-                activePlayer.position = Math.min(activePlayer.length, activePlayer.position + 10);
+                const target = activePlayer.position + 10;
+                activePlayer.seek(activePlayer.length > 0 ? Math.min(activePlayer.length, target) : target);
                 event.accepted = true;
             } else if (event.key === Qt.Key_Up && activePlayer.canGoPrevious) {
                 activePlayer.previous();
