@@ -129,11 +129,14 @@
   const seekTo = async (seconds) => {
     if (!selectedPlayer || !canSeek) return;
     const target = duration > 0 ? Math.min(duration, Math.max(0, seconds)) : Math.max(0, seconds);
+    const delta = target - currentSeconds();
     basePosition = target;
     baseTimestamp = performance.now();
     renderPosition();
+    if (Math.abs(delta) < 0.01) return;
+    const value = `${Math.abs(delta).toFixed(1)}${delta >= 0 ? '+' : '-'}`;
     try {
-      await mediaRequest('Media.Position', { player: selectedPlayer, value: String(Math.round(target)) });
+      await mediaRequest('Media.Position', { player: selectedPlayer, value });
     } catch {}
   };
 
