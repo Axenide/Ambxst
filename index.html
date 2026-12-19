@@ -21,16 +21,15 @@
   <script src="components/calendar/calendar.js" defer></script>
   <script src="components/todo/todo.js" defer></script>
   <script src="components/workspaces/workspaces.js" defer></script>
-  <script src="components/status-pill/status-pill.js" defer></script>
+  <script src="components/toolbar-pill/toolbar-pill.js" defer></script>
 </head>
 <body>
   <div class="shell-background ax-background" aria-hidden="true"></div>
   <nav class="notch-toolbar ax-top" data-ax-exclusive-zone="top:40" aria-label="Quick access">
-    <div class="toolbar-pill" data-highlight-group data-highlight-sticky-hover>
+    <div class="toolbar-pill" data-highlight-group data-highlight-sticky-hover data-separators>
       <button class="toolbar-button" data-highlight-target data-notch-open="launcher" data-ax-keyboard-target="launcher-search-input" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open launcher">
         <span class="toolbar-icon launcher-icon" aria-hidden="true"></span>
       </button>
-      <span class="toolbar-divider" aria-hidden="true"></span>
       <button class="toolbar-button" data-highlight-target data-notch-open="dashboard" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open dashboard">
         <span class="toolbar-icon dashboard-icon" aria-hidden="true"></span>
       </button>

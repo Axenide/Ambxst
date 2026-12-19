@@ -279,7 +279,7 @@
     loadAppIcon(img);
   };
   const renderCompactWorkspaces = (workspaces) => {
-    if (!compactPill || !compactActiveRing) return;
+    if (!compactPill || !compactActiveRing || !Array.isArray(workspaces)) return;
     const active = workspaces?.find((workspace) => workspace.is_active)
       ?? workspaces?.find((workspace) => workspace.metadata?.focused);
     const raw = String(active?.name ?? active?.id ?? '').split(':').pop();

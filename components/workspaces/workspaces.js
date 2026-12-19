@@ -136,8 +136,8 @@
   }
 
   function render(state) {
-    const workspaces = state?.workspaces || [];
-    const windows = state?.windows || [];
+    const workspaces = Array.isArray(state?.workspaces) ? state.workspaces : [];
+    const windows = Array.isArray(state?.windows) ? state.windows : [];
     const active = workspaces.find((workspace) => workspace.is_active)
       ?? workspaces.find((workspace) => workspace.metadata?.focused);
     const number = parseNumber(active?.name ?? active?.id);
