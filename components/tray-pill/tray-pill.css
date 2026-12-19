@@ -4,6 +4,10 @@
   z-index: 3;
   background: transparent;
 }
+.tray-pill {
+  position: relative;
+  z-index: 4;
+}
 .tray-items {
   display: flex;
   align-items: center;

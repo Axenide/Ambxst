@@ -356,7 +356,7 @@
       return;
     }
     const menu = document.createElement('div');
-    menu.className = 'tray-menu';
+    menu.className = 'tray-menu ax-top';
     menu.dataset.highlightGroup = '';
     menu.dataset.highlightStickyHover = '';
     menu.setAttribute('role', 'menu');
