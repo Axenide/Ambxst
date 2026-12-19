@@ -424,7 +424,7 @@ button {
 .app-list,
 .todo-list,
 .calendar-events,
-.tray-submenu {
+.tray-submenu-scroll {
   --fade-top: 0px;
   --fade-bottom: 0px;
   --mask-fade-size: 24px;

@@ -126,15 +126,18 @@
         const openSubmenu = () => {
           closeSubmenusExcept(wrap);
           wrap.classList.add('is-open');
-          requestAnimationFrame(() => updateMenuMask(submenu));
+          requestAnimationFrame(() => updateMenuMask(scroller));
         };
         button.addEventListener('pointerenter', openSubmenu);
         button.addEventListener('focus', openSubmenu);
         const submenu = document.createElement('div');
         submenu.className = 'tray-menu tray-submenu';
         submenu.dataset.highlightGroup = '';
-        submenu.addEventListener('scroll', () => updateMenuMask(submenu), { passive: true });
-        buildMenuItems(submenu, item.children, trayId);
+        const scroller = document.createElement('div');
+        scroller.className = 'tray-submenu-scroll';
+        scroller.addEventListener('scroll', () => updateMenuMask(scroller), { passive: true });
+        submenu.append(scroller);
+        buildMenuItems(scroller, item.children, trayId);
         wrap.append(submenu);
       } else {
         button.addEventListener('pointerenter', () => {
