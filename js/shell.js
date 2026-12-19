@@ -314,6 +314,10 @@
       window.dispatchEvent(new CustomEvent('axctl:media-event', { detail: message }));
       return;
     }
+    if (typeof message.method === 'string' && message.method.startsWith('Event.Tray')) {
+      window.dispatchEvent(new CustomEvent('axctl:tray-event', { detail: message }));
+      return;
+    }
     if (Array.isArray(message.state?.workspaces)) {
       window.dispatchEvent(
         new CustomEvent('axctl:state', {

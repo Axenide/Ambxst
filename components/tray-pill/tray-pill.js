@@ -1,0 +1,295 @@
+(() => {
+  const pill = document.querySelector('[data-tray-pill]');
+  if (!pill) return;
+  const itemsEl = pill.querySelector('[data-tray-items]');
+  const iconPathCache = new Map();
+  let currentItems = [];
+  let renderedSignature = '';
+  let openMenuEl = null;
+  let openMenuTrayId = null;
+  let refreshPromise = null;
+
+  const mediaRequest = async (method, params = {}) => {
+    if (!window.axctlRequest) throw new Error('axctl unavailable');
+    return window.axctlRequest(method, params);
+  };
+
+  async function resolveIconPath(name) {
+    if (iconPathCache.has(name)) return iconPathCache.get(name);
+    let path = '';
+    try {
+      const resolved = await mediaRequest('Icon.ResolveMany', { names: [name], size: 48, scale: 1 });
+      path = resolved?.[name] || '';
+    } catch {}
+    iconPathCache.set(name, path);
+    return path;
+  }
+
+  function setFallback(button, item) {
+    const label = item.toolTipTitle || item.title || item.service || '?';
+    const initial = [...label].find((character) => /[a-z0-9]/i.test(character))?.toUpperCase() || '?';
+    const span = document.createElement('span');
+    span.className = 'tray-fallback';
+    span.setAttribute('aria-hidden', 'true');
+    span.textContent = initial;
+    button.replaceChildren(span);
+  }
+
+  async function attachIcon(button, item, token) {
+    let path = item.iconPath || '';
+    if (!path && item.iconName) path = await resolveIconPath(item.iconName);
+    if (token !== button._iconToken) return;
+    if (!path) {
+      setFallback(button, item);
+      return;
+    }
+    const img = document.createElement('img');
+    img.className = 'tray-icon';
+    img.dataset.iconPath = path;
+    img.alt = '';
+    button.append(img);
+    if (window.loadAppIcon) window.loadAppIcon(img);
+    else {
+      img.addEventListener('load', () => img.classList.add('is-loaded'));
+      img.addEventListener('error', () => setFallback(button, item));
+      img.src = `file://${path}`;
+    }
+  }
+
+  function closeSubmenusExcept(keepWrap) {
+    if (!openMenuEl) return;
+    openMenuEl.querySelectorAll('.tray-menu-item-wrap.is-open').forEach((wrap) => {
+      if (wrap !== keepWrap && !wrap.contains(keepWrap)) wrap.classList.remove('is-open');
+    });
+  }
+
+  function buildMenuItems(parent, items, trayId) {
+    for (const item of items) {
+      if (item.type === 'separator') {
+        const separator = document.createElement('div');
+        separator.className = 'tray-menu-separator';
+        separator.setAttribute('aria-hidden', 'true');
+        parent.append(separator);
+        continue;
+      }
+      const wrap = document.createElement('div');
+      wrap.className = 'tray-menu-item-wrap';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tray-menu-item';
+      button.disabled = !item.enabled;
+      if (item.toggleType) {
+        const check = document.createElement('span');
+        check.className = 'tray-menu-check';
+        check.setAttribute('aria-hidden', 'true');
+        check.textContent = item.toggleState === 1 ? '✓' : item.toggleState === 2 ? '–' : '';
+        button.append(check);
+      }
+      if (item.iconData) {
+        const img = document.createElement('img');
+        img.className = 'tray-menu-icon';
+        img.src = item.iconData;
+        img.alt = '';
+        button.append(img);
+      } else if (item.iconName) {
+        const name = item.iconName;
+        resolveIconPath(name).then((path) => {
+          if (!path || !button.isConnected) return;
+          const img = document.createElement('img');
+          img.className = 'tray-menu-icon';
+          img.dataset.iconPath = path;
+          img.alt = '';
+          if (window.loadAppIcon) window.loadAppIcon(img);
+          else img.src = `file://${path}`;
+          button.prepend(img);
+        });
+      }
+      const label = document.createElement('span');
+      label.className = 'tray-menu-label';
+      label.textContent = item.label || '';
+      button.append(label);
+      const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+      if (hasChildren) {
+        const chevron = document.createElement('span');
+        chevron.className = 'tray-menu-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+        chevron.textContent = '›';
+        button.append(chevron);
+        const openSubmenu = () => {
+          closeSubmenusExcept(wrap);
+          wrap.classList.add('is-open');
+        };
+        button.addEventListener('pointerenter', openSubmenu);
+        button.addEventListener('focus', openSubmenu);
+        const submenu = document.createElement('div');
+        submenu.className = 'tray-menu tray-submenu';
+        buildMenuItems(submenu, item.children, trayId);
+        wrap.append(submenu);
+      } else {
+        button.addEventListener('pointerenter', () => {
+          openMenuEl?.querySelectorAll('.tray-menu-item-wrap.is-open').forEach((openWrap) => {
+            if (!openWrap.contains(button)) openWrap.classList.remove('is-open');
+          });
+        });
+      }
+      button.addEventListener('click', async () => {
+        if (hasChildren) {
+          closeSubmenusExcept(wrap);
+          wrap.classList.toggle('is-open');
+          return;
+        }
+        try {
+          await mediaRequest('Tray.MenuEvent', { id: trayId, menuId: item.id, event: 'clicked' });
+        } catch {}
+        closeMenu();
+      });
+      wrap.append(button);
+      parent.append(wrap);
+    }
+  }
+
+  function closeMenu() {
+    openMenuEl?.remove();
+    openMenuEl = null;
+    openMenuTrayId = null;
+    document.removeEventListener('pointerdown', onMenuOutsidePointerDown, true);
+    document.removeEventListener('keydown', onMenuKeyDown, true);
+  }
+  function onMenuOutsidePointerDown(event) {
+    if (openMenuEl && !openMenuEl.contains(event.target) && !pill.contains(event.target)) closeMenu();
+  }
+  function onMenuKeyDown(event) {
+    if (event.key === 'Escape') closeMenu();
+  }
+
+  async function openMenu(item, button) {
+    closeMenu();
+    let data = null;
+    try {
+      data = await mediaRequest('Tray.Menu', { id: item.id });
+    } catch {}
+    const rect = button.getBoundingClientRect();
+    if (!data?.items?.length) {
+      try {
+        await mediaRequest('Tray.ContextMenu', {
+          id: item.id,
+          x: Math.round(rect.left + rect.width / 2),
+          y: Math.round(rect.top + rect.height / 2),
+        });
+      } catch {}
+      return;
+    }
+    const menu = document.createElement('div');
+    menu.className = 'tray-menu';
+    menu.setAttribute('role', 'menu');
+    buildMenuItems(menu, data.items, item.id);
+    menu.style.top = `${rect.bottom + 4}px`;
+    menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+    document.body.append(menu);
+    openMenuEl = menu;
+    openMenuTrayId = item.id;
+    document.addEventListener('pointerdown', onMenuOutsidePointerDown, true);
+    document.addEventListener('keydown', onMenuKeyDown, true);
+    menu.querySelector('.tray-menu-item:not(:disabled)')?.focus({ preventScroll: true });
+  }
+
+  function renderItems(items) {
+    const signature = JSON.stringify(items.map((item) => [item.id, item.iconPath || '', item.iconName || '', item.title || '', item.toolTipTitle || '', item.status || '']));
+    if (signature === renderedSignature) return;
+    renderedSignature = signature;
+    currentItems = items;
+    pill.hidden = items.length === 0;
+    if (openMenuTrayId && !items.some((item) => item.id === openMenuTrayId)) closeMenu();
+    const tokenByButton = [];
+    itemsEl.replaceChildren();
+    for (const item of items) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'toolbar-button tray-button';
+      button.dataset.trayId = item.id;
+      button.setAttribute('aria-label', item.toolTipTitle || item.title || 'Tray item');
+      button.title = item.toolTipTitle || item.title || '';
+      button._iconToken = 1;
+      tokenByButton.push(button);
+      button.addEventListener('click', async () => {
+        const rect = button.getBoundingClientRect();
+        try {
+          await mediaRequest('Tray.Activate', {
+            id: item.id,
+            x: Math.round(rect.left + rect.width / 2),
+            y: Math.round(rect.top + rect.height / 2),
+          });
+        } catch {}
+      });
+      button.addEventListener('auxclick', async (event) => {
+        if (event.button !== 1) return;
+        const rect = button.getBoundingClientRect();
+        try {
+          await mediaRequest('Tray.SecondaryActivate', {
+            id: item.id,
+            x: Math.round(rect.left + rect.width / 2),
+            y: Math.round(rect.top + rect.height / 2),
+          });
+        } catch {}
+      });
+      itemsEl.append(button);
+      attachIcon(button, item, 1);
+    }
+  }
+
+  let wheelAccumulator = 0;
+  let wheelIdleTimer = 0;
+  pill.addEventListener(
+    'wheel',
+    (event) => {
+      const button = event.target.closest('[data-tray-id]');
+      if (!button) return;
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!delta) return;
+      event.preventDefault();
+      wheelAccumulator += delta;
+      clearTimeout(wheelIdleTimer);
+      wheelIdleTimer = setTimeout(() => {
+        wheelAccumulator = 0;
+      }, 150);
+      if (Math.abs(wheelAccumulator) < 40) return;
+      const step = Math.sign(wheelAccumulator);
+      wheelAccumulator = 0;
+      mediaRequest('Tray.Scroll', { id: button.dataset.trayId, delta: step, orientation: 'vertical' }).catch(() => {});
+    },
+    { passive: false },
+  );
+
+  pill.addEventListener('contextmenu', (event) => {
+    const button = event.target.closest('[data-tray-id]');
+    if (!button) return;
+    event.preventDefault();
+    const item = currentItems.find((candidate) => candidate.id === button.dataset.trayId);
+    if (item) openMenu(item, button);
+  });
+
+  function refresh() {
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = mediaRequest('Tray.List')
+      .then((items) => {
+        if (Array.isArray(items)) renderItems(items);
+      })
+      .catch(() => {})
+      .finally(() => {
+        refreshPromise = null;
+      });
+    return refreshPromise;
+  }
+
+  window.addEventListener('axctl:tray-event', (event) => {
+    const message = event.detail || {};
+    const params = message.params || {};
+    if (message.method === 'Event.TrayChanged' && Array.isArray(params.items)) renderItems(params.items);
+    else if (message.method === 'Event.TrayItemRemoved' && params.id) renderItems(currentItems.filter((item) => item.id !== params.id));
+    else refresh();
+  });
+  window.addEventListener('blur', closeMenu);
+
+  refresh();
+  setInterval(refresh, 2000);
+})();
