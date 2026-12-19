@@ -2,6 +2,7 @@
   const pill = document.querySelector('[data-tray-pill]');
   if (!pill) return;
   const itemsEl = pill.querySelector('[data-tray-items]');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const iconPathCache = new Map();
   let currentItems = [];
   let renderedSignature = '';
@@ -61,6 +62,11 @@
     openMenuEl.querySelectorAll('.tray-menu-item-wrap.is-open').forEach((wrap) => {
       if (wrap !== keepWrap && !wrap.contains(keepWrap)) wrap.classList.remove('is-open');
     });
+  }
+
+  function fitSubmenuHeight(scroller) {
+    const maxPx = Math.max(32, Math.floor((window.innerHeight * 0.7 - 12) / 32) * 32);
+    scroller.style.maxHeight = `${maxPx}px`;
   }
 
   function updateMenuMask(menuEl) {
@@ -126,7 +132,10 @@
         const openSubmenu = () => {
           closeSubmenusExcept(wrap);
           wrap.classList.add('is-open');
-          requestAnimationFrame(() => updateMenuMask(scroller));
+          requestAnimationFrame(() => {
+            fitSubmenuHeight(scroller);
+            updateMenuMask(scroller);
+          });
         };
         button.addEventListener('pointerenter', openSubmenu);
         button.addEventListener('focus', openSubmenu);
@@ -136,6 +145,56 @@
         const scroller = document.createElement('div');
         scroller.className = 'tray-submenu-scroll';
         scroller.addEventListener('scroll', () => updateMenuMask(scroller), { passive: true });
+        let wheelTarget = null;
+        let wheelTimer = 0;
+        let wheelFrame = 0;
+        scroller.addEventListener(
+          'wheel',
+          (event) => {
+            const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+            if (!delta) return;
+            const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+            if (maxScroll <= 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? scroller.clientHeight : 1;
+            const capped = Math.max(-32, Math.min(32, delta * unit));
+            const base = wheelTarget ?? scroller.scrollTop;
+            wheelTarget = Math.max(0, Math.min(maxScroll, base + capped));
+            if (reduceMotion.matches) {
+              scroller.scrollTop = wheelTarget;
+            } else if (!wheelFrame) {
+              let last = performance.now();
+              const step = (now) => {
+                wheelFrame = 0;
+                const dt = Math.min(100, now - last);
+                last = now;
+                const currentTarget = wheelTarget;
+                if (currentTarget === null) return;
+                const currentTop = scroller.scrollTop;
+                const diff = currentTarget - currentTop;
+                if (Math.abs(diff) <= 2) {
+                  scroller.scrollTop = currentTarget;
+                  wheelTarget = null;
+                  return;
+                }
+                scroller.scrollTop = currentTop + diff * (1 - Math.exp(-dt / 60));
+                if (Math.abs(diff) <= 6 && scroller.scrollTop === currentTop) {
+                  scroller.scrollTop = currentTarget;
+                  wheelTarget = null;
+                  return;
+                }
+                wheelFrame = requestAnimationFrame(step);
+              };
+              wheelFrame = requestAnimationFrame(step);
+            }
+            clearTimeout(wheelTimer);
+            wheelTimer = setTimeout(() => {
+              if (!wheelFrame) wheelTarget = null;
+            }, 250);
+          },
+          { passive: false },
+        );
         submenu.append(scroller);
         buildMenuItems(scroller, item.children, trayId);
         wrap.append(submenu);
