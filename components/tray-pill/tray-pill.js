@@ -2,6 +2,18 @@
   const pill = document.querySelector('[data-tray-pill]');
   if (!pill) return;
   const itemsEl = pill.querySelector('[data-tray-items]');
+  const dismissEl = document.querySelector('[data-tray-dismiss]');
+  let armedByTray = false;
+  const armTrayKeyboard = () => {
+    if (document.querySelector('[data-notch]')?.classList.contains('is-expanded')) return;
+    armedByTray = true;
+    window.axtml?.call('armKeyboard', { band: 2 })?.catch?.(() => {});
+  };
+  const releaseTrayKeyboard = () => {
+    if (!armedByTray) return;
+    armedByTray = false;
+    window.axtml?.call('releaseKeyboard')?.catch?.(() => {});
+  };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const iconPathCache = new Map();
   let currentItems = [];
@@ -267,6 +279,8 @@
   let menuSwitchToken = 0;
   function closeMenu() {
     menuSwitchToken += 1;
+    if (dismissEl) dismissEl.hidden = true;
+    releaseTrayKeyboard();
     openMenuEl?.remove();
     openMenuEl = null;
     openMenuTrayId = null;
@@ -352,6 +366,8 @@
     document.body.append(menu);
     openMenuEl = menu;
     openMenuTrayId = item.id;
+    if (dismissEl) dismissEl.hidden = false;
+    armTrayKeyboard();
     document.addEventListener('pointerdown', onMenuOutsidePointerDown, true);
     document.addEventListener('keydown', onMenuKeyDown, true);
     menu.querySelector('.tray-menu-item:not(:disabled)')?.focus({ preventScroll: true });
@@ -423,6 +439,11 @@
     },
     { passive: false },
   );
+
+  dismissEl?.addEventListener('click', closeMenu);
+  window.addEventListener('axtmlKeyboardGrabCleared', () => {
+    if (openMenuEl) closeMenu();
+  });
 
   pill.addEventListener('pointerover', (event) => {
     if (!openMenuEl) return;
