@@ -274,13 +274,14 @@
     const artist = Array.isArray(artistValue) ? artistValue.join(', ') : typeof artistValue === 'string' ? artistValue : '';
     const album = typeof metadata?.['xesam:album'] === 'string' ? metadata['xesam:album'] : '';
     duration = (Number(metadata?.['mpris:length']) || 0) / 1e6;
-    const trackId = metadata?.['mpris:trackid'] || `${title}|${album}|${artist}|${duration}`;
-    if (trackId === currentTrackId) return;
-    currentTrackId = trackId;
+    const artUrl = typeof metadata?.['mpris:artUrl'] === 'string' ? metadata['mpris:artUrl'] : '';
+    const trackSignature = [metadata?.['mpris:trackid'] || '', title, artist, album, duration, artUrl].join('|');
+    if (trackSignature === currentTrackId) return;
+    currentTrackId = trackSignature;
     if (titleEl) titleEl.textContent = title || 'Unknown title';
     if (albumEl) albumEl.textContent = album;
     if (artistEl) artistEl.textContent = artist;
-    updateArt(typeof metadata?.['mpris:artUrl'] === 'string' ? metadata['mpris:artUrl'] : '');
+    updateArt(artUrl);
     refreshMode();
   }
 
