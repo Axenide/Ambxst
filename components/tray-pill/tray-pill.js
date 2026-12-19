@@ -221,7 +221,9 @@
     }
   }
 
+  let menuSwitchToken = 0;
   function closeMenu() {
+    menuSwitchToken += 1;
     openMenuEl?.remove();
     openMenuEl = null;
     openMenuTrayId = null;
@@ -235,14 +237,53 @@
     if (event.key === 'Escape') closeMenu();
   }
 
-  async function openMenu(item, button) {
-    closeMenu();
+  function morphMenu(items, item, button) {
+    const menu = openMenuEl;
+    const oldRect = menu.getBoundingClientRect();
+    const oldRight = window.innerWidth - oldRect.right;
+    [...menu.children].forEach((child) => {
+      if (!child.hasAttribute('data-highlight-surface')) child.remove();
+    });
+    buildMenuItems(menu, items, item.id);
+    menu.style.width = 'max-content';
+    menu.style.height = 'auto';
+    menu.style.overflow = 'visible';
+    const newRect = menu.getBoundingClientRect();
+    const rect = button.getBoundingClientRect();
+    menu.style.width = `${oldRect.width}px`;
+    menu.style.height = `${oldRect.height}px`;
+    menu.style.right = `${oldRight}px`;
+    menu.style.top = `${oldRect.top}px`;
+    menu.style.overflow = 'hidden';
+    void menu.offsetWidth;
+    menu.classList.add('is-resizing');
+    menu.style.width = `${newRect.width}px`;
+    menu.style.height = `${newRect.height}px`;
+    menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+    menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
+    clearTimeout(menu._resizeTimer);
+    menu._resizeTimer = setTimeout(() => {
+      menu.classList.remove('is-resizing');
+      menu.style.width = '';
+      menu.style.height = '';
+      menu.style.overflow = '';
+    }, 200);
+  }
+
+  async function openMenu(item, button, switching = false) {
+    if (!switching) closeMenu();
+    const token = ++menuSwitchToken;
     let data = null;
     try {
       data = await mediaRequest('Tray.Menu', { id: item.id });
     } catch {}
+    if (token !== menuSwitchToken) return;
     const rect = button.getBoundingClientRect();
     if (!data?.items?.length) {
+      if (switching) {
+        closeMenu();
+        return;
+      }
       try {
         await mediaRequest('Tray.ContextMenu', {
           id: item.id,
@@ -250,6 +291,11 @@
           y: Math.round(rect.top + rect.height / 2),
         });
       } catch {}
+      return;
+    }
+    if (switching && openMenuEl) {
+      morphMenu(data.items, item, button);
+      openMenuTrayId = item.id;
       return;
     }
     const menu = document.createElement('div');
@@ -333,6 +379,14 @@
     },
     { passive: false },
   );
+
+  pill.addEventListener('pointerover', (event) => {
+    if (!openMenuEl) return;
+    const button = event.target.closest('[data-tray-id]');
+    if (!button || button.dataset.trayId === openMenuTrayId) return;
+    const item = currentItems.find((candidate) => candidate.id === button.dataset.trayId);
+    if (item) openMenu(item, button, true);
+  });
 
   pill.addEventListener('contextmenu', (event) => {
     const button = event.target.closest('[data-tray-id]');

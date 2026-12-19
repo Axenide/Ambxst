@@ -34,6 +34,14 @@
   color: var(--shell-foreground);
   font-size: 13px;
 }
+.tray-menu.is-resizing {
+  transition: top 180ms ease, right 180ms ease, width 180ms ease, height 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tray-menu.is-resizing {
+    transition: none;
+  }
+}
 .tray-menu-item-wrap {
   position: relative;
 }
