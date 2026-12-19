@@ -6,17 +6,17 @@
   position: relative;
   z-index: 2;
 }
-.tray-icon {
+.tray-pill-icon {
   width: 20px;
   height: 20px;
   object-fit: contain;
   visibility: hidden;
   pointer-events: none;
 }
-.tray-icon.is-loaded {
+.tray-pill-icon.is-loaded {
   visibility: visible;
 }
-.tray-fallback {
+.tray-pill-fallback {
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
