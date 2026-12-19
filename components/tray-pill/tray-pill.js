@@ -80,11 +80,17 @@
     panel.style.height = `${fromRect.height}px`;
     panel.style.top = `${fromRect.top - wrapRect.top}px`;
     panel.style.overflow = 'hidden';
+    panel.style.transition = 'none';
+    panel.style.opacity = '0';
     void panel.offsetWidth;
+    panel.style.transition = '';
     panel.classList.add('is-resizing');
-    panel.style.width = `${natural.width}px`;
-    panel.style.height = `${natural.height}px`;
-    panel.style.top = '-6px';
+    requestAnimationFrame(() => {
+      panel.style.width = `${natural.width}px`;
+      panel.style.height = `${natural.height}px`;
+      panel.style.top = '-6px';
+      panel.style.opacity = '1';
+    });
     clearTimeout(panel._resizeTimer);
     panel._resizeTimer = setTimeout(() => {
       panel.classList.remove('is-resizing');
@@ -92,7 +98,8 @@
       panel.style.height = '';
       panel.style.top = '';
       panel.style.overflow = '';
-    }, 200);
+      panel.style.opacity = '';
+    }, 220);
   }
 
   function closeSubmenusExcept(keepWrap) {
@@ -347,19 +354,26 @@
     menu.style.right = `${oldRight}px`;
     menu.style.top = `${oldRect.top}px`;
     menu.style.overflow = 'hidden';
+    menu.style.transition = 'none';
+    menu.style.opacity = '0';
     void menu.offsetWidth;
+    menu.style.transition = '';
     menu.classList.add('is-resizing');
-    menu.style.width = `${newRect.width}px`;
-    menu.style.height = `${newRect.height}px`;
-    menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
-    menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
+    requestAnimationFrame(() => {
+      menu.style.width = `${newRect.width}px`;
+      menu.style.height = `${newRect.height}px`;
+      menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+      menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
+      menu.style.opacity = '1';
+    });
     clearTimeout(menu._resizeTimer);
     menu._resizeTimer = setTimeout(() => {
       menu.classList.remove('is-resizing');
       menu.style.width = '';
       menu.style.height = '';
       menu.style.overflow = '';
-    }, 200);
+      menu.style.opacity = '';
+    }, 220);
   }
 
   async function openMenu(item, button, switching = false) {
