@@ -10,12 +10,6 @@ QtObject {
     property var values: ({})
     property var versions: ({})
     property real positionSample: 0
-    property var pendingPlayback: null
-    property Timer playbackTimeout: Timer {
-        interval: 5000
-        running: root.playbackPending
-        onTriggered: root.controller.recoverPlayback(root)
-    }
 
     readonly property string dbusName: controller.busPrefix + playerName
     readonly property string identity: values.Identity || playerName
@@ -34,9 +28,7 @@ QtObject {
     readonly property bool canControl: values.CanControl === true
     readonly property bool canPlay: canControl && values.CanPlay === true
     readonly property bool canPause: canControl && values.CanPause === true
-    readonly property bool playbackPending: pendingPlayback !== null
-    readonly property bool canTogglePlaying: controller.playbackRequestsAvailable && !playbackPending
-        && (isPlaying ? canPause : (status === "Paused" || status === "Stopped") && canPlay)
+    readonly property bool canTogglePlaying: isPlaying ? canPause : canPlay
     readonly property bool canGoPrevious: canControl && values.CanGoPrevious === true
     readonly property bool canGoNext: canControl && values.CanGoNext === true
     readonly property bool canSeek: canControl && values.CanSeek === true
@@ -59,7 +51,7 @@ QtObject {
 
     function play() { if (canPlay) controller.control(root, "Play", undefined, "Status"); }
     function pause() { if (canPause) controller.control(root, "Pause", undefined, "Status"); }
-    function togglePlaying() { controller.requestPlaybackToggle(root); }
+    function togglePlaying() { if (canTogglePlaying) controller.control(root, "PlayPause", undefined, "Status"); }
     function previous() { if (canGoPrevious) controller.control(root, "Previous"); }
     function next() { if (canGoNext) controller.control(root, "Next"); }
 

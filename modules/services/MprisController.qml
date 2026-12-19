@@ -16,7 +16,6 @@ Singleton {
 
     readonly property bool isPlaying: activePlayer?.isPlaying ?? false
     readonly property bool canTogglePlaying: activePlayer?.canTogglePlaying ?? false
-    readonly property bool playbackRequestsAvailable: available && BackendService.socketAvailable
     readonly property bool canGoPrevious: activePlayer?.canGoPrevious ?? false
     readonly property bool canGoNext: activePlayer?.canGoNext ?? false
     readonly property bool canChangeVolume: (activePlayer?.volumeSupported ?? false) && activePlayer.canControl
@@ -171,12 +170,9 @@ Singleton {
     function refreshProperty(player, method) {
         const key = propertiesByMethod[method];
         const serial = player.advance(key);
-        const intent = method === "Status" && player.pendingPlayback?.acknowledged ? player.pendingPlayback : null;
         readExact(player, method, value => {
-            if (player.versions[key] !== serial || value === undefined) return;
-            if (method === "Status" && !["Playing", "Paused", "Stopped"].includes(value)) return;
-            applyChanges(player, {[key]: value}, []);
-            confirmPlayback(player, intent, value);
+            if (player.versions[key] === serial && value !== undefined)
+                applyChanges(player, {[key]: value}, []);
         });
     }
 
@@ -269,36 +265,6 @@ Singleton {
         });
     }
 
-    function requestPlaybackToggle(player) {
-        const name = player.playerName;
-        if (!player.canTogglePlaying || findPlayer(name) !== player) return;
-        const epoch = generation;
-        const method = player.isPlaying ? "Pause" : "Play";
-        const intent = {target: player.isPlaying ? "Paused" : "Playing", acknowledged: false};
-        player.advance("PlaybackStatus");
-        player.pendingPlayback = intent;
-        AxctlBackend.call("Media." + method, {player: name}, (result, error) => {
-            if (!isCurrent(epoch, name, player) || player.pendingPlayback !== intent) return;
-            if (error || result !== true) {
-                recoverPlayback(player);
-                return;
-            }
-            intent.acknowledged = true;
-            refreshProperty(player, "Status");
-        });
-    }
-
-    function confirmPlayback(player, intent, status) {
-        if (intent && player.pendingPlayback === intent && status === intent.target)
-            player.pendingPlayback = null;
-    }
-
-    function recoverPlayback(player) {
-        if (!player.pendingPlayback || findPlayer(player.playerName) !== player) return;
-        player.pendingPlayback = null;
-        if (playbackRequestsAvailable) refreshProperty(player, "Status");
-    }
-
     function handleEvent(service, data) {
         if (service === "media.ready") { reset(true); return; }
         if (service === "media.unavailable") { reset(false); return; }
@@ -318,11 +284,8 @@ Singleton {
         if (service === "media.changed") {
             const changed = data.changed ?? {};
             const invalidated = data.invalidated ?? [];
-            if (player) {
-                const intent = player.pendingPlayback;
-                applyChanges(player, changed, invalidated);
-                confirmPlayback(player, intent, changed.PlaybackStatus);
-            } else if (listChanges && listChanges[name] !== false) {
+            if (player) applyChanges(player, changed, invalidated);
+            else if (listChanges && listChanges[name] !== false) {
                 const pending = listChanges[name] ?? {changed: {}, invalidated: []};
                 for (const key of invalidated) delete pending.changed[key];
                 Object.assign(pending.changed, changed);
@@ -344,20 +307,6 @@ Singleton {
     Connections {
         target: AxctlBackend
         function onEventReceived(service, data) { root.handleEvent(service, data); }
-    }
-
-    Connections {
-        target: BackendService
-        function onSocketAvailableChanged() {
-            for (const player of root.players) {
-                if (BackendService.socketAvailable)
-                    root.refreshProperty(player, "Status");
-                else {
-                    player.advance("PlaybackStatus");
-                    player.pendingPlayback = null;
-                }
-            }
-        }
     }
 
     Connections {

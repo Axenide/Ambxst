@@ -182,7 +182,7 @@ StyledRect {
                 font.pixelSize: 24
                 font.family: Icons.font
                 opacity: playPauseHover.hovered ? 1.0 : 0.0
-                visible: MprisController.canTogglePlaying || (MprisController.activePlayer?.playbackPending ?? false)
+                visible: MprisController.canTogglePlaying
 
                 Behavior on opacity {
                     enabled: Config.animDuration > 0
