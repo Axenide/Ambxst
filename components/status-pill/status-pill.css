@@ -1,0 +1,24 @@
+.status-wifi-icon {
+  -webkit-mask-image: url("../../vendor/phosphor/assets/bold/wifi-high-bold.svg");
+  mask-image: url("../../vendor/phosphor/assets/bold/wifi-high-bold.svg");
+}
+.status-bluetooth-icon {
+  -webkit-mask-image: url("../../vendor/phosphor/assets/bold/bluetooth-bold.svg");
+  mask-image: url("../../vendor/phosphor/assets/bold/bluetooth-bold.svg");
+}
+.status-moon-icon {
+  -webkit-mask-image: url("../../vendor/phosphor/assets/bold/moon-bold.svg");
+  mask-image: url("../../vendor/phosphor/assets/bold/moon-bold.svg");
+}
+.status-coffee-icon {
+  -webkit-mask-image: url("../../vendor/phosphor/assets/bold/coffee-bold.svg");
+  mask-image: url("../../vendor/phosphor/assets/bold/coffee-bold.svg");
+}
+.status-gamepad-icon {
+  -webkit-mask-image: url("../../vendor/phosphor/assets/bold/game-controller-bold.svg");
+  mask-image: url("../../vendor/phosphor/assets/bold/game-controller-bold.svg");
+}
+.status-bell-icon {
+  -webkit-mask-image: url("../../vendor/phosphor/assets/bold/bell-bold.svg");
+  mask-image: url("../../vendor/phosphor/assets/bold/bell-bold.svg");
+}

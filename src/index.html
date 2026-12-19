@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="components/placeholder/placeholder.css">
   <link rel="stylesheet" href="components/workspaces-compact/workspaces-compact.css">
   <link rel="stylesheet" href="components/workspaces/workspaces.css">
+  <link rel="stylesheet" href="components/toolbar-pill/toolbar-pill.css">
+  <link rel="stylesheet" href="components/status-pill/status-pill.css">
   <script src="js/shell.js" defer></script>
   <script src="components/highlight/highlight.js" defer></script>
   <script src="components/widgets/player.js" defer></script>
@@ -23,18 +25,13 @@
 <body>
   <div class="shell-background ax-background" aria-hidden="true"></div>
   <nav class="notch-toolbar ax-top" data-ax-exclusive-zone="top:40" aria-label="Quick access">
-    <div class="toolbar-pill" data-highlight-group data-highlight-sticky-hover>
-      <button class="toolbar-button" data-highlight-target data-notch-open="launcher" data-ax-keyboard-target="launcher-search-input" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open launcher">
-        <span class="toolbar-icon launcher-icon" aria-hidden="true"></span>
-      </button>
-      <span class="toolbar-divider" aria-hidden="true"></span>
-      <button class="toolbar-button" data-highlight-target data-notch-open="dashboard" type="button" aria-expanded="false" aria-controls="notch-content" aria-label="Open dashboard">
-        <span class="toolbar-icon dashboard-icon" aria-hidden="true"></span>
-      </button>
-    </div>
+    <!-- @component:toolbar-pill -->
     <!-- @component:workspaces -->
   </nav>
-  <div class="clock-pill ax-top"><time class="clock-time" data-clock datetime="">--:--</time></div>
+  <div class="toolbar-right ax-top">
+    <!-- @component:status-pill -->
+    <div class="clock-pill"><time class="clock-time" data-clock datetime="">--:--</time></div>
+  </div>
   <div class="screen-corners ax-top" aria-hidden="true"><span class="screen-corner screen-corner-tl"></span><span class="screen-corner screen-corner-tr"></span><span class="screen-corner screen-corner-bl"></span><span class="screen-corner screen-corner-br"></span></div>
   <div class="notch-host ax-top" data-notch>
     <div class="notch-surface">

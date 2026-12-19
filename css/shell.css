@@ -278,23 +278,6 @@ button {
   opacity: 1;
 }
 
-.toolbar-button {
-  display: grid;
-  width: var(--toolbar-button-size);
-  height: var(--toolbar-button-size);
-  flex: 0 0 var(--toolbar-button-size);
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--toolbar-button-radius);
-  background: transparent;
-  color: var(--shell-foreground);
-  cursor: pointer;
-  transition: background 160ms ease, color 160ms ease;
-}
-
-.toolbar-button:focus-visible { color: #fff; }
-
 .notch-window { position: relative; width: max-content; }
 .notch-viewport {
   position: absolute;
@@ -322,37 +305,16 @@ button {
   background: transparent;
 }
 
-.toolbar-pill {
-  display: flex;
-  height: var(--toolbar-pill-height);
-  align-items: center;
-  padding: var(--toolbar-pill-padding);
-  border-radius: calc(var(--toolbar-button-radius) + var(--toolbar-pill-padding));
-  background: var(--notch-color);
-  box-shadow: 0 6px 14px #0003, inset 0 1px #ffffff0a;
-}
-
-.toolbar-icon {
-  width: 18px;
-  height: 18px;
-  background: currentColor;
-  -webkit-mask: center / contain no-repeat;
-  mask: center / contain no-repeat;
-}
-.launcher-icon {
-  -webkit-mask-image: url("../vendor/phosphor/assets/bold/rocket-launch-bold.svg");
-  mask-image: url("../vendor/phosphor/assets/bold/rocket-launch-bold.svg");
-}
-.dashboard-icon {
-  -webkit-mask-image: url("../vendor/phosphor/assets/bold/squares-four-bold.svg");
-  mask-image: url("../vendor/phosphor/assets/bold/squares-four-bold.svg");
-}
-.toolbar-divider { width: var(--separator-width); height: var(--toolbar-divider-height); flex: 0 0 var(--separator-width); margin: var(--toolbar-pill-padding); background: var(--separator-color); }
-.clock-pill {
+.toolbar-right {
   position: fixed;
   top: var(--toolbar-inset);
   right: var(--toolbar-inset);
   z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--toolbar-inset);
+}
+.clock-pill {
   display: flex;
   align-items: center;
   height: var(--toolbar-pill-height);
