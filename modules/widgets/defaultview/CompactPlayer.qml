@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import Quickshell.Services.Mpris
 import qs.modules.theme
 import qs.modules.bar.workspaces
 import qs.modules.services
@@ -18,7 +19,15 @@ Item {
     required property var player
     required property bool notchHovered
 
-    property bool isPlaying: player?.isPlaying ?? false
+    onPlayerChanged: {
+        if (!player) {
+            positionSlider.value = 0;
+        }
+    }
+
+    property bool isPlaying: player?.playbackState === MprisPlaybackState.Playing
+    property real position: player?.position ?? 0.0
+    property real length: player?.length ?? 1.0
     property bool hasArtwork: (player?.trackArtUrl ?? "") !== ""
     property string wallpaperPath: {
         if (!GlobalStates.wallpaperManager) return "";
@@ -93,6 +102,27 @@ Item {
         if (dbusName.includes("telegram") || desktopEntry.includes("telegram") || identity.includes("telegram"))
             return Icons.telegram;
         return Icons.player;
+    }
+
+    Timer {
+        running: compactPlayer.isPlaying && compactPlayer.visible
+        interval: 1000
+        repeat: true
+        onTriggered: {
+            if (!positionSlider.isDragging) {
+                positionSlider.value = compactPlayer.length > 0 ? Math.min(1.0, compactPlayer.position / compactPlayer.length) : 0;
+            }
+            compactPlayer.player?.positionChanged();
+        }
+    }
+
+    Connections {
+        target: compactPlayer.player
+        function onPositionChanged() {
+            if (!positionSlider.isDragging && compactPlayer.player) {
+                positionSlider.value = compactPlayer.length > 0 ? Math.min(1.0, compactPlayer.position / compactPlayer.length) : 0;
+            }
+        }
     }
 
     StyledRect {
@@ -249,14 +279,13 @@ Item {
 
                     Text {
                         id: playPauseBtn
-                        readonly property bool canToggle: compactPlayer.notchHovered && (compactPlayer.player?.canTogglePlaying ?? false)
                         anchors.centerIn: parent
                         text: compactPlayer.isPlaying ? Icons.pause : Icons.play
                         textFormat: Text.RichText
                         color: playPauseHover.hovered ? ((hasArtwork || wallpaperPath !== "") ? Styling.srItem("overprimary") : Styling.srItem("overprimary")) : ((hasArtwork || wallpaperPath !== "") ? Colors.overBackground : Colors.overBackground)
                         font.pixelSize: 16
                         font.family: Icons.font
-                        opacity: canToggle ? 1.0 : 0.0
+                        opacity: (compactPlayer.player?.canPause ?? false) && compactPlayer.notchHovered ? 1.0 : 0.0
                         scale: 1.0
                         layer.enabled: true
                         layer.effect: BgShadow {}
@@ -285,12 +314,12 @@ Item {
                         }
                         HoverHandler {
                             id: playPauseHover
-                            enabled: playPauseBtn.canToggle
+                            enabled: compactPlayer.player !== null && compactPlayer.notchHovered
                         }
                         MouseArea {
                             anchors.fill: parent
-                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            enabled: playPauseBtn.canToggle
+                            cursorShape: compactPlayer.player ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            enabled: compactPlayer.player !== null && compactPlayer.notchHovered
                             onClicked: {
                                 playPauseBtn.scale = 1.1;
                                 compactPlayer.player?.togglePlaying();
@@ -363,12 +392,14 @@ Item {
             }
 
             PositionSlider {
+                id: positionSlider
                 Layout.fillWidth: true
                 Layout.preferredHeight: 4
                 Layout.leftMargin: compactPlayer.notchHovered ? 0 : 8
                 Layout.rightMargin: compactPlayer.notchHovered ? 0 : 8
                 player: compactPlayer.player
                 visible: compactPlayer.notchHovered
+                hasArtwork: compactPlayer.hasArtwork || compactPlayer.wallpaperPath !== ""
             }
 
             Text {
@@ -433,9 +464,9 @@ Item {
                     if (MprisController.hasShuffle)
                         return Icons.shuffle;
                     switch (MprisController.loopState) {
-                    case "Track":
+                    case MprisLoopState.Track:
                         return Icons.repeatOnce;
-                    case "Playlist":
+                    case MprisLoopState.Playlist:
                         return Icons.repeat;
                     default:
                         return Icons.shuffle;
@@ -449,7 +480,7 @@ Item {
                 opacity: {
                     if (!(MprisController.shuffleSupported || MprisController.loopSupported))
                         return 0.3;
-                    if (!MprisController.hasShuffle && MprisController.loopState === "None")
+                    if (!MprisController.hasShuffle && MprisController.loopState === MprisLoopState.None)
                         return 0.3;
                     return 1.0;
                 }
@@ -492,11 +523,11 @@ Item {
                         modeBtn.scale = 1.1;
                         if (MprisController.hasShuffle) {
                             MprisController.setShuffle(false);
-                            MprisController.setLoopState("Playlist");
-                        } else if (MprisController.loopState === "Playlist") {
-                            MprisController.setLoopState("Track");
-                        } else if (MprisController.loopState === "Track") {
-                            MprisController.setLoopState("None");
+                            MprisController.setLoopState(MprisLoopState.Playlist);
+                        } else if (MprisController.loopState === MprisLoopState.Playlist) {
+                            MprisController.setLoopState(MprisLoopState.Track);
+                        } else if (MprisController.loopState === MprisLoopState.Track) {
+                            MprisController.setLoopState(MprisLoopState.None);
                         } else {
                             MprisController.setShuffle(true);
                         }

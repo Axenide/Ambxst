@@ -14,7 +14,6 @@ Singleton {
     property int applicationLoadSerial: 0
     property int requestSerial: 0
     property int subscriptionHandle: -1
-    property bool mediaReady: false
 
     signal eventReceived(string service, var data)
 
@@ -135,8 +134,6 @@ Singleton {
     Component.onCompleted: {
         subscriptionHandle = BackendService.addSubscription(["axctl"], (service, data) => {
             if (service === "applications.changed") root.loadApplications();
-            else if (service === "media.ready") root.mediaReady = true;
-            else if (service === "media.unavailable") root.mediaReady = false;
             root.eventReceived(service, data);
         });
         Qt.callLater(() => root.loadApplications());

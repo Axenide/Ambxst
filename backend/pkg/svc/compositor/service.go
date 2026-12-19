@@ -218,7 +218,7 @@ func (s *Service) callAxctl(params json.RawMessage) (any, error) {
 }
 
 func (s *Service) subscribeAxctl(sub *ipc.Subscriber) {
-	ch, cancel := s.mgr.subscribe(true)
+	ch, cancel := s.mgr.Subscribe()
 	go func() {
 		defer cancel()
 		for {
@@ -252,21 +252,6 @@ func (s *Service) subscribeAxctl(sub *ipc.Subscriber) {
 					service = "tray.removed"
 				case "Event.IconThemeChanged":
 					service = "icons.changed"
-				case mediaReady, mediaUnavailable:
-					sub.Send(update.Method, nil)
-					continue
-				case "Event.MediaPlayerAdded":
-					sub.Send("media.added", update.Params)
-					continue
-				case "Event.MediaPlayerRemoved":
-					sub.Send("media.removed", update.Params)
-					continue
-				case "Event.MediaPlayerChanged":
-					sub.Send("media.changed", update.Params)
-					continue
-				case "Event.MediaSeeked":
-					sub.Send("media.seeked", update.Params)
-					continue
 				}
 				var data any
 				if len(update.Params) > 0 {

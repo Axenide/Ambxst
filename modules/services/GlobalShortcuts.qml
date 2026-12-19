@@ -250,7 +250,10 @@ QtObject {
             return;
         }
 
-        const target = Math.max(0, player.position + offset);
-        player.seek(player.length > 0 ? Math.min(player.length, target) : target);
+        const maxLength = typeof player.length === "number" && !isNaN(player.length)
+                ? player.length
+                : Number.MAX_SAFE_INTEGER;
+        const clamped = Math.max(0, Math.min(maxLength, player.position + offset));
+        player.position = clamped;
     }
 }

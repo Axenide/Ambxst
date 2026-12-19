@@ -32,8 +32,6 @@ type Update struct {
 const subscribeRetryDelay = 500 * time.Millisecond
 const socketWaitStep = 100 * time.Millisecond
 const socketWaitTimeout = 5 * time.Second
-const mediaReady = "media.ready"
-const mediaUnavailable = "media.unavailable"
 
 // Manager connects Ambxst to axctl and exposes its compositor state. It may
 // start axctl when needed, but axctl outlives the shell process that started it.
@@ -50,8 +48,7 @@ type Manager struct {
 	subConnMu sync.Mutex
 
 	subsMu      sync.Mutex
-	subscribers map[chan Update]bool
-	streamReady bool
+	subscribers map[chan Update]struct{}
 
 	stopCh  chan struct{}
 	wg      sync.WaitGroup
@@ -65,7 +62,7 @@ type Manager struct {
 func NewManager(p PathResolver) *Manager {
 	m := &Manager{
 		stopCh:      make(chan struct{}),
-		subscribers: make(map[chan Update]bool),
+		subscribers: make(map[chan Update]struct{}),
 	}
 	if p == nil {
 		m.tomlPath = defaultTomlPath()
@@ -241,11 +238,9 @@ func (m *Manager) daemonLoop() {
 }
 
 // axctlSocketPath reproduces the path axctl itself uses for its IPC socket
-// (override, runtime dir, then legacy /tmp fallback).
+// (runtime dir first, legacy /tmp fallback — must stay in sync with axctl's
+// defaultSocketPath).
 func axctlSocketPath() string {
-	if path := os.Getenv("AXCTL_SOCKET"); path != "" {
-		return path
-	}
 	if runtime := os.Getenv("XDG_RUNTIME_DIR"); runtime != "" {
 		return filepath.Join(runtime, "axctl.sock")
 	}
@@ -338,10 +333,8 @@ func (m *Manager) subscribeLoop() {
 			continue
 		}
 		m.readSubscribe(decoder)
-		m.setStreamReady(false)
 		conn.Close()
 		m.clearSubscribeConn(conn)
-		m.closeRPC()
 		if !m.waitRetry() {
 			return
 		}
@@ -364,9 +357,6 @@ func (m *Manager) readSubscribe(decoder *json.Decoder) {
 				m.setState(state)
 				m.broadcast(Update{State: &state})
 			}
-		}
-		if payload.Method == "State.Dump" {
-			m.setStreamReady(true)
 		}
 		if payload.Method != "" && payload.Method != "State.Dump" {
 			m.broadcast(Update{Method: payload.Method, Params: payload.Params})
@@ -407,14 +397,7 @@ func (m *Manager) State() State {
 func (m *Manager) broadcast(update Update) {
 	m.subsMu.Lock()
 	defer m.subsMu.Unlock()
-	m.broadcastLocked(update, false)
-}
-
-func (m *Manager) broadcastLocked(update Update, axctlOnly bool) {
-	for c, axctl := range m.subscribers {
-		if axctlOnly && !axctl {
-			continue
-		}
+	for c := range m.subscribers {
 		select {
 		case c <- update:
 		default:
@@ -424,35 +407,14 @@ func (m *Manager) broadcastLocked(update Update, axctlOnly bool) {
 	}
 }
 
-func (m *Manager) setStreamReady(ready bool) {
-	m.subsMu.Lock()
-	defer m.subsMu.Unlock()
-	if m.streamReady == ready {
-		return
-	}
-	m.streamReady = ready
-	method := mediaUnavailable
-	if ready {
-		method = mediaReady
-	}
-	m.broadcastLocked(Update{Method: method}, true)
-}
-
 // Subscribe returns state and axctl event updates until cancelled.
 func (m *Manager) Subscribe() (<-chan Update, func()) {
-	return m.subscribe(false)
-}
-
-func (m *Manager) subscribe(axctl bool) (<-chan Update, func()) {
 	ch := make(chan Update, 256)
 	m.subsMu.Lock()
+	m.subscribers[ch] = struct{}{}
+	m.subsMu.Unlock()
 	state := m.State()
 	ch <- Update{State: &state}
-	if axctl && m.streamReady {
-		ch <- Update{Method: mediaReady}
-	}
-	m.subscribers[ch] = axctl
-	m.subsMu.Unlock()
 	cancel := func() {
 		m.subsMu.Lock()
 		if _, ok := m.subscribers[ch]; ok {
@@ -555,15 +517,6 @@ func (m *Manager) Call(method string, params any) (json.RawMessage, error) {
 	return response.Result, nil
 }
 
-func (m *Manager) closeRPC() {
-	m.rpcMu.Lock()
-	defer m.rpcMu.Unlock()
-	if m.rpcConn != nil {
-		_ = m.rpcConn.Close()
-		m.rpcConn = nil
-	}
-}
-
 // Close stops Ambxst's subscription without terminating the shared axctl
 // daemon. Safe to call multiple times.
 func (m *Manager) Close() {
@@ -583,7 +536,12 @@ func (m *Manager) Close() {
 		m.subConn = nil
 	}
 	m.subConnMu.Unlock()
-	m.closeRPC()
+	m.rpcMu.Lock()
+	if m.rpcConn != nil {
+		_ = m.rpcConn.Close()
+		m.rpcConn = nil
+	}
+	m.rpcMu.Unlock()
 
 	done := make(chan struct{})
 	go func() { m.wg.Wait(); close(done) }()

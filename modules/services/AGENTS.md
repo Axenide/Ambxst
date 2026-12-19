@@ -13,7 +13,7 @@ Backend singletons bridging Wayland protocols, CLI tools (nmcli, upower, wpctl, 
 | **Brightness** | `Brightness.qml` | Per-monitor brightness via `brightnessctl` |
 | **AI Assistant** | `Ai.qml` + `ai/strategies/` | Multi-provider (OpenAI, Gemini, Mistral). Strategy pattern |
 | **Clipboard** | `ClipboardService.qml` | Persistent clipboard via the Go daemon. The daemon runs a native `wlr-data-control` client (watch + serve; no wl-clipboard dependency — all copies route through `clipboard.copyText/copyData/copyFile`); image caches are keyed by `id|hash` |
-| **Media** | `MprisController.qml` | Player identity, capabilities, state, and controls via axctl's `Media.*` RPCs and `media.*` events through `AxctlBackend` |
+| **Media** | `MprisController.qml` | MPRIS D-Bus player control |
 | **Notifications** | `Notifications.qml` | D-Bus notification server with persistence |
 | **System Monitor** | `SystemResources.qml` | CPU, RAM, GPU, temps via Python script |
 | **Compositor** | `AxctlService.qml` | Compositor abstraction. State arrives via `BackendService` subscription to the Go-owned `compositor` service; `dispatch()` is an IPC call to the backend that runs `axctl` one-shots |
@@ -26,7 +26,6 @@ Backend singletons bridging Wayland protocols, CLI tools (nmcli, upower, wpctl, 
 | **Keybinds** | `GlobalShortcuts.qml` | Compositor-level keybind management |
 
 ## CONVENTIONS
-- **Media IPC**: The player requires an axctl daemon with `Media.Info` and `Event.Media*` support. Read `axctl docs ipc-api` and `axctl docs events` before changing the integration.
 - **Singleton pattern**: `pragma Singleton` + `Singleton { id: root }` root component.
 - **System access**: Prefer `Quickshell.Io.Process` with `SplitParser` for line-by-line stdout handling.
 - **Naming**: Properties in camelCase (`wifiEnabled`, `isCharging`). Methods: `update()` for polling, `toggleX()` for booleans. Signals: past-tense or action-based (`initDone`, `discard`).

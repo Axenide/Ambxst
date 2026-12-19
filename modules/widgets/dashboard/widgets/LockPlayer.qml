@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell.Widgets
+import Quickshell.Services.Mpris
 import qs.modules.theme
 import qs.modules.components
 import qs.modules.services
@@ -11,7 +12,9 @@ StyledRect {
     id: lockPlayer
     variant: "bg"
 
-    property bool isPlaying: MprisController.isPlaying
+    property bool isPlaying: MprisController.activePlayer?.playbackState === MprisPlaybackState.Playing
+    property real position: MprisController.activePlayer?.position ?? 0.0
+    property real length: MprisController.activePlayer?.length ?? 1.0
     property bool hasArtwork: (MprisController.activePlayer?.trackArtUrl ?? "") !== ""
     property string wallpaperPath: {
         if (!GlobalStates.wallpaperManager) return "";
@@ -75,6 +78,27 @@ StyledRect {
         }
     }
 
+    Timer {
+        running: lockPlayer.isPlaying && lockPlayer.visible
+        interval: 1000
+        repeat: true
+        onTriggered: {
+            if (!positionSlider.isDragging) {
+                positionSlider.value = lockPlayer.length > 0 ? Math.min(1.0, lockPlayer.position / lockPlayer.length) : 0;
+            }
+            MprisController.activePlayer?.positionChanged();
+        }
+    }
+
+    Connections {
+        target: MprisController.activePlayer
+        function onPositionChanged() {
+            if (!positionSlider.isDragging && MprisController.activePlayer) {
+                positionSlider.value = lockPlayer.length > 0 ? Math.min(1.0, lockPlayer.position / lockPlayer.length) : 0;
+            }
+        }
+    }
+
     Item {
         id: noPlayerContainer
         anchors.fill: parent
@@ -118,6 +142,15 @@ StyledRect {
         visible: MprisController.activePlayer || wallpaperPath !== ""
 
         // Album artwork con botón de play/pause superpuesto
+    Connections {
+        target: MprisController
+        function onActivePlayerChanged() {
+            if (!MprisController.activePlayer) {
+                positionSlider.value = 0;
+            }
+        }
+    }
+
     Item {
 
             Layout.preferredWidth: 64
@@ -279,6 +312,7 @@ StyledRect {
                 }
 
                 PositionSlider {
+                    id: positionSlider
                     Layout.fillWidth: true
                     Layout.preferredHeight: 4
 
@@ -323,9 +357,9 @@ StyledRect {
                         if (MprisController.hasShuffle)
                             return Icons.shuffle;
                         switch (MprisController.loopState) {
-                        case "Track":
+                        case MprisLoopState.Track:
                             return Icons.repeatOnce;
-                        case "Playlist":
+                        case MprisLoopState.Playlist:
                             return Icons.repeat;
                         default:
                             return Icons.shuffle;
@@ -338,7 +372,7 @@ StyledRect {
                     opacity: {
                         if (!(MprisController.shuffleSupported || MprisController.loopSupported))
                             return 0.3;
-                        if (!MprisController.hasShuffle && MprisController.loopState === "None")
+                        if (!MprisController.hasShuffle && MprisController.loopState === MprisLoopState.None)
                             return 0.3;
                         return 1.0;
                     }
@@ -362,11 +396,11 @@ StyledRect {
                         onClicked: {
                             if (MprisController.hasShuffle) {
                                 MprisController.setShuffle(false);
-                                MprisController.setLoopState("Playlist");
-                            } else if (MprisController.loopState === "Playlist") {
-                                MprisController.setLoopState("Track");
-                            } else if (MprisController.loopState === "Track") {
-                                MprisController.setLoopState("None");
+                                MprisController.setLoopState(MprisLoopState.Playlist);
+                            } else if (MprisController.loopState === MprisLoopState.Playlist) {
+                                MprisController.setLoopState(MprisLoopState.Track);
+                            } else if (MprisController.loopState === MprisLoopState.Track) {
+                                MprisController.setLoopState(MprisLoopState.None);
                             } else {
                                 MprisController.setShuffle(true);
                             }

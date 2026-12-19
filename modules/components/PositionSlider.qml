@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.Mpris
 import qs.modules.theme
 import qs.modules.components
 import qs.config
@@ -11,17 +12,20 @@ Item {
 
     required property var player
 
-    readonly property bool isPlaying: player?.isPlaying ?? false
-    readonly property real length: player?.length ?? 0
-    readonly property real progress: length > 0 ? Math.min(1, (player?.position ?? 0) / length) : 0
-
-    onProgressChanged: syncProgress()
-    Component.onCompleted: syncProgress()
-
-    function syncProgress() {
-        if (!slider.isDragging)
-            slider.value = root.progress;
+    onPlayerChanged: {
+        if (!player) {
+            value = 0;
+        }
     }
+
+    property bool isPlaying: player?.playbackState === MprisPlaybackState.Playing
+    property real position: player?.position ?? 0.0
+    property real length: player?.length ?? 1.0
+    property bool hasArtwork: (player?.trackArtUrl ?? "") !== ""
+    // property var playerColors: hasArtwork ? PlayerColors.getColorsForPlayer(player) : null
+
+    property alias value: slider.value
+    property alias isDragging: slider.isDragging
 
     // Propiedades opcionales para sobrescribir colores
     property color customProgressColor: Styling.srItem("overprimary")
@@ -32,6 +36,7 @@ Item {
         id: slider
         anchors.fill: parent
 
+        value: root.length > 0 ? Math.min(1.0, root.position / root.length) : 0
         progressColor: root.useCustomColors ? root.customProgressColor : Styling.srItem("overprimary")
         backgroundColor: root.useCustomColors ? root.customBackgroundColor : Colors.shadow
         wavy: true // Always use CarouselProgress logic
@@ -45,12 +50,9 @@ Item {
         updateOnRelease: true
 
         onValueChanged: {
-            if (isDragging && root.player?.canSeek && root.length > 0)
-                root.player.seek(value * root.length);
-        }
-        onIsDraggingChanged: {
-            if (!isDragging)
-                root.syncProgress();
+            if (isDragging && root.player && root.player.canSeek) {
+                root.player.position = value * root.length;
+            }
         }
     }
 }
