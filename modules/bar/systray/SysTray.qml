@@ -19,9 +19,24 @@ StyledRect {
     property bool vertical: bar.orientation === "vertical"
 
     readonly property var allItems: AxctlSystemTray.items
+    // Pins are keyed on what the app itself publishes (iconName, else title),
+    // never on item.id — that is a D-Bus unique name and changes on every
+    // app restart. This is a heuristic, not an identity: some apps change
+    // those values (openrgb's title tracks its GPU state, NetworkManager
+    // swaps iconName per connection) and two apps can share one, so a pin
+    // is best-effort. Because a stored pin may have been written with
+    // either value, every operation below works on both candidates.
     readonly property var hiddenIds: StateService.systrayHidden
-    readonly property var visibleItems: allItems.filter(item => !hiddenIds.includes(item.id))
-    readonly property var overflowItems: allItems.filter(item => hiddenIds.includes(item.id))
+
+    readonly property var pinKey: AxctlSystemTray.pinKey
+    readonly property var itemForPin: AxctlSystemTray.itemForPin
+
+    function isHidden(item) {
+        return AxctlSystemTray.isPinned(item, root.hiddenIds);
+    }
+
+    readonly property var visibleItems: allItems.filter(item => !root.isHidden(item))
+    readonly property var overflowItems: allItems.filter(item => root.isHidden(item))
 
     // The tray collapses to a chevron-only pill while every icon is in the popup
     readonly property bool hasItems: allItems.length > 0
@@ -64,21 +79,25 @@ StyledRect {
     Layout.preferredWidth: hasItems ? ((vertical ? columnLayout.implicitWidth : rowLayout.implicitWidth) + 16) : 0
     implicitWidth: hasItems ? ((vertical ? columnLayout.implicitWidth : rowLayout.implicitWidth) + 16) : 0
     implicitHeight: hasItems ? ((vertical ? columnLayout.implicitHeight : rowLayout.implicitHeight) + 16) : 0
-
+    
+    //big larry
     // Model mutations are deferred: committing mid-drop would destroy
     // delegates while their drop/click handlers are still on the stack
-    function hideItem(id) {
+    function hideItem(item) {
+        const key = root.pinKey(item);
+        if (!key)
+            return;
         Qt.callLater(() => {
             const current = StateService.systrayHidden ?? [];
-            if (current.includes(id))
+            if (current.includes(key))
                 return;
-            StateService.systrayHidden = [...current, id];
+            StateService.systrayHidden = [...current, key];
         });
     }
 
-    function showItem(id) {
+    function showItem(item) {
         Qt.callLater(() => {
-            StateService.systrayHidden = (StateService.systrayHidden ?? []).filter(entry => entry !== id);
+            StateService.systrayHidden = AxctlSystemTray.unpin(item, StateService.systrayHidden ?? []);
         });
     }
 
@@ -93,9 +112,9 @@ StyledRect {
         keys: ["text/x-ambxst-tray-item"]
 
         onDropped: drop => {
-            const id = drop.getDataAsString("text/x-ambxst-tray-item");
-            if (id && root.hiddenIds.includes(id))
-                root.showItem(id);
+            const item = root.itemForPin(drop.getDataAsString("text/x-ambxst-tray-item"));
+            if (root.isHidden(item))
+                root.showItem(item);
         }
     }
 
@@ -221,13 +240,13 @@ StyledRect {
             keys: ["text/x-ambxst-tray-item"]
 
             onDropped: drop => {
-                const id = drop.getDataAsString("text/x-ambxst-tray-item");
-                if (!id)
+                const item = chevron.tray.itemForPin(drop.getDataAsString("text/x-ambxst-tray-item"));
+                if (!item)
                     return;
-                if (chevron.tray.hiddenIds.includes(id))
-                    chevron.tray.showItem(id);
+                if (chevron.tray.isHidden(item))
+                    chevron.tray.showItem(item);
                 else
-                    chevron.tray.hideItem(id);
+                    chevron.tray.hideItem(item);
             }
         }
     }
@@ -301,9 +320,9 @@ StyledRect {
             keys: ["text/x-ambxst-tray-item"]
 
             onDropped: drop => {
-                const id = drop.getDataAsString("text/x-ambxst-tray-item");
-                if (id && !root.hiddenIds.includes(id))
-                    root.hideItem(id);
+                const item = root.itemForPin(drop.getDataAsString("text/x-ambxst-tray-item"));
+                if (!root.isHidden(item))
+                    root.hideItem(item);
             }
         }
 

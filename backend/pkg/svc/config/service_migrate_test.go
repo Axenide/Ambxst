@@ -119,5 +119,48 @@ func TestMigrateIdempotent(t *testing.T) {
 	}
 }
 
+func TestMigratePrunesDeadTrayPinIDs(t *testing.T) {
+	s := newTestService(t)
+	writeStates(t, s, map[string]any{
+		"systrayHidden": []any{
+			":1.28/org/ayatana/NotificationItem/nm_applet",
+			"nm-applet",
+			":1.36/StatusNotifierItem",
+			"steam",
+		},
+	})
+	if err := s.MigrateStates(); err != nil {
+		t.Fatal(err)
+	}
+	got := readStates(t, s)["systrayHidden"].([]any)
+	want := []string{"nm-applet", "steam"}
+	if len(got) != len(want) {
+		t.Fatalf("expected %v, got %v", want, got)
+	}
+	for i, entry := range want {
+		if got[i] != entry {
+			t.Fatalf("expected %v, got %v", want, got)
+		}
+	}
+}
+
+func TestMigrateKeepsTrayPinsWithoutUniqueIDs(t *testing.T) {
+	s := newTestService(t)
+	pins := []any{"steam", "blueman", "vesktop_status_icon_1"}
+	writeStates(t, s, map[string]any{"systrayHidden": pins})
+	if err := s.MigrateStates(); err != nil {
+		t.Fatal(err)
+	}
+	got := readStates(t, s)["systrayHidden"].([]any)
+	if len(got) != len(pins) {
+		t.Fatalf("expected pins to be untouched, got %v", got)
+	}
+	for i := range pins {
+		if got[i] != pins[i] {
+			t.Fatalf("expected pins to be untouched, got %v", got)
+		}
+	}
+}
+
 // touch ensures filepath import is used even if test file changes.
 var _ = filepath.Join

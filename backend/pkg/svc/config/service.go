@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"ambxst/backend/pkg/ipc"
@@ -44,6 +45,7 @@ func (s *Service) Register(srv *ipc.Server) {
 //
 //	nightLight (legacy bool) → nightlight.active (only if nightlight missing)
 //	animStyleSpeeds         → removed (no longer read)
+//	systrayHidden           → D-Bus unique-name entries pruned (see below)
 func (s *Service) MigrateStates() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -78,6 +80,28 @@ func (s *Service) MigrateStates() error {
 		if _, ok := doc[k]; ok {
 			delete(doc, k)
 			changed = true
+		}
+	}
+
+	// systrayHidden used to store tray ids that were D-Bus unique names
+	// (":1.36/StatusNotifierItem"). Those die with the process and can never
+	// match again, so they only accumulate. Entries without the leading ":"
+	// are app-published names and stay.
+	if raw, ok := doc["systrayHidden"]; ok {
+		if list, isList := raw.([]any); isList {
+			kept := make([]any, 0, len(list))
+			pruned := false
+			for _, entry := range list {
+				if name, isStr := entry.(string); isStr && strings.HasPrefix(name, ":") {
+					pruned = true
+					continue
+				}
+				kept = append(kept, entry)
+			}
+			if pruned {
+				doc["systrayHidden"] = kept
+				changed = true
+			}
 		}
 	}
 
