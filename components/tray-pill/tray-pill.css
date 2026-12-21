@@ -22,7 +22,7 @@
   background: currentColor;
   -webkit-mask: url("../../vendor/phosphor/assets/bold/caret-down-bold.svg") center / contain no-repeat;
   mask: url("../../vendor/phosphor/assets/bold/caret-down-bold.svg") center / contain no-repeat;
-  transition: transform 180ms ease;
+  transition: transform 100ms ease;
 }
 .tray-toggle[aria-expanded="true"] {
   color: #fff;
