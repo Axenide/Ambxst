@@ -573,7 +573,23 @@
     if (event.key === 'Escape') closeMenu();
   }
 
-  function morphMenu(items, item, button) {
+  function menuPosition(rect, inHiddenPopup, width, height) {
+    const right = Math.max(4, window.innerWidth - rect.right);
+    if (!inHiddenPopup) return { right, top: pill.getBoundingClientRect().bottom + 4 };
+    const popup = hiddenPopupEl.getBoundingClientRect();
+    if (popup.left < width + 8) return { right, top: popup.bottom + 4 };
+    return {
+      right: window.innerWidth - popup.left + 4,
+      top: Math.max(4, Math.min(rect.top, window.innerHeight - height - 4)),
+    };
+  }
+
+  function placeMenu(menu, { right, top }) {
+    menu.style.right = `${right}px`;
+    menu.style.top = `${top}px`;
+  }
+
+  function morphMenu(items, item, rect, inHiddenPopup) {
     const menu = openMenuEl;
     clearTimeout(menu._resizeTimer);
     clearTimeout(menu._lifecycleTimer);
@@ -582,7 +598,6 @@
     menu.classList.remove('is-opening', 'is-visible', 'is-closing');
     const oldRect = menu.getBoundingClientRect();
     const oldRight = window.innerWidth - oldRect.right;
-    const rect = button.getBoundingClientRect();
     const oldContent = [...menu.children].filter((child) => !child.hasAttribute('data-highlight-surface'));
     if (reduceMotion.matches) {
       oldContent.forEach((element) => element.remove());
@@ -590,8 +605,7 @@
       menu.style.width = '';
       menu.style.height = '';
       menu.style.overflow = '';
-      menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
-      menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
+      placeMenu(menu, menuPosition(rect, inHiddenPopup, menu.offsetWidth, menu.offsetHeight));
       return;
     }
     oldContent.forEach((element) => {
@@ -610,6 +624,9 @@
     const layerRect = layer.getBoundingClientRect();
     const newWidth = layerRect.width;
     const newHeight = layerRect.height;
+    const style = getComputedStyle(menu);
+    const targetWidth = Math.max(parseFloat(style.minWidth), Math.min(parseFloat(style.maxWidth), newWidth));
+    const position = menuPosition(rect, inHiddenPopup, targetWidth, newHeight);
     layer.style.inset = '0';
     layer.style.width = '';
     layer.style.transition = 'none';
@@ -628,8 +645,7 @@
       menu._morphFrame = 0;
       menu.style.width = `${newWidth}px`;
       menu.style.height = `${newHeight}px`;
-      menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
-      menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
+      placeMenu(menu, position);
       layer.style.opacity = '1';
       layer.removeAttribute('aria-hidden');
       layer.inert = false;
@@ -677,7 +693,7 @@
       return;
     }
     if (switching && openMenuEl) {
-      morphMenu(data.items, item, button);
+      morphMenu(data.items, item, rect, Boolean(anchorRect));
       openMenuTrayId = item.id;
       return;
     }
@@ -687,20 +703,9 @@
     menu.dataset.highlightStickyHover = '';
     menu.setAttribute('role', 'menu');
     buildMenuItems(menu, data.items, item.id);
-    menu.style.top = `${pill.getBoundingClientRect().bottom + 4}px`;
-    menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
     if (!reduceMotion.matches) menu.classList.add('is-opening');
     document.body.append(menu);
-    if (anchorRect) {
-      const popupRect = hiddenPopupEl.getBoundingClientRect();
-      const menuWidth = menu.offsetWidth;
-      if (popupRect.left >= menuWidth + 8) {
-        menu.style.right = `${window.innerWidth - popupRect.left + 4}px`;
-        menu.style.top = `${Math.max(4, Math.min(rect.top, window.innerHeight - menu.offsetHeight - 4))}px`;
-      } else {
-        menu.style.top = `${popupRect.bottom + 4}px`;
-      }
-    }
+    placeMenu(menu, menuPosition(rect, Boolean(anchorRect), menu.offsetWidth, menu.offsetHeight));
     if (!reduceMotion.matches) {
       void menu.offsetWidth;
       requestAnimationFrame(() => menu.classList.add('is-visible'));
@@ -802,6 +807,7 @@
     hiddenGridEl.className = 'tray-hidden-grid';
     hiddenGridEl.dataset.trayHiddenGrid = '';
     hiddenGridEl.addEventListener('contextmenu', onHiddenItemContextMenu);
+    hiddenGridEl.addEventListener('pointerover', onMenuItemPointerOver);
     hiddenScrollEl.append(hiddenGridEl);
     hiddenPopupEl.append(hiddenScrollEl);
     hiddenPopupEl.addEventListener('pointerdown', onDragPointerDown);
@@ -998,6 +1004,15 @@
     if (item) openMenu(item, button, false, button.getBoundingClientRect());
   }
 
+  function onMenuItemPointerOver(event) {
+    if (!openMenuEl || drag?.started) return;
+    const button = event.target.closest('[data-tray-id]');
+    if (!button || button.contains(event.relatedTarget) || button.dataset.trayId === openMenuTrayId) return;
+    const item = currentItems.find((candidate) => candidate.id === button.dataset.trayId);
+    const anchor = button.hasAttribute('data-tray-hidden-item') ? button.getBoundingClientRect() : null;
+    if (item) openMenu(item, button, true, anchor);
+  }
+
   function onDragPointerDown(event) {
     if (event.button !== 0 || drag) return;
     const target = event.target instanceof Element ? event.target : null;
@@ -1182,13 +1197,7 @@
     updateHiddenPopupMask();
   });
 
-  pill.addEventListener('pointerover', (event) => {
-    if (!openMenuEl) return;
-    const button = event.target.closest('[data-tray-id]');
-    if (!button || button.dataset.trayId === openMenuTrayId) return;
-    const item = currentItems.find((candidate) => candidate.id === button.dataset.trayId);
-    if (item) openMenu(item, button, true);
-  });
+  pill.addEventListener('pointerover', onMenuItemPointerOver);
 
   pill.addEventListener('contextmenu', (event) => {
     const button = event.target.closest('[data-tray-id]');
