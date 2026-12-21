@@ -16,7 +16,7 @@ MouseArea {
     required property var bar
     required property var item
 
-    // Overflow wiring — only set for instances living inside the popup
+    // Overflow 
     property bool inOverflow: false
     property var overflowPopupRef: null
 
@@ -46,7 +46,7 @@ MouseArea {
     // pointer, so bar ↔ popup transfers need no coordinate work
     Drag.dragType: Drag.Automatic
     Drag.mimeData: {
-        "text/x-ambxst-tray-item": root.item?.id ?? ""
+        "text/x-ambxst-tray-item": AxctlSystemTray.pinKey(root.item)
     }
     Drag.supportedActions: Qt.MoveAction
     Drag.hotSpot.x: trayItemSize / 2
