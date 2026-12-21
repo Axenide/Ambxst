@@ -31,6 +31,10 @@
     persistedPlayer = localStorage.getItem(LAST_PLAYER_KEY);
   } catch {}
   let missingPolls = 0;
+  // Fallbacks chosen while this restore is pending stay unpersisted until the deadline.
+  const STARTUP_RESTORE_MS = 5000;
+  let pendingRestorePlayer = persistedPlayer;
+  let startupRestoreDeadline = 0;
   const persistSelectedPlayer = () => {
     persistedPlayer = selectedPlayer;
     try {
@@ -293,6 +297,7 @@
       if (!Array.isArray(names) || !names.length) return;
       selectedPlayer = names[(names.indexOf(selectedPlayer) + 1) % names.length];
       missingPolls = 0;
+      pendingRestorePlayer = null;
       persistSelectedPlayer();
     } catch {
       return;
@@ -366,25 +371,41 @@
           return result.status === 'fulfilled' ? result.value : null;
         };
         let chosen = null;
-        if (selectedPlayer && names.includes(selectedPlayer)) {
+        let persistChosen = false;
+        if (pendingRestorePlayer && !startupRestoreDeadline) {
+          startupRestoreDeadline = performance.now() + STARTUP_RESTORE_MS;
+        }
+        const restoreExpired = pendingRestorePlayer && performance.now() >= startupRestoreDeadline;
+        if (pendingRestorePlayer && names.includes(pendingRestorePlayer)) {
+          chosen = pendingRestorePlayer;
+          pendingRestorePlayer = null;
+          persistChosen = true;
+          missingPolls = 0;
+        } else if (selectedPlayer && names.includes(selectedPlayer)) {
           chosen = selectedPlayer;
           missingPolls = 0;
+          if (restoreExpired) {
+            pendingRestorePlayer = null;
+            persistChosen = true;
+          }
         } else if (selectedPlayer && missingPolls < 2) {
           missingPolls += 1;
           return;
         }
         if (!chosen) {
           missingPolls = 0;
-          if (persistedPlayer && names.includes(persistedPlayer)) {
+          if (restoreExpired) pendingRestorePlayer = null;
+          if (!pendingRestorePlayer && persistedPlayer && names.includes(persistedPlayer)) {
             chosen = persistedPlayer;
           } else {
             const playingIndex = statuses.findIndex((result) => result.status === 'fulfilled' && result.value === 'Playing');
             chosen = playingIndex >= 0 ? names[playingIndex] : names[0];
           }
+          persistChosen = !pendingRestorePlayer;
         }
-        if (chosen !== selectedPlayer) {
+        if (chosen !== selectedPlayer || persistChosen) {
           selectedPlayer = chosen;
-          persistSelectedPlayer();
+          if (persistChosen) persistSelectedPlayer();
         }
         const [metadataResult, positionResult, infoResult] = await Promise.allSettled([
           mediaRequest('Media.Metadata', { player: chosen }),
