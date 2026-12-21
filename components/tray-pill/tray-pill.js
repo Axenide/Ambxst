@@ -5,7 +5,7 @@
   const dismissEl = document.querySelector('[data-tray-dismiss]');
   let armedByTray = false;
   const armTrayKeyboard = () => {
-    if (document.querySelector('[data-notch]')?.classList.contains('is-expanded')) return;
+    if (armedByTray || document.querySelector('[data-notch]')?.classList.contains('is-expanded')) return;
     armedByTray = true;
     window.axtml?.call('armKeyboard', { band: 2 })?.catch?.(() => {});
   };
@@ -516,7 +516,7 @@
   }
   function closeMenuVisual(immediate) {
     menuSwitchToken += 1;
-    releaseTrayKeyboard();
+    if (!hiddenPopupOpen) releaseTrayKeyboard();
     if (immediate) document.querySelectorAll('.tray-menu:not(.tray-submenu).is-closing').forEach((menu) => {
       clearTimeout(menu._lifecycleTimer);
       menu.remove();
@@ -650,14 +650,17 @@
   }
 
   async function openMenu(item, button, switching = false, anchorRect = null) {
-    if (hiddenPopupOpen) closeHiddenPopup(true);
+    if (!anchorRect && hiddenPopupOpen) {
+      closeHiddenPopup(true);
+      switching = false;
+    }
     if (!switching) closeMenuVisual(true);
     const token = ++menuSwitchToken;
     let data = null;
     try {
       data = await mediaRequest('Tray.Menu', { id: item.id });
     } catch {}
-    if (token !== menuSwitchToken) return;
+    if (token !== menuSwitchToken || (anchorRect && !hiddenPopupOpen)) return;
     const rect = anchorRect || button.getBoundingClientRect();
     if (!data?.items?.length) {
       if (switching) {
@@ -688,6 +691,16 @@
     menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
     if (!reduceMotion.matches) menu.classList.add('is-opening');
     document.body.append(menu);
+    if (anchorRect) {
+      const popupRect = hiddenPopupEl.getBoundingClientRect();
+      const menuWidth = menu.offsetWidth;
+      if (popupRect.left >= menuWidth + 8) {
+        menu.style.right = `${window.innerWidth - popupRect.left + 4}px`;
+        menu.style.top = `${Math.max(4, Math.min(rect.top, window.innerHeight - menu.offsetHeight - 4))}px`;
+      } else {
+        menu.style.top = `${popupRect.bottom + 4}px`;
+      }
+    }
     if (!reduceMotion.matches) {
       void menu.offsetWidth;
       requestAnimationFrame(() => menu.classList.add('is-visible'));
@@ -939,6 +952,7 @@
     toggleButton?.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', onHiddenPopupOutsidePointerDown, true);
     document.removeEventListener('keydown', onHiddenPopupKeyDown, true);
+    if (openMenuEl) closeMenu();
     syncDismissLayer();
     releaseTrayKeyboard();
     if (!hiddenPopupEl) return;
@@ -962,12 +976,12 @@
     if (!hiddenPopupOpen) return;
     const target = event.target;
     if (!(target instanceof Node)) return;
-    if (hiddenPopupEl?.contains(target) || pill.contains(target)) return;
+    if (hiddenPopupEl?.contains(target) || pill.contains(target) || openMenuEl?.contains(target)) return;
     closeHiddenPopup();
   }
 
   function onHiddenPopupKeyDown(event) {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || openMenuEl) return;
     if (drag) {
       cancelDrag();
       return;
