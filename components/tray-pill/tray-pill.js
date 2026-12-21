@@ -817,9 +817,10 @@
   }
 
   function hiddenColumnCount(count) {
+    if (!count) return 3;
     if (count > 16) return 5;
     if (count > 9) return 4;
-    return 3;
+    return Math.min(3, count);
   }
 
   function hideTrayItem(id) {
