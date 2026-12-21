@@ -798,8 +798,14 @@
     if (!hiddenPopupEl || hiddenPopupEl.hidden) return;
     const rect = pill.getBoundingClientRect();
     const top = rect.bottom + 4;
+    const anchor = toggleButton || pill;
+    const anchorRect = anchor.getBoundingClientRect();
     hiddenPopupEl.style.top = `${top}px`;
-    hiddenPopupEl.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+    hiddenPopupEl.style.right = '';
+    const width = hiddenPopupEl.getBoundingClientRect().width;
+    const center = anchorRect.left + anchorRect.width / 2;
+    const left = Math.max(4, Math.min(window.innerWidth - width - 4, center - width / 2));
+    hiddenPopupEl.style.left = `${Math.round(left)}px`;
     hiddenPopupEl.style.setProperty('--tray-hidden-max-height', `${Math.max(36, Math.floor(window.innerHeight - top - 8 - 12))}px`);
   }
 
