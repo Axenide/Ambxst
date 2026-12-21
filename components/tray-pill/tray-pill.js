@@ -15,12 +15,47 @@
     window.axtml?.call('releaseKeyboard')?.catch?.(() => {});
   };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const toggleButton = pill.querySelector('[data-tray-toggle]');
+  const HIDDEN_STORAGE_KEY = 'ambxst:tray-hidden';
+  const HIDDEN_FADE_LIMIT = 24;
+  const HIDDEN_DRAG_THRESHOLD = 5;
   const iconPathCache = new Map();
   let currentItems = [];
   let renderedSignature = '';
+  let renderedVisibleSignature = '';
+  let renderedHiddenIds = [];
+  let hiddenIds = loadHiddenIds();
+  let hiddenPopupEl = null;
+  let hiddenScrollEl = null;
+  let hiddenGridEl = null;
+  let hiddenPopupOpen = false;
+  let hiddenPopupToken = 0;
+  let hiddenPopupOpenTimer = 0;
+  let hiddenPopupCloseTimer = 0;
+  let drag = null;
+  let suppressClick = false;
   let openMenuEl = null;
   let openMenuTrayId = null;
   let refreshPromise = null;
+
+  function loadHiddenIds() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(HIDDEN_STORAGE_KEY) || '[]');
+      return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string' && id) : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function saveHiddenIds() {
+    try {
+      localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify([...hiddenIds]));
+    } catch {}
+  }
+
+  const itemLabel = (item) => item.toolTipTitle || item.title || 'Tray item';
+  const itemSignature = (item) => [item.id, item.iconPath || '', item.iconName || '', item.title || '', item.toolTipTitle || '', item.status || ''];
+  const pointInRect = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
   const mediaRequest = async (method, params = {}) => {
     if (!window.axctlRequest) throw new Error('axctl unavailable');
@@ -481,7 +516,6 @@
   }
   function closeMenuVisual(immediate) {
     menuSwitchToken += 1;
-    if (dismissEl) dismissEl.hidden = true;
     releaseTrayKeyboard();
     if (immediate) document.querySelectorAll('.tray-menu:not(.tray-submenu).is-closing').forEach((menu) => {
       clearTimeout(menu._lifecycleTimer);
@@ -492,6 +526,7 @@
     openMenuTrayId = null;
     document.removeEventListener('pointerdown', onMenuOutsidePointerDown, true);
     document.removeEventListener('keydown', onMenuKeyDown, true);
+    syncDismissLayer();
     if (closingMenu) {
       if (immediate || reduceMotion.matches) closingMenu.remove();
       else {
@@ -615,6 +650,7 @@
   }
 
   async function openMenu(item, button, switching = false) {
+    if (hiddenPopupOpen) closeHiddenPopup(true);
     if (!switching) closeMenuVisual(true);
     const token = ++menuSwitchToken;
     let data = null;
@@ -659,31 +695,40 @@
     }
     openMenuEl = menu;
     openMenuTrayId = item.id;
-    if (dismissEl) dismissEl.hidden = false;
+    syncDismissLayer();
     armTrayKeyboard();
     document.addEventListener('pointerdown', onMenuOutsidePointerDown, true);
     document.addEventListener('keydown', onMenuKeyDown, true);
     menu.querySelector('.tray-menu-item:not(:disabled)')?.focus({ preventScroll: true });
   }
 
+  function syncDismissLayer() {
+    if (dismissEl) dismissEl.hidden = !(openMenuEl || hiddenPopupOpen);
+  }
+
   function renderItems(items) {
-    const signature = JSON.stringify(items.map((item) => [item.id, item.iconPath || '', item.iconName || '', item.title || '', item.toolTipTitle || '', item.status || '']));
+    const signature = JSON.stringify(items.map(itemSignature));
     if (signature === renderedSignature) return;
     renderedSignature = signature;
     currentItems = items;
-    pill.hidden = items.length === 0;
     if (openMenuTrayId && !items.some((item) => item.id === openMenuTrayId)) closeMenu();
-    const tokenByButton = [];
+    renderTray();
+  }
+
+  function renderVisibleItems(items) {
+    const signature = JSON.stringify(items.map(itemSignature));
+    if (signature === renderedVisibleSignature) return;
+    renderedVisibleSignature = signature;
     itemsEl.replaceChildren();
     for (const item of items) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'toolbar-button tray-button';
       button.dataset.trayId = item.id;
-      button.setAttribute('aria-label', item.toolTipTitle || item.title || 'Tray item');
+      const label = itemLabel(item);
+      button.setAttribute('aria-label', label);
       button.title = item.toolTipTitle || item.title || '';
       button._iconToken = 1;
-      tokenByButton.push(button);
       button.addEventListener('click', async () => {
         const rect = button.getBoundingClientRect();
         try {
@@ -693,6 +738,7 @@
             y: Math.round(rect.top + rect.height / 2),
           });
         } catch {}
+        closeHiddenPopup();
       });
       button.addEventListener('auxclick', async (event) => {
         if (event.button !== 1) return;
@@ -704,10 +750,352 @@
             y: Math.round(rect.top + rect.height / 2),
           });
         } catch {}
+        closeHiddenPopup();
       });
       itemsEl.append(button);
       attachIcon(button, item, 1);
     }
+  }
+
+  function renderTray(newHiddenId = null) {
+    if (!currentItems.length) {
+      cancelDrag();
+      closeHiddenPopup(true);
+    }
+    pill.hidden = currentItems.length === 0;
+    renderVisibleItems(currentItems.filter((item) => !hiddenIds.has(item.id)));
+    if (hiddenPopupOpen) {
+      renderHiddenPopup(newHiddenId);
+      positionHiddenPopup();
+      updateHiddenPopupMask();
+    }
+  }
+
+  function ensureHiddenPopup() {
+    if (hiddenPopupEl) return;
+    hiddenPopupEl = document.createElement('div');
+    hiddenPopupEl.className = 'tray-hidden-popup ax-top';
+    hiddenPopupEl.id = 'tray-hidden-popup';
+    hiddenPopupEl.dataset.trayHiddenPopup = '';
+    hiddenPopupEl.setAttribute('role', 'group');
+    hiddenPopupEl.setAttribute('aria-label', 'Hidden tray icons');
+    hiddenPopupEl.tabIndex = -1;
+    hiddenPopupEl.hidden = true;
+    hiddenScrollEl = document.createElement('div');
+    hiddenScrollEl.className = 'tray-hidden-scroll';
+    hiddenScrollEl.dataset.trayHiddenScroll = '';
+    hiddenScrollEl.addEventListener('scroll', updateHiddenPopupMask, { passive: true });
+    hiddenGridEl = document.createElement('div');
+    hiddenGridEl.className = 'tray-hidden-grid';
+    hiddenGridEl.dataset.trayHiddenGrid = '';
+    hiddenScrollEl.append(hiddenGridEl);
+    hiddenPopupEl.append(hiddenScrollEl);
+    hiddenPopupEl.addEventListener('pointerdown', onDragPointerDown);
+    document.body.append(hiddenPopupEl);
+  }
+
+  function positionHiddenPopup() {
+    if (!hiddenPopupEl || hiddenPopupEl.hidden) return;
+    const rect = pill.getBoundingClientRect();
+    const top = rect.bottom + 4;
+    hiddenPopupEl.style.top = `${top}px`;
+    hiddenPopupEl.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+    hiddenPopupEl.style.setProperty('--tray-hidden-max-height', `${Math.max(36, Math.floor(window.innerHeight - top - 8 - 12))}px`);
+  }
+
+  function updateHiddenPopupMask() {
+    if (!hiddenScrollEl) return;
+    const maxScroll = Math.max(0, hiddenScrollEl.scrollHeight - hiddenScrollEl.clientHeight);
+    hiddenScrollEl.style.setProperty('--fade-top', `${Math.min(HIDDEN_FADE_LIMIT, Math.max(0, hiddenScrollEl.scrollTop))}px`);
+    hiddenScrollEl.style.setProperty('--fade-bottom', `${Math.min(HIDDEN_FADE_LIMIT, Math.max(0, maxScroll - hiddenScrollEl.scrollTop))}px`);
+  }
+
+  function hiddenColumnCount(count) {
+    if (count > 16) return 5;
+    if (count > 9) return 4;
+    return 3;
+  }
+
+  function hideTrayItem(id) {
+    if (hiddenIds.has(id) || !currentItems.some((item) => item.id === id)) return;
+    hiddenIds.add(id);
+    saveHiddenIds();
+    renderTray(id);
+  }
+
+  function showTrayItem(id) {
+    if (!hiddenIds.has(id)) return;
+    hiddenIds.delete(id);
+    saveHiddenIds();
+    renderTray();
+  }
+
+  function showTrayItemFromDrop(id) {
+    if (!hiddenIds.has(id)) return;
+    closeHiddenPopup();
+    hiddenIds.delete(id);
+    saveHiddenIds();
+    renderTray();
+  }
+
+  function renderHiddenPopup(newId = null) {
+    if (!hiddenPopupEl) return;
+    const hidden = currentItems.filter((item) => hiddenIds.has(item.id));
+    hiddenPopupEl.style.setProperty('--tray-hidden-cols', String(hiddenColumnCount(hidden.length)));
+    hiddenPopupEl.dataset.trayHiddenCount = String(hidden.length);
+    hiddenGridEl.replaceChildren();
+    if (!hidden.length) {
+      const empty = document.createElement('div');
+      empty.className = 'tray-hidden-empty';
+      empty.dataset.trayHiddenEmpty = '';
+      const icon = document.createElement('span');
+      icon.className = 'tray-hidden-empty-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('p');
+      text.textContent = 'Drop icons here to hide them';
+      empty.append(icon, text);
+      hiddenGridEl.append(empty);
+    } else {
+      for (const item of hidden) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tray-hidden-item';
+        button.dataset.trayHiddenItem = '';
+        button.dataset.trayId = item.id;
+        const label = itemLabel(item);
+        button.setAttribute('aria-label', `Show ${label}`);
+        button.title = label;
+        button._iconToken = 1;
+        if (newId && item.id === newId && !renderedHiddenIds.includes(item.id)) button.classList.add('is-entering');
+        button.addEventListener('click', () => showTrayItem(item.id));
+        attachIcon(button, item, 1);
+        hiddenGridEl.append(button);
+      }
+    }
+    renderedHiddenIds = hidden.map((item) => item.id);
+  }
+
+  function hideHiddenPopupNow() {
+    ++hiddenPopupToken;
+    clearTimeout(hiddenPopupOpenTimer);
+    clearTimeout(hiddenPopupCloseTimer);
+    hiddenPopupOpenTimer = 0;
+    hiddenPopupCloseTimer = 0;
+    if (!hiddenPopupEl) return;
+    hiddenPopupEl.hidden = true;
+    hiddenPopupEl.classList.remove('is-opening', 'is-visible', 'is-closing', 'is-drop-target', 'is-dragging');
+    hiddenPopupEl.inert = false;
+    hiddenPopupEl.removeAttribute('aria-hidden');
+  }
+
+  function openHiddenPopup() {
+    if (hiddenPopupOpen || !currentItems.length) return;
+    closeMenuVisual(true);
+    ensureHiddenPopup();
+    hideHiddenPopupNow();
+    const token = ++hiddenPopupToken;
+    hiddenPopupOpen = true;
+    toggleButton?.setAttribute('aria-expanded', 'true');
+    if (!reduceMotion.matches) hiddenPopupEl.classList.add('is-opening');
+    hiddenPopupEl.hidden = false;
+    renderHiddenPopup();
+    positionHiddenPopup();
+    updateHiddenPopupMask();
+    syncDismissLayer();
+    armTrayKeyboard();
+    document.addEventListener('pointerdown', onHiddenPopupOutsidePointerDown, true);
+    document.addEventListener('keydown', onHiddenPopupKeyDown, true);
+    if (!reduceMotion.matches) {
+      void hiddenPopupEl.offsetWidth;
+      requestAnimationFrame(() => {
+        if (token !== hiddenPopupToken || !hiddenPopupOpen) return;
+        hiddenPopupEl.classList.add('is-visible');
+      });
+      hiddenPopupOpenTimer = setTimeout(() => {
+        hiddenPopupEl.classList.remove('is-opening', 'is-visible');
+      }, 160);
+    }
+    if (hiddenPopupEl.querySelector('.tray-hidden-item')) hiddenPopupEl.focus({ preventScroll: true });
+  }
+
+  function closeHiddenPopup(immediate = false) {
+    if (!hiddenPopupOpen) {
+      if (immediate) hideHiddenPopupNow();
+      return;
+    }
+    cancelDrag();
+    hiddenPopupOpen = false;
+    ++hiddenPopupToken;
+    clearTimeout(hiddenPopupOpenTimer);
+    hiddenPopupOpenTimer = 0;
+    toggleButton?.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', onHiddenPopupOutsidePointerDown, true);
+    document.removeEventListener('keydown', onHiddenPopupKeyDown, true);
+    syncDismissLayer();
+    releaseTrayKeyboard();
+    if (!hiddenPopupEl) return;
+    if (hiddenPopupEl.contains(document.activeElement)) toggleButton?.focus({ preventScroll: true });
+    if (immediate || reduceMotion.matches) {
+      hideHiddenPopupNow();
+      return;
+    }
+    clearTimeout(hiddenPopupCloseTimer);
+    hiddenPopupEl.classList.remove('is-opening', 'is-visible', 'is-drop-target', 'is-dragging');
+    hiddenPopupEl.classList.add('is-closing');
+    hiddenPopupEl.inert = true;
+    hiddenPopupEl.setAttribute('aria-hidden', 'true');
+    void hiddenPopupEl.offsetWidth;
+    hiddenPopupCloseTimer = setTimeout(() => {
+      hideHiddenPopupNow();
+    }, 150);
+  }
+
+  function onHiddenPopupOutsidePointerDown(event) {
+    if (!hiddenPopupOpen) return;
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    if (hiddenPopupEl?.contains(target) || pill.contains(target)) return;
+    closeHiddenPopup();
+  }
+
+  function onHiddenPopupKeyDown(event) {
+    if (event.key !== 'Escape') return;
+    if (drag) {
+      cancelDrag();
+      return;
+    }
+    if (!hiddenPopupOpen) return;
+    closeHiddenPopup();
+  }
+
+  function onDragPointerDown(event) {
+    if (event.button !== 0 || drag) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    let button = null;
+    let source = '';
+    if (hiddenPopupEl?.contains(target)) {
+      button = target.closest('.tray-hidden-item');
+      if (!button) return;
+      source = 'hidden';
+    } else if (pill.contains(target)) {
+      if (!hiddenPopupOpen) return;
+      button = target.closest('.tray-button[data-tray-id]');
+      if (!button) return;
+      source = 'visible';
+    } else return;
+    const trayId = button.dataset.trayId;
+    if (!trayId) return;
+    suppressClick = false;
+    drag = {
+      pointerId: event.pointerId,
+      trayId,
+      source,
+      button,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: event.clientX,
+      y: event.clientY,
+      started: false,
+      over: null,
+      ghost: null,
+    };
+    window.addEventListener('pointermove', onDragPointerMove, true);
+    window.addEventListener('pointerup', onDragPointerUp, true);
+    window.addEventListener('pointercancel', onDragPointerCancel, true);
+  }
+
+  function beginDrag() {
+    drag.started = true;
+    drag.over = null;
+    const ghost = document.createElement('div');
+    ghost.className = 'tray-drag-ghost ax-top';
+    ghost.setAttribute('aria-hidden', 'true');
+    for (const node of drag.button.childNodes) ghost.append(node.cloneNode(true));
+    drag.ghost = ghost;
+    document.body.append(ghost);
+    document.body.classList.add('is-tray-dragging');
+    drag.button.classList.add('is-drag-source');
+    hiddenPopupEl?.classList.add('is-dragging');
+  }
+
+  function updateDragTarget() {
+    if (!drag?.started) return;
+    let over = null;
+    if (drag.source === 'visible') {
+      if (hiddenPopupOpen && hiddenPopupEl && pointInRect(hiddenPopupEl.getBoundingClientRect(), drag.x, drag.y)) over = 'popup';
+    } else if (!pill.hidden && pointInRect(pill.getBoundingClientRect(), drag.x, drag.y)) {
+      over = 'pill';
+    }
+    if (over === drag.over) return;
+    drag.over = over;
+    hiddenPopupEl?.classList.toggle('is-drop-target', over === 'popup');
+    pill.classList.toggle('is-drop-target', over === 'pill');
+  }
+
+  function onDragPointerMove(event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    if (!drag.started) {
+      const dx = drag.x - drag.startX;
+      const dy = drag.y - drag.startY;
+      if (dx * dx + dy * dy < HIDDEN_DRAG_THRESHOLD * HIDDEN_DRAG_THRESHOLD) return;
+      beginDrag();
+    }
+    drag.ghost.style.transform = `translate3d(${drag.x - 14}px, ${drag.y - 14}px, 0)`;
+    updateDragTarget();
+  }
+
+  function detachDragListeners() {
+    window.removeEventListener('pointermove', onDragPointerMove, true);
+    window.removeEventListener('pointerup', onDragPointerUp, true);
+    window.removeEventListener('pointercancel', onDragPointerCancel, true);
+  }
+
+  function clearDragVisuals(info) {
+    info.ghost?.remove();
+    info.button.classList.remove('is-drag-source');
+    document.body.classList.remove('is-tray-dragging');
+    hiddenPopupEl?.classList.remove('is-dragging', 'is-drop-target');
+    pill.classList.remove('is-drop-target');
+  }
+
+  function finishDrag(suppress) {
+    if (!drag) return;
+    const info = drag;
+    drag = null;
+    detachDragListeners();
+    clearDragVisuals(info);
+    if (!suppress) return;
+    suppressClick = true;
+    setTimeout(() => {
+      suppressClick = false;
+    }, 0);
+  }
+
+  function cancelDrag() {
+    finishDrag(true);
+  }
+
+  function onDragPointerUp(event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (drag.started) {
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      updateDragTarget();
+    }
+    const info = drag;
+    const target = info.over;
+    finishDrag(info.started);
+    if (!info.started || !currentItems.some((item) => item.id === info.trayId)) return;
+    if (info.source === 'visible' && target === 'popup') hideTrayItem(info.trayId);
+    else if (info.source === 'hidden' && target === 'pill') showTrayItemFromDrop(info.trayId);
+  }
+
+  function onDragPointerCancel(event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    cancelDrag();
   }
 
   let wheelAccumulator = 0;
@@ -733,9 +1121,34 @@
     { passive: false },
   );
 
-  dismissEl?.addEventListener('click', closeMenu);
+  dismissEl?.addEventListener('click', () => {
+    if (openMenuEl) closeMenu();
+    if (hiddenPopupOpen) closeHiddenPopup();
+  });
   window.addEventListener('axtmlKeyboardGrabCleared', () => {
     if (openMenuEl) closeMenu();
+    if (hiddenPopupOpen) closeHiddenPopup();
+  });
+
+  pill.addEventListener('pointerdown', onDragPointerDown);
+  toggleButton?.addEventListener('click', () => {
+    if (hiddenPopupOpen) closeHiddenPopup();
+    else openHiddenPopup();
+  });
+  window.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+  window.addEventListener('resize', () => {
+    if (!hiddenPopupOpen) return;
+    positionHiddenPopup();
+    updateHiddenPopupMask();
   });
 
   pill.addEventListener('pointerover', (event) => {
@@ -778,7 +1191,11 @@
     else if (message.method === 'Event.TrayItemRemoved' && params.id) renderItems(currentItems.filter((item) => item.id !== params.id));
     else refresh();
   });
-  window.addEventListener('blur', closeMenu);
+  window.addEventListener('blur', () => {
+    cancelDrag();
+    closeMenu();
+    closeHiddenPopup();
+  });
 
   refresh();
   setInterval(refresh, 2000);
