@@ -573,14 +573,10 @@
     if (event.key === 'Escape') closeMenu();
   }
 
-  function menuPosition(rect, inHiddenPopup, width, height) {
-    const right = Math.max(4, window.innerWidth - rect.right);
-    if (!inHiddenPopup) return { right, top: pill.getBoundingClientRect().bottom + 4 };
-    const popup = hiddenPopupEl.getBoundingClientRect();
-    if (popup.left < width + 8) return { right, top: popup.bottom + 4 };
+  function menuPosition(rect, inHiddenPopup) {
     return {
-      right: window.innerWidth - popup.left + 4,
-      top: Math.max(4, Math.min(rect.top, window.innerHeight - height - 4)),
+      right: Math.max(4, window.innerWidth - rect.right),
+      top: (inHiddenPopup ? rect.bottom : pill.getBoundingClientRect().bottom) + 4,
     };
   }
 
@@ -605,7 +601,7 @@
       menu.style.width = '';
       menu.style.height = '';
       menu.style.overflow = '';
-      placeMenu(menu, menuPosition(rect, inHiddenPopup, menu.offsetWidth, menu.offsetHeight));
+      placeMenu(menu, menuPosition(rect, inHiddenPopup));
       return;
     }
     oldContent.forEach((element) => {
@@ -624,9 +620,7 @@
     const layerRect = layer.getBoundingClientRect();
     const newWidth = layerRect.width;
     const newHeight = layerRect.height;
-    const style = getComputedStyle(menu);
-    const targetWidth = Math.max(parseFloat(style.minWidth), Math.min(parseFloat(style.maxWidth), newWidth));
-    const position = menuPosition(rect, inHiddenPopup, targetWidth, newHeight);
+    const position = menuPosition(rect, inHiddenPopup);
     layer.style.inset = '0';
     layer.style.width = '';
     layer.style.transition = 'none';
@@ -705,7 +699,7 @@
     buildMenuItems(menu, data.items, item.id);
     if (!reduceMotion.matches) menu.classList.add('is-opening');
     document.body.append(menu);
-    placeMenu(menu, menuPosition(rect, Boolean(anchorRect), menu.offsetWidth, menu.offsetHeight));
+    placeMenu(menu, menuPosition(rect, Boolean(anchorRect)));
     if (!reduceMotion.matches) {
       void menu.offsetWidth;
       requestAnimationFrame(() => menu.classList.add('is-visible'));
