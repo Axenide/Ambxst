@@ -46,7 +46,7 @@ MouseArea {
     // pointer, so bar ↔ popup transfers need no coordinate work
     Drag.dragType: Drag.Automatic
     Drag.mimeData: {
-        "text/x-ambxst-tray-item": (root.item?.iconName || root.item?.title || "")
+        "text/x-ambxst-tray-item": AxctlSystemTray.pinKey(root.item)
     }
     Drag.supportedActions: Qt.MoveAction
     Drag.hotSpot.x: trayItemSize / 2

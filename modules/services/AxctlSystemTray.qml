@@ -73,10 +73,13 @@ Singleton {
     }
 
     // The drop payload carries pinKey(item); map it back to the live item so
-    // its other candidate can be restored too.
+    // its other candidate can be restored too. Matches either candidate, not
+    // just the preferred one: the payload is captured when the drag starts,
+    // and an app that publishes an iconName in between would otherwise miss,
+    // leaving the drop with no item and doing nothing.
     function itemForPin(key) {
         if (!key) return null;
-        return root.items.find(entry => root.pinKey(entry) === key) || null;
+        return root.items.find(entry => root.pinKeys(entry).includes(key)) || null;
     }
 
     function mapItem(item, paths) {
