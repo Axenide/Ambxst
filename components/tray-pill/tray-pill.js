@@ -573,14 +573,14 @@
     if (event.key === 'Escape') closeMenu();
   }
 
-  function menuPosition(rect, inHiddenPopup, width, height) {
+  function menuPosition(rect, besideHiddenPopup, width, height) {
     const right = Math.max(4, window.innerWidth - rect.right);
-    if (!inHiddenPopup) return { right, top: pill.getBoundingClientRect().bottom + 4 };
+    if (!besideHiddenPopup) return { right, top: pill.getBoundingClientRect().bottom + 4 };
     const popup = hiddenPopupEl.getBoundingClientRect();
     if (popup.left < width + 8) return { right, top: popup.bottom + 4 };
     return {
       right: window.innerWidth - popup.left + 4,
-      top: Math.max(4, Math.min(rect.top, window.innerHeight - height - 4)),
+      top: Math.max(4, Math.min(Math.max(popup.top, rect.top), window.innerHeight - height - 4)),
     };
   }
 
@@ -589,7 +589,7 @@
     menu.style.top = `${top}px`;
   }
 
-  function morphMenu(items, item, rect, inHiddenPopup) {
+  function morphMenu(items, item, rect) {
     const menu = openMenuEl;
     clearTimeout(menu._resizeTimer);
     clearTimeout(menu._lifecycleTimer);
@@ -605,7 +605,7 @@
       menu.style.width = '';
       menu.style.height = '';
       menu.style.overflow = '';
-      placeMenu(menu, menuPosition(rect, inHiddenPopup, menu.offsetWidth, menu.offsetHeight));
+      placeMenu(menu, menuPosition(rect, hiddenPopupOpen, menu.offsetWidth, menu.offsetHeight));
       return;
     }
     oldContent.forEach((element) => {
@@ -626,7 +626,7 @@
     const newHeight = layerRect.height;
     const style = getComputedStyle(menu);
     const targetWidth = Math.max(parseFloat(style.minWidth), Math.min(parseFloat(style.maxWidth), newWidth));
-    const position = menuPosition(rect, inHiddenPopup, targetWidth, newHeight);
+    const position = menuPosition(rect, hiddenPopupOpen, targetWidth, newHeight);
     layer.style.inset = '0';
     layer.style.width = '';
     layer.style.transition = 'none';
@@ -666,10 +666,7 @@
   }
 
   async function openMenu(item, button, switching = false, anchorRect = null) {
-    if (!anchorRect && hiddenPopupOpen) {
-      closeHiddenPopup(true);
-      switching = false;
-    }
+    if (!switching && !anchorRect && hiddenPopupOpen) closeHiddenPopup(true);
     if (!switching) closeMenuVisual(true);
     const token = ++menuSwitchToken;
     let data = null;
@@ -693,7 +690,7 @@
       return;
     }
     if (switching && openMenuEl) {
-      morphMenu(data.items, item, rect, Boolean(anchorRect));
+      morphMenu(data.items, item, rect);
       openMenuTrayId = item.id;
       return;
     }
