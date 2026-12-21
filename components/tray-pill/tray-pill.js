@@ -649,7 +649,7 @@
     }, 220);
   }
 
-  async function openMenu(item, button, switching = false) {
+  async function openMenu(item, button, switching = false, anchorRect = null) {
     if (hiddenPopupOpen) closeHiddenPopup(true);
     if (!switching) closeMenuVisual(true);
     const token = ++menuSwitchToken;
@@ -658,7 +658,7 @@
       data = await mediaRequest('Tray.Menu', { id: item.id });
     } catch {}
     if (token !== menuSwitchToken) return;
-    const rect = button.getBoundingClientRect();
+    const rect = anchorRect || button.getBoundingClientRect();
     if (!data?.items?.length) {
       if (switching) {
         closeMenu();
@@ -788,6 +788,7 @@
     hiddenGridEl = document.createElement('div');
     hiddenGridEl.className = 'tray-hidden-grid';
     hiddenGridEl.dataset.trayHiddenGrid = '';
+    hiddenGridEl.addEventListener('contextmenu', onHiddenItemContextMenu);
     hiddenScrollEl.append(hiddenGridEl);
     hiddenPopupEl.append(hiddenScrollEl);
     hiddenPopupEl.addEventListener('pointerdown', onDragPointerDown);
@@ -975,6 +976,14 @@
     closeHiddenPopup();
   }
 
+  function onHiddenItemContextMenu(event) {
+    const button = event.target.closest('[data-tray-hidden-item]');
+    if (!button) return;
+    event.preventDefault();
+    const item = currentItems.find((candidate) => candidate.id === button.dataset.trayId);
+    if (item) openMenu(item, button, false, button.getBoundingClientRect());
+  }
+
   function onDragPointerDown(event) {
     if (event.button !== 0 || drag) return;
     const target = event.target instanceof Element ? event.target : null;
@@ -1007,9 +1016,10 @@
       over: null,
       ghost: null,
     };
-    window.addEventListener('pointermove', onDragPointerMove, true);
-    window.addEventListener('pointerup', onDragPointerUp, true);
-    window.addEventListener('pointercancel', onDragPointerCancel, true);
+    // AXTML normalizes pointer coordinates in document capture before these listeners.
+    document.addEventListener('pointermove', onDragPointerMove, true);
+    document.addEventListener('pointerup', onDragPointerUp, true);
+    document.addEventListener('pointercancel', onDragPointerCancel, true);
   }
 
   function beginDrag() {
@@ -1055,9 +1065,9 @@
   }
 
   function detachDragListeners() {
-    window.removeEventListener('pointermove', onDragPointerMove, true);
-    window.removeEventListener('pointerup', onDragPointerUp, true);
-    window.removeEventListener('pointercancel', onDragPointerCancel, true);
+    document.removeEventListener('pointermove', onDragPointerMove, true);
+    document.removeEventListener('pointerup', onDragPointerUp, true);
+    document.removeEventListener('pointercancel', onDragPointerCancel, true);
   }
 
   function clearDragVisuals(info) {
