@@ -1026,7 +1026,7 @@
   }
 
   function onMenuItemPointerOver(event) {
-    if (!openMenuEl || drag?.started) return;
+    if (!openMenuEl || hiddenPopupOpen || drag?.started) return;
     const button = event.target.closest('[data-tray-id]');
     if (!button || button.contains(event.relatedTarget) || button.dataset.trayId === openMenuTrayId) return;
     const item = currentItems.find((candidate) => candidate.id === button.dataset.trayId);
