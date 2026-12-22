@@ -582,13 +582,13 @@
     };
   }
 
-  function hiddenMenuPosition(rect, width, height) {
+  function popupMenuPosition(rect, width, height) {
     const popup = hiddenPopupEl.getBoundingClientRect();
     const right = Math.max(4, window.innerWidth - rect.right);
     if (popup.left < width + 8) return { right, top: popup.bottom + 4 };
     return {
       right: window.innerWidth - popup.left + 4,
-      top: Math.max(4, Math.min(rect.top, window.innerHeight - height - 4)),
+      top: Math.max(4, Math.min(Math.max(rect.top, popup.top), window.innerHeight - height - 4)),
     };
   }
 
@@ -597,7 +597,7 @@
     menu.style.top = `${top}px`;
   }
 
-  function morphMenu(items, item, rect, inHiddenPopup) {
+  function morphMenu(items, item, rect, besidePopup) {
     const menu = openMenuEl;
     clearTimeout(menu._resizeTimer);
     clearTimeout(menu._lifecycleTimer);
@@ -613,7 +613,7 @@
       menu.style.width = '';
       menu.style.height = '';
       menu.style.overflow = '';
-      placeMenu(menu, inHiddenPopup ? hiddenMenuPosition(rect, menu.offsetWidth, menu.offsetHeight) : menuPosition(rect));
+      placeMenu(menu, besidePopup ? popupMenuPosition(rect, menu.offsetWidth, menu.offsetHeight) : menuPosition(rect));
       return;
     }
     oldContent.forEach((element) => {
@@ -633,10 +633,10 @@
     const newWidth = layerRect.width;
     const newHeight = layerRect.height;
     let position = menuPosition(rect);
-    if (inHiddenPopup) {
+    if (besidePopup) {
       const style = getComputedStyle(menu);
       const width = Math.max(parseFloat(style.minWidth), Math.min(parseFloat(style.maxWidth), newWidth));
-      position = hiddenMenuPosition(rect, width, newHeight);
+      position = popupMenuPosition(rect, width, newHeight);
     }
     layer.style.inset = '0';
     layer.style.width = '';
@@ -717,7 +717,7 @@
     buildMenuItems(menu, data.items, item.id);
     if (!reduceMotion.matches) menu.classList.add('is-opening');
     document.body.append(menu);
-    placeMenu(menu, anchorRect ? hiddenMenuPosition(rect, menu.offsetWidth, menu.offsetHeight) : menuPosition(rect));
+    placeMenu(menu, anchorRect ? popupMenuPosition(rect, menu.offsetWidth, menu.offsetHeight) : menuPosition(rect));
     if (!reduceMotion.matches) {
       void menu.offsetWidth;
       requestAnimationFrame(() => menu.classList.add('is-visible'));
@@ -1228,7 +1228,9 @@
       closeMenu();
       return;
     }
-    if (item) openMenu(item, button);
+    if (!item) return;
+    const switchingFromPopup = Boolean(hiddenPopupOpen && openMenuEl);
+    openMenu(item, button, switchingFromPopup, switchingFromPopup ? button.getBoundingClientRect() : null);
   });
 
   function refresh() {
