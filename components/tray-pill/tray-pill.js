@@ -568,6 +568,7 @@
     }
   }
   function onMenuOutsidePointerDown(event) {
+    if (event.button === 2 && event.target.closest('[data-tray-hidden-item]')) return;
     if (openMenuEl && !openMenuEl.contains(event.target) && !pill.contains(event.target)) closeMenu();
   }
   function onMenuKeyDown(event) {
@@ -581,13 +582,13 @@
     };
   }
 
-  function hiddenMenuPosition(menu, rect) {
+  function hiddenMenuPosition(rect, width, height) {
     const popup = hiddenPopupEl.getBoundingClientRect();
     const right = Math.max(4, window.innerWidth - rect.right);
-    if (popup.left < menu.offsetWidth + 8) return { right, top: popup.bottom + 4 };
+    if (popup.left < width + 8) return { right, top: popup.bottom + 4 };
     return {
       right: window.innerWidth - popup.left + 4,
-      top: Math.max(4, Math.min(rect.top, window.innerHeight - menu.offsetHeight - 4)),
+      top: Math.max(4, Math.min(rect.top, window.innerHeight - height - 4)),
     };
   }
 
@@ -596,7 +597,7 @@
     menu.style.top = `${top}px`;
   }
 
-  function morphMenu(items, item, rect) {
+  function morphMenu(items, item, rect, inHiddenPopup) {
     const menu = openMenuEl;
     clearTimeout(menu._resizeTimer);
     clearTimeout(menu._lifecycleTimer);
@@ -612,7 +613,7 @@
       menu.style.width = '';
       menu.style.height = '';
       menu.style.overflow = '';
-      placeMenu(menu, menuPosition(rect));
+      placeMenu(menu, inHiddenPopup ? hiddenMenuPosition(rect, menu.offsetWidth, menu.offsetHeight) : menuPosition(rect));
       return;
     }
     oldContent.forEach((element) => {
@@ -631,7 +632,12 @@
     const layerRect = layer.getBoundingClientRect();
     const newWidth = layerRect.width;
     const newHeight = layerRect.height;
-    const position = menuPosition(rect);
+    let position = menuPosition(rect);
+    if (inHiddenPopup) {
+      const style = getComputedStyle(menu);
+      const width = Math.max(parseFloat(style.minWidth), Math.min(parseFloat(style.maxWidth), newWidth));
+      position = hiddenMenuPosition(rect, width, newHeight);
+    }
     layer.style.inset = '0';
     layer.style.width = '';
     layer.style.transition = 'none';
@@ -686,7 +692,7 @@
     if (!data?.items?.length) {
       if (switching) {
         closeMenu();
-        return;
+        if (!anchorRect) return;
       }
       try {
         await mediaRequest('Tray.ContextMenu', {
@@ -698,8 +704,9 @@
       return;
     }
     if (switching && openMenuEl) {
-      morphMenu(data.items, item, rect);
+      morphMenu(data.items, item, rect, Boolean(anchorRect));
       openMenuTrayId = item.id;
+      syncHiddenMenuHighlight();
       return;
     }
     const menu = document.createElement('div');
@@ -710,7 +717,7 @@
     buildMenuItems(menu, data.items, item.id);
     if (!reduceMotion.matches) menu.classList.add('is-opening');
     document.body.append(menu);
-    placeMenu(menu, anchorRect ? hiddenMenuPosition(menu, rect) : menuPosition(rect));
+    placeMenu(menu, anchorRect ? hiddenMenuPosition(rect, menu.offsetWidth, menu.offsetHeight) : menuPosition(rect));
     if (!reduceMotion.matches) {
       void menu.offsetWidth;
       requestAnimationFrame(() => menu.classList.add('is-visible'));
@@ -1013,7 +1020,9 @@
     if (!button) return;
     event.preventDefault();
     const item = currentItems.find((candidate) => candidate.id === button.dataset.trayId);
-    if (item) openMenu(item, button, false, button.getBoundingClientRect());
+    if (!item) return;
+    if (openMenuTrayId === item.id) return;
+    openMenu(item, button, Boolean(openMenuEl), button.getBoundingClientRect());
   }
 
   function onMenuItemPointerOver(event) {
