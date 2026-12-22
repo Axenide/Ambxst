@@ -142,7 +142,8 @@ body.is-tray-dragging * {
 .tray-hidden-item:hover {
   background: rgb(var(--shell-foreground-rgb) / 14%);
 }
-.tray-hidden-item:focus-visible {
+.tray-hidden-item:focus-visible,
+.tray-hidden-item.is-context-open {
   background: rgb(var(--shell-foreground-rgb) / 20%);
   color: #fff;
 }
