@@ -677,10 +677,8 @@
   }
 
   async function openMenu(item, button, switching = false, anchorRect = null) {
-    if (!anchorRect && hiddenPopupOpen) {
-      closeHiddenPopup(true);
-      switching = false;
-    }
+    const switchingFromPopup = !anchorRect && hiddenPopupOpen;
+    if (switchingFromPopup) closeHiddenPopup(true, switching);
     if (!switching) closeMenuVisual(true);
     const token = ++menuSwitchToken;
     let data = null;
@@ -692,7 +690,7 @@
     if (!data?.items?.length) {
       if (switching) {
         closeMenu();
-        if (!anchorRect) return;
+        if (!anchorRect && !switchingFromPopup) return;
       }
       try {
         await mediaRequest('Tray.ContextMenu', {
@@ -964,7 +962,7 @@
     if (hiddenPopupEl.querySelector('.tray-hidden-item')) hiddenPopupEl.focus({ preventScroll: true });
   }
 
-  function closeHiddenPopup(immediate = false) {
+  function closeHiddenPopup(immediate = false, preserveMenu = false) {
     if (!hiddenPopupOpen) {
       if (immediate) hideHiddenPopupNow();
       return;
@@ -977,9 +975,9 @@
     toggleButton?.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', onHiddenPopupOutsidePointerDown, true);
     document.removeEventListener('keydown', onHiddenPopupKeyDown, true);
-    if (openMenuEl) closeMenu();
+    if (openMenuEl && !preserveMenu) closeMenu();
     syncDismissLayer();
-    releaseTrayKeyboard();
+    if (!openMenuEl) releaseTrayKeyboard();
     if (!hiddenPopupEl) return;
     if (hiddenPopupEl.contains(document.activeElement)) toggleButton?.focus({ preventScroll: true });
     if (immediate || reduceMotion.matches) {
@@ -1026,7 +1024,7 @@
   }
 
   function onMenuItemPointerOver(event) {
-    if (!openMenuEl || hiddenPopupOpen || drag?.started) return;
+    if (!openMenuEl || hiddenPopupOpen || hiddenIds.has(openMenuTrayId) || drag?.started) return;
     const button = event.target.closest('[data-tray-id]');
     if (!button || button.contains(event.relatedTarget) || button.dataset.trayId === openMenuTrayId) return;
     const item = currentItems.find((candidate) => candidate.id === button.dataset.trayId);
@@ -1230,7 +1228,7 @@
     }
     if (!item) return;
     const switchingFromPopup = Boolean(hiddenPopupOpen && openMenuEl);
-    openMenu(item, button, switchingFromPopup, switchingFromPopup ? button.getBoundingClientRect() : null);
+    openMenu(item, button, switchingFromPopup);
   });
 
   function refresh() {
