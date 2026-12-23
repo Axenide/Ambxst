@@ -118,6 +118,7 @@
 .widgets-pane .music-controls .play-button { width: 24px; height: 16px; border: 0; border-radius: 0; background: transparent; color: var(--shell-foreground); font-size: 10px; }
 .music-card { display: grid; }
 .album-art { position: relative; background: linear-gradient(140deg,#aeb4b5 0%,#e2e2dc 40%,#58636c 68%,#d9d8d0 100%); }
+.album-art:has(.player-art-img.is-loaded) { background: none; }
 .player-source-button { position: absolute; right: 0; bottom: 0; z-index: 1; display: grid; width: 24px; height: 24px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #c5ff00; color: #152000; font-size: 11px; cursor: pointer; }
 .player-source-button:focus-visible { box-shadow: 0 0 0 2px var(--shell-foreground); }
 .player-source-button:disabled { opacity: .35; cursor: default; }
