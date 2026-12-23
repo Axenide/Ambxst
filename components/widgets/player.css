@@ -3,7 +3,7 @@
   --music-row-gap: 8px;
 }
 .widgets-pane .music-card { display: grid; grid-template-columns: calc(var(--widget-unit) - var(--player-bar-height) - var(--music-row-gap)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 24px var(--player-bar-height); column-gap: 16px; row-gap: var(--music-row-gap); }
-.widgets-pane .album-art { grid-row: 1 / 3; grid-column: 1; width: calc(var(--widget-unit) - var(--player-bar-height) - var(--music-row-gap)); height: calc(var(--widget-unit) - var(--player-bar-height) - var(--music-row-gap)); border-radius: calc(var(--shell-radius-base) * 1.5); }
+.widgets-pane .album-art { grid-row: 1 / 3; grid-column: 1; width: calc(var(--widget-unit) - var(--player-bar-height) - var(--music-row-gap)); height: calc(var(--widget-unit) - var(--player-bar-height) - var(--music-row-gap)); overflow: hidden; border-radius: calc(var(--shell-radius-base) * 1.5); }
 .widgets-pane .track-info { grid-row: 1 / 3; grid-column: 2; align-self: stretch; justify-content: center; gap: 2px; min-width: 0; white-space: nowrap; padding-bottom: 16px; }
 .widgets-pane .track-info strong,
 .widgets-pane .track-info span,
