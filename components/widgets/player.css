@@ -121,7 +121,7 @@
 .player-source-button { position: absolute; right: 0; bottom: 0; z-index: 1; display: grid; width: 24px; height: 24px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #c5ff00; color: #152000; font-size: 11px; cursor: pointer; }
 .player-source-button:focus-visible { box-shadow: 0 0 0 2px var(--shell-foreground); }
 .player-source-button:disabled { opacity: .35; cursor: default; }
-.player-art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; visibility: hidden; }
+.player-art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; clip-path: inset(0 round calc(var(--shell-radius-base) * 1.5)); visibility: hidden; }
 .player-art-img.is-loaded { visibility: visible; }
 .transport-button:disabled { opacity: .35; cursor: default; }
 .music-card.is-appearing { animation: player-appear 240ms ease-out; }
