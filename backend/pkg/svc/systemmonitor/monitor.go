@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // StaticInfo is the one-time detected hardware info.
@@ -68,6 +69,9 @@ type Monitor struct {
 	gpuInfo   []GPUInfo
 	diskTypes map[string]string
 	updateMS  int
+
+	nvidiaMu sync.Mutex
+	nvidia   map[string]*nvidiaState // by PCI ID
 }
 
 func NewMonitor(disks []string, updateMS int) *Monitor {
@@ -387,15 +391,7 @@ func (m *Monitor) sampleGPU() (usages []float64, temps []int) {
 		u, t := 0.0, -1
 		switch g.Vendor {
 		case "nvidia":
-			if g.PowerPath != "" {
-				data, err := os.ReadFile(g.PowerPath)
-				if err == nil && strings.TrimSpace(string(data)) != "active" {
-					usages = append(usages, 0.0)
-					temps = append(temps, -1)
-					continue
-				}
-			}
-			u, t = nvidiaQuery(g.PCIID)
+			u, t = m.sampleNvidia(g, time.Now(), nvidiaQuery)
 		case "amd":
 			if data, err := os.ReadFile(filepath.Join("/sys/class/drm", g.Card, "device/gpu_busy_percent")); err == nil {
 				u, _ = strconv.ParseFloat(strings.TrimSpace(string(data)), 64)
