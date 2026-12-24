@@ -152,7 +152,7 @@
         grouped.push(windowInfo);
         windowsByWorkspace.set(workspaceNumber, grouped);
       }
-      if ((windowInfo.is_focused || windowInfo.metadata?.focused) && windowInfo.app_id) {
+      if (windowInfo.is_focused && windowInfo.app_id) {
         const focusedWorkspace = parseNumber(windowInfo.workspace_id);
         if (Number.isFinite(focusedWorkspace)) lastFocusedByWorkspace.set(focusedWorkspace, windowInfo.app_id);
       }

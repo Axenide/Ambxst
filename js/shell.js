@@ -248,8 +248,7 @@
   }
   const updateCompactFocusedWindowIcon = async (windows) => {
     if (!compactIconSlot) return;
-    const focused = windows?.find((window) => window.is_focused)
-      ?? windows?.find((window) => window.metadata?.focused);
+    const focused = windows?.find((window) => window.is_focused);
     const appId = focused?.app_id || '';
     if (appId === compactIconAppId) return;
     compactIconAppId = appId;
