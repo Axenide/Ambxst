@@ -63,10 +63,10 @@ QtObject {
                         scale: m.scale,
                         refresh_rate: m.refresh_rate,
                         focused: m.is_focused,
-                        x: m.metadata ? m.metadata.x : 0,
-                        y: m.metadata ? m.metadata.y : 0,
+                        x: m.x || 0,
+                        y: m.y || 0,
                         transform: m.metadata ? m.metadata.transform : 0,
-                        activeWorkspace: m.metadata ? { id: m.metadata.active_workspace } : null
+                        activeWorkspace: (m.active_workspace !== undefined && m.active_workspace !== null) ? { id: m.active_workspace } : null
                     }))
                     Qt.callLater(() => {
                         root.monitors = normalized;
@@ -113,8 +113,8 @@ QtObject {
                         workspace_id: c.workspace_id,
                         pinned: c.metadata ? c.metadata.pinned : false,
                         workspace: { id: c.workspace_id },
-                        at: [c.metadata ? c.metadata.x : 0, c.metadata ? c.metadata.y : 0],
-                        size: [c.metadata ? c.metadata.width : 0, c.metadata ? c.metadata.height : 0]
+                        at: [c.x || 0, c.y || 0],
+                        size: [c.width || 0, c.height || 0]
                     }))
 
                     var filteredClients = normalizedClients.filter(c => {
