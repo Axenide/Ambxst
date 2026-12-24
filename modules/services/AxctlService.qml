@@ -166,7 +166,7 @@ Singleton {
                     id: id,
                     name: name || String(id),
                     identity: identity,
-                    monitor: String(ws.monitor_id ?? metadata.monitor_id ?? ""),
+                    monitor: String(ws.monitor_id ?? ""),
                     active: ws.is_active,
                     layout: String(metadata.layout ?? ""),
                     windows: 0
@@ -199,10 +199,10 @@ Singleton {
                         workspaceOnMonitor(ws) && (ws.identity === identity || ws.name === identity || ws.name === name || String(ws.id) === identity)
                     );
                 };
-                const activeWorkspace = findWorkspace(metadata.active_workspace)
+                const activeWorkspace = findWorkspace(mon.active_workspace)
                     || mappedWorkspaces.find(ws => workspaceOnMonitor(ws) && ws.active)
-                    || (metadata.active_workspace !== undefined && metadata.active_workspace !== null && String(metadata.active_workspace) !== ""
-                        ? root.workspaceRef(metadata.active_workspace)
+                    || (mon.active_workspace !== undefined && mon.active_workspace !== null && String(mon.active_workspace) !== ""
+                        ? root.workspaceRef(mon.active_workspace)
                         : null);
                 const visibleWorkspace = findWorkspace(metadata.visible_workspace)
                     || (metadata.visible_workspace !== undefined && metadata.visible_workspace !== null && String(metadata.visible_workspace) !== ""
@@ -218,8 +218,8 @@ Singleton {
                     logicalHeight: mon.logical_height || 0,
                     refreshRate: mon.refresh_rate,
                     scale: mon.scale,
-                    x: metadata.x || 0,
-                    y: metadata.y || 0,
+                    x: mon.x || 0,
+                    y: mon.y || 0,
                     transform: Number(metadata.transform ?? 0),
                     overviewOpen: metadata.overview_open === undefined
                         ? Array.isArray(metadata.active_tags) && metadata.active_tags.some(tag => Number(tag) === 0)
