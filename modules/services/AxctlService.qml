@@ -126,7 +126,7 @@ Singleton {
                 const workspaceName = root.workspaceName(workspaceState ? (workspaceState.name || workspaceState.id) : rawWorkspaceId);
                 const parsedWorkspaceId = Number(workspaceName);
                 const workspaceId = Number.isFinite(parsedWorkspaceId) ? parsedWorkspaceId : (parseInt(workspaceName) || 0);
-                const monitorId = String(metadata.monitor_id ?? metadata.monitor ?? "");
+                const monitorId = String(win.monitor_id ?? "");
                 const existing = existingClients.find(c => c.address === win.id);
                 const prevFocus = existing && existing.focusHistoryID !== undefined ? existing.focusHistoryID : 999999;
                 const newFocus = win.is_focused ? (existing && existing.is_focused ? prevFocus : --root.focusHistoryCounter) : prevFocus;
@@ -141,8 +141,8 @@ Singleton {
                     hidden: win.is_hidden,
                     visible: metadata.is_visible === undefined ? undefined : Boolean(metadata.is_visible),
                     mapped: true,
-                    at: [metadata.x || 0, metadata.y || 0],
-                    size: [metadata.width || 0, metadata.height || 0],
+                    at: [win.x || 0, win.y || 0],
+                    size: [win.width || 0, win.height || 0],
                     xwayland: metadata.xwayland || false,
                     is_focused: win.is_focused || false,
                     focusHistoryID: newFocus
