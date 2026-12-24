@@ -1,25 +1,29 @@
 package axmon
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // Fixtures mirror live `axctl monitor list` from a scale-2 eDP-2
 // (2880x1800 physical → 1440x900 logical) next to a scale-1 DP-2.
 // Width/height are physical pixels, x/y are logical pixels, and current
-// axctl reports the explicit logical extents.
+// axctl reports the explicit logical extents. Position comes from the
+// typed top-level x/y fields; transform stays in metadata.
 func testMonitors() []Monitor {
 	return []Monitor{
 		{Name: "eDP-2", Width: 2880, Height: 1800, LogicalW: 1440, LogicalH: 900, Scale: 2, IsFocused: true,
-			Metadata: map[string]interface{}{"x": float64(0), "y": float64(0), "transform": float64(0)}},
-		{Name: "DP-2", Width: 1920, Height: 1080, LogicalW: 1920, LogicalH: 1080, Scale: 1,
-			Metadata: map[string]interface{}{"x": float64(1440), "y": float64(0), "transform": float64(0)}},
+			Metadata: map[string]interface{}{"transform": float64(0)}},
+		{Name: "DP-2", Width: 1920, Height: 1080, LogicalW: 1920, LogicalH: 1080, Scale: 1, PosX: 1440,
+			Metadata: map[string]interface{}{"transform": float64(0)}},
 	}
 }
 
 // Rotated output: Hyprland reports the transformed (swapped) physical
 // size and logical extents divide by scale the same way.
 func rotatedMonitor() Monitor {
-	return Monitor{Name: "HDMI-A-1", Width: 1080, Height: 1920, LogicalW: 540, LogicalH: 960, Scale: 2,
-		Metadata: map[string]interface{}{"x": float64(3360), "y": float64(0), "transform": float64(1)}}
+	return Monitor{Name: "HDMI-A-1", Width: 1080, Height: 1920, LogicalW: 540, LogicalH: 960, Scale: 2, PosX: 3360,
+		Metadata: map[string]interface{}{"transform": float64(1)}}
 }
 
 // Legacy fixture: pre-logical-field axctl on niri already reports
@@ -28,9 +32,22 @@ func rotatedMonitor() Monitor {
 func legacyMonitors() []Monitor {
 	return []Monitor{
 		{Name: "DP-1", Width: 1440, Height: 900, Scale: 2, IsFocused: true,
-			Metadata: map[string]interface{}{"x": float64(0), "y": float64(0), "transform": float64(0)}},
-		{Name: "DP-2", Width: 1920, Height: 1080, Scale: 1,
-			Metadata: map[string]interface{}{"x": float64(1440), "y": float64(0), "transform": float64(0)}},
+			Metadata: map[string]interface{}{"transform": float64(0)}},
+		{Name: "DP-2", Width: 1920, Height: 1080, Scale: 1, PosX: 1440,
+			Metadata: map[string]interface{}{"transform": float64(0)}},
+	}
+}
+
+func TestTypedPositionJSON(t *testing.T) {
+	var m Monitor
+	if err := json.Unmarshal([]byte(`{"name":"DP-2","x":1440,"width":1920,"height":1080,"metadata":{"transform":1}}`), &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.X() != 1440 || m.Y() != 0 {
+		t.Fatalf("typed position: got %d,%d", m.X(), m.Y())
+	}
+	if m.Transform() != 1 {
+		t.Fatalf("transform: got %d", m.Transform())
 	}
 }
 

@@ -18,21 +18,19 @@ type Monitor struct {
 	LogicalH  int                    `json:"logical_height"`
 	Scale     float64                `json:"scale"`
 	IsFocused bool                   `json:"is_focused"`
-	Metadata  map[string]interface{} `json:"metadata,omitempty"`
+	// PosX/PosY are the typed top-level position fields; axctl omits
+	// them when the value is 0 or unknown, so 0 covers both cases.
+	PosX     int                    `json:"x,omitempty"`
+	PosY     int                    `json:"y,omitempty"`
+	Metadata map[string]interface{} `json:"metadata,omitempty"`
 }
 
 func (m Monitor) X() int {
-	if v, ok := m.Metadata["x"].(float64); ok {
-		return int(v)
-	}
-	return 0
+	return m.PosX
 }
 
 func (m Monitor) Y() int {
-	if v, ok := m.Metadata["y"].(float64); ok {
-		return int(v)
-	}
-	return 0
+	return m.PosY
 }
 
 func (m Monitor) Transform() int {
