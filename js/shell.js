@@ -596,7 +596,7 @@ sys.stdout.write(json.dumps(out))
       const result = await window.axtml?.call('execRun', {
         cmd: ['python3', '-c', ICON_BATCH_SCRIPT],
         stdin: JSON.stringify(paths),
-        timeoutMs: 10000,
+        timeoutMs: 3000,
         maxBytes: 16 << 20,
       });
       if (result?.code === 0) parsed = JSON.parse(String(result.stdout || '{}'));
