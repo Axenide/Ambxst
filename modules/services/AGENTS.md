@@ -10,7 +10,7 @@ Backend singletons bridging Wayland protocols, CLI tools (nmcli, upower, wpctl, 
 | **Network/WiFi** | `NetworkService.qml` | `nmcli` wrapper. WiFi scanning, connection, status |
 | **Battery/Power** | `Battery.qml` | UPower integration. Percentage, charging state, time remaining |
 | **Bluetooth** | `BluetoothService.qml` | Device listing, connect/disconnect |
-| **Brightness** | `Brightness.qml` | Per-monitor brightness via `brightnessctl` |
+| **Brightness** | `Brightness.qml` | Per-monitor brightness via axctl native sysfs/DDC-CI through `AxctlBackend` (daemon-coalesced writes, no external tools required) |
 | **AI Assistant** | `Ai.qml` + `ai/strategies/` | Multi-provider (OpenAI, Gemini, Mistral). Strategy pattern |
 | **Clipboard** | `ClipboardService.qml` | Persistent clipboard via the Go daemon. The daemon runs a native `wlr-data-control` client (watch + serve; no wl-clipboard dependency — all copies route through `clipboard.copyText/copyData/copyFile`); image caches are keyed by `id|hash` |
 | **Media** | `MprisController.qml` | MPRIS D-Bus player control |
