@@ -5,19 +5,20 @@ pragma ComponentBehavior: Bound
 // License: GPLv3
 
 import Quickshell
-import Quickshell.Io
 import qs.modules.services
 import QtQuick
 
 /**
- * For managing brightness of monitors. Supports both brightnessctl and ddcutil.
+ * Brightness via axctl: native sysfs/DDC-CI, no external tools required.
+ * The axctl daemon coalesces rapid writes per device and emits one
+ * brightness.changed event per successful hardware apply.
  */
 Singleton {
     id: root
 
     signal brightnessChanged(real value, var screen)
 
-    property var ddcMonitors: []
+    property var devices: []
     readonly property list<BrightnessMonitor> monitors: Quickshell.screens.map(screen => monitorComp.createObject(root, {
             screen
         }))
@@ -27,8 +28,8 @@ Singleton {
     property var suspendConnections: Connections {
         target: SuspendManager
         function onWakingUp() {
-            // Re-initialize monitors on wake with a delay
-            ddcDetectTimer.restart();
+            // Re-list devices on wake with a delay
+            devicesTimer.restart();
         }
     }
 
@@ -42,6 +43,21 @@ Singleton {
         target: StateService
         function onStateLoaded() {
             root.syncBrightness = StateService.get("syncBrightness", false);
+        }
+    }
+
+    Connections {
+        target: AxctlBackend
+        function onEventReceived(service, data) {
+            if (service !== "brightness.changed" || !data || data.value === undefined || !data.monitor)
+                return;
+            const mon = root.monitors.find(m => m.deviceName === data.monitor || m.deviceKey === data.monitor);
+            if (!mon)
+                return;
+            const value = Math.max(0, Math.min(1, data.value));
+            if (Date.now() - mon.lastUserWriteAt < 1500 && Math.abs(value - mon.lastUserWriteValue) < 0.05)
+                return;
+            mon.brightness = value;
         }
     }
 
@@ -89,71 +105,30 @@ Singleton {
     reloadableId: "brightness"
 
     onMonitorsChanged: {
-        ddcMonitors = [];
-        // Debounce detection to avoid multiple processes during wake/screen changes
-        ddcDetectTimer.restart();
+        devices = [];
+        // Debounce listing to avoid repeated RPCs during wake/screen changes
+        devicesTimer.restart();
+    }
+
+    Component.onCompleted: {
+        Qt.callLater(() => devicesTimer.restart());
     }
 
     Timer {
-        id: ddcDetectTimer
+        id: devicesTimer
         interval: 1000
         repeat: false
         onTriggered: {
-            if (!SuspendManager.isSuspending) {
-                ddcProc.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: ddcProc
-
-        command: ["ddcutil", "detect", "--brief"]
-        stdout: SplitParser {
-            splitMarker: "\n\n"
-            onRead: data => {
-                const trimmed = data.trim();
-                if (!trimmed.startsWith("Display "))
+            if (SuspendManager.isSuspending)
+                return;
+            AxctlBackend.call("Brightness.List", {}, (result, error) => {
+                if (error) {
+                    console.warn("Brightness: failed to list devices:", error);
                     return;
-
-                const lines = trimmed.split("\n").map(l => l.trim()).filter(l => l.length > 0);
-                const busLine = lines.find(l => l.startsWith("I2C bus:"));
-                if (!busLine)
-                    return;
-
-                const busSplit = busLine.split("/dev/i2c-");
-                const busNum = busSplit.length > 1 ? busSplit[1] : "";
-                if (!busNum)
-                    return;
-
-                const modelLine = lines.find(l => l.startsWith("Model:"));
-                const monitorLine = lines.find(l => l.startsWith("Monitor:"));
-                const manufacturerLine = lines.find(l => l.startsWith("Mfg id:"));
-
-                let model = "";
-                if (modelLine) {
-                    model = modelLine.split(":").slice(1).join(":").trim();
-                } else if (monitorLine) {
-                    model = monitorLine.split(":").slice(1).join(":").trim();
                 }
-
-                if (manufacturerLine && model) {
-                    const manufacturer = manufacturerLine.split(":").slice(1).join(":").trim();
-                    if (manufacturer && !model.startsWith(manufacturer))
-                        model = `${manufacturer} ${model}`;
-                }
-
-                root.ddcMonitors.push({
-                    model,
-                    busNum
-                });
-            }
+                root.devices = result || [];
+            });
         }
-        onExited: root.ddcMonitorsChanged()
-    }
-
-    Process {
-        id: setProc
     }
 
     component BrightnessMonitor: QtObject {
@@ -161,65 +136,46 @@ Singleton {
 
         required property ShellScreen screen
         readonly property int monitorIndex: root.monitors.indexOf(this)
-        readonly property bool useBrightnessctl: root.isInternalScreen(screen)
-        readonly property var ddcEntry: {
-            if (useBrightnessctl || root.ddcMonitors.length === 0)
-                return null;
-
-            const usedBuses = [];
+        readonly property bool isInternal: root.isInternalScreen(screen)
+        // Devices are classified by name prefix, never by `kind`: names are
+        // stable across axctl versions while kind values changed.
+        readonly property var device: {
+            const usedNames = [];
             for (let i = 0; i < monitorIndex; ++i) {
                 const mon = root.monitors[i];
-                if (mon && mon.ddcEntry && mon.ddcEntry.busNum && !usedBuses.includes(mon.ddcEntry.busNum))
-                    usedBuses.push(mon.ddcEntry.busNum);
+                if (mon && mon.deviceName && !usedNames.includes(mon.deviceName))
+                    usedNames.push(mon.deviceName);
             }
 
-            const screenModel = screen && screen.model ? screen.model.toLowerCase() : "";
+            if (monitor.isInternal) {
+                return root.devices.find(d => d && d.name && d.name.startsWith("backlight") && !usedNames.includes(d.name)) || null;
+            }
+
+            const candidates = root.devices.filter(d => d && d.name && d.name.startsWith("ddc-") && !usedNames.includes(d.name));
+            if (candidates.length === 0)
+                return null;
+
+            const normalize = value => (value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+            const screenModel = normalize(screen && screen.model ? screen.model : "");
             if (screenModel) {
-                const modelMatch = root.ddcMonitors.find(entry => entry.model && entry.model.toLowerCase() === screenModel && !usedBuses.includes(entry.busNum));
-                if (modelMatch)
-                    return modelMatch;
+                for (let i = 0; i < candidates.length; ++i) {
+                    const deviceModel = normalize(candidates[i].model);
+                    if (deviceModel && (deviceModel === screenModel || deviceModel.includes(screenModel) || screenModel.includes(deviceModel)))
+                        return candidates[i];
+                }
             }
 
-            for (let i = 0; i < root.ddcMonitors.length; ++i) {
-                const entry = root.ddcMonitors[i];
-                if (entry && entry.busNum && !usedBuses.includes(entry.busNum))
-                    return entry;
-            }
-
-            return null;
+            return candidates[0];
         }
-        readonly property bool isDdc: !useBrightnessctl && !!ddcEntry
-        readonly property string busNum: isDdc ? ddcEntry.busNum : ""
-        property int rawMaxBrightness: 100
+        readonly property string deviceName: monitor.device && monitor.device.name ? monitor.device.name : ""
+        readonly property string deviceKey: monitor.device && monitor.device.key ? monitor.device.key : monitor.deviceName
         property real brightness
         property bool ready: false
 
-        // Echo-skip state: record user-originated writes so silentRefresh()
-        // (triggered by `ambxst brightness -r`) can ignore a hardware read
-        // that races with an in-flight debounced write, instead of clobbering
-        // the QML state with a stale mid-ramp value.
+        // Echo-skip state: ignore refreshes/events racing a recent user write.
         property real lastUserWriteValue: 0
         property int lastUserWriteAt: 0
-
-        // Concurrency guard for silentRefresh — a second pull while one is
-        // already in flight reassigns initProc.command and would cancel the
-        // first read, leaving the QML state stuck on the previous value.
-        property bool silentRefreshInFlight: false
-
-        // Dispatches the initProc stdout callback: "init" updates readiness
-        // (used at startup and on bus-number changes), "refresh" skips the
-        // readiness flip and applies echo-skip logic.
-        property string readContext: "init"
-
-        // Safety net: clear silentRefreshInFlight after 5s in case the
-        // kernel never produces a response (DDC bus hung). The onExited
-        // handler clears it earlier under normal conditions.
-        property var refreshTimeout: Timer {
-            interval: 5000
-            repeat: false
-            onTriggered: monitor.silentRefreshInFlight = false
-        }
-        onSilentRefreshInFlightChanged: refreshTimeout.running = monitor.silentRefreshInFlight
+        property int requestSerial: 0
 
         onBrightnessChanged: {
             if (monitor.ready) {
@@ -228,121 +184,52 @@ Singleton {
         }
 
         function initialize() {
-            monitor.ready = false;
-            if (!useBrightnessctl && !isDdc)
+            if (!monitor.deviceName) {
+                monitor.ready = false;
                 return;
-            if (isDdc && !busNum)
-                return;
-            monitor.readContext = "init";
-            initProc.command = isDdc ? ["ddcutil", "-b", busNum, "getvcp", "10"] : ["sh", "-c", `echo "a b c $(brightnessctl g) $(brightnessctl m)"`];
-            initProc.running = true;
-        }
-
-        // silentRefresh re-reads the monitor's brightness without
-        // flipping `ready` (so an active slider drag or keybind hold is
-        // not interrupted) and applies echo-skip logic to avoid stomping
-        // on an in-flight debounced write.
-        function silentRefresh() {
-            if (!useBrightnessctl && !isDdc)
-                return;
-            if (isDdc && !busNum)
-                return;
-            if (monitor.silentRefreshInFlight)
-                return;
-            monitor.silentRefreshInFlight = true;
-            monitor.readContext = "refresh";
-            initProc.command = isDdc ? ["ddcutil", "-b", busNum, "getvcp", "10"] : ["sh", "-c", `echo "a b c $(brightnessctl g) $(brightnessctl m)"`];
-            initProc.running = true;
-        }
-
-        readonly property Process initProc: Process {
-            onExited: exitCode => {
-                if (monitor.readContext === "refresh" && exitCode !== 0)
-                    monitor.silentRefreshInFlight = false;
             }
-            stdout: SplitParser {
-                onRead: data => {
-                    const trimmed = data.trim();
-                    // Try verbose format: "current value = X, max value = Y"
-                    const verboseMatch = trimmed.match(/current\s+value\s*=\s*(\d+).*max\s+value\s*=\s*(\d+)/);
-                    let currentRaw = NaN;
-                    let maxRaw = NaN;
-                    if (verboseMatch) {
-                        currentRaw = parseInt(verboseMatch[1]);
-                        maxRaw = parseInt(verboseMatch[2]);
-                    } else {
-                        // Fallback: token-based (brief format / brightnessctl)
-                        const tokens = trimmed.split(/\s+/);
-                        if (tokens.length < 2)
-                            return;
-                        currentRaw = parseInt(tokens[tokens.length - 2]);
-                        maxRaw = parseInt(tokens[tokens.length - 1]);
-                    }
-                    if (isNaN(currentRaw) || isNaN(maxRaw) || maxRaw <= 0)
-                        return;
-                    monitor.rawMaxBrightness = maxRaw;
-                    const newVal = currentRaw / maxRaw;
-
-                    if (monitor.readContext === "refresh") {
-                        // Echo-skip: ignore hardware reads that match a
-                        // user write in flight (e.g. user just dropped a
-                        // slider to 0.45 and the debouncer hasn't fired
-                        // yet — hardware still reports 0.55 from the
-                        // previous value).
-                        const since = Date.now() - monitor.lastUserWriteAt;
-                        const drift = Math.abs(newVal - monitor.lastUserWriteValue);
-                        if (since < 1500 && drift < 0.05) {
-                            monitor.silentRefreshInFlight = false;
-                            return;
-                        }
-                        monitor.brightness = newVal;
-                        monitor.silentRefreshInFlight = false;
-                        root.brightnessChanged(monitor.brightness, monitor.screen);
-                        return;
-                    }
-
-                    monitor.brightness = newVal;
+            const serial = ++monitor.requestSerial;
+            const name = monitor.deviceName;
+            const fallback = monitor.device ? monitor.device.brightness : undefined;
+            AxctlBackend.call("Brightness.Get", {
+                monitor: name
+            }, (result, error) => {
+                if (serial !== monitor.requestSerial)
+                    return;
+                if (!error && result && result.brightness !== undefined) {
+                    monitor.brightness = Math.max(0, Math.min(1, result.brightness));
                     monitor.ready = true;
-                    root.brightnessChanged(monitor.brightness, monitor.screen);
+                    return;
                 }
-            }
+                if (error)
+                    console.warn("Brightness: failed to get brightness for", name, ":", error);
+                if (fallback !== undefined) {
+                    monitor.brightness = Math.max(0, Math.min(1, fallback));
+                    monitor.ready = true;
+                }
+            });
         }
 
-        // Rate-limited write: writing ddcutil for every keypress during a
-        // sustained hold would saturate the DDC bus (every ddcutil setvcp
-        // takes ~100ms+). Instead we write on the leading edge of activity
-        // (snappy single-press feedback) and then fire periodic trailing
-        // writes every 200ms while activity continues, so the actual
-        // monitor brightness tracks the QML state smoothly during a held
-        // bind instead of waiting until release and jumping in one big
-        // DDC transaction (which is what produced the "drops to min, then
-        // snaps up" perception during sustained keypress).
-        property var setTimer: Timer {
-            id: setTimer
-            interval: 200
-            repeat: true
-            onTriggered: {
-                if (setProc.running) return;
-                syncBrightness();
-            }
-        }
-        // Stops the periodic trailing writes 200ms after the last activity
-        // so we don't keep writing to the hardware every 200ms forever
-        // after a single press.
-        property var stopTimer: Timer {
-            interval: 200
-            repeat: false
-            onTriggered: monitor.setTimer.stop()
-        }
-
-        function syncBrightness() {
-            if (isDdc && !busNum)
+        // Re-reads hardware brightness without flipping `ready` off, applying
+        // echo-skip so a stale read cannot stomp an in-flight user write.
+        function silentRefresh() {
+            if (!monitor.deviceName)
                 return;
-            monitor.lastUserWriteAt = Date.now();
-            monitor.lastUserWriteValue = monitor.brightness;
-            const rounded = Math.round(monitor.brightness * monitor.rawMaxBrightness);
-            setProc.command = isDdc ? ["ddcutil", "-b", busNum, "setvcp", "10", rounded] : ["brightnessctl", "--class", "backlight", "s", rounded, "--quiet"];
-            setProc.startDetached();
+            const serial = ++monitor.requestSerial;
+            const name = monitor.deviceName;
+            AxctlBackend.call("Brightness.Get", {
+                monitor: name
+            }, (result, error) => {
+                if (serial !== monitor.requestSerial)
+                    return;
+                if (error || !result || result.brightness === undefined)
+                    return;
+                const newVal = Math.max(0, Math.min(1, result.brightness));
+                if (Date.now() - monitor.lastUserWriteAt < 1500 && Math.abs(newVal - monitor.lastUserWriteValue) < 0.05)
+                    return;
+                monitor.ready = true;
+                monitor.brightness = newVal;
+            });
         }
 
         function setBrightness(value: real): void {
@@ -350,23 +237,25 @@ Singleton {
             monitor.brightness = value;
             monitor.lastUserWriteAt = Date.now();
             monitor.lastUserWriteValue = value;
-            if (!monitor.setTimer.running) {
-                // Leading edge: first call after a pause writes immediately
-                // for snappy single-press feedback, then arms the periodic
-                // trailing timer.
-                if (!setProc.running) syncBrightness();
-                monitor.setTimer.start();
-            }
-            // Re-arm the watchdog that stops the trailing timer 200ms after
-            // the last activity — keeps it alive while presses keep coming.
-            monitor.stopTimer.restart();
+            if (!monitor.deviceName)
+                return;
+            const name = monitor.deviceName;
+            const written = monitor.brightness;
+            // The axctl daemon coalesces rapid writes, so no local debounce.
+            AxctlBackend.call("Brightness.Set", {
+                monitor: name,
+                value: written
+            }, (_result, error) => {
+                if (error)
+                    console.warn("Brightness: failed to set brightness for", name, ":", error);
+            });
         }
 
         Component.onCompleted: {
             initialize();
         }
 
-        onBusNumChanged: {
+        onDeviceNameChanged: {
             initialize();
         }
     }
