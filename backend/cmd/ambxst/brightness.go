@@ -17,15 +17,16 @@ import (
 //	       └─ QML IpcHandler
 //	            └─ mon.setBrightness(value)  ← slider-equivalent
 //	                 ├─ monitor.brightness = value  (QML state → OSD fires)
-//	                 └─ setTimer.restart()           (debounced write)
+//	                 └─ Brightness.Set via AxctlBackend (daemon coalesces)
 //
 // This was the design of the 1.1.5 bash CLI. By dropping the parallel
-// `axctl brightness ...` call we avoid a second ddcutil write per bind
+// `axctl brightness ...` call we avoid a second hardware write per bind
 // press — that's what produced the latency on DDC displays and the bus
 // saturation under key-repeat. Save/restore still go through axctl
 // because they're file-backed operations and don't need OSD updates
-// (restore additionally calls `brightness.pull` so the OSD does fire
-// after the hardware restore completes).
+// (restore additionally flushes any coalesced write and calls
+// `brightness.pull`, which re-reads via axctl Brightness.Get through the
+// QML silentRefresh so the OSD fires with what actually landed).
 func runBrightness(args []string) {
 	if !hasBinary("axctl") {
 		fmt.Fprintln(os.Stderr, "Error: axctl is required for brightness control")
@@ -129,11 +130,11 @@ func runBrightness(args []string) {
 	}
 }
 
-// runBrightnessRestore writes the saved values back to hardware via axctl
-// then asks the running shell to re-read each monitor via `brightness.pull`,
-// which fires the OSD. The pull goes through ddcutil/brightnessctl
-// independently of axctl — same source of truth (the kernel/DDC device) as
-// the slider path, so OSD reflects what actually landed.
+// runBrightnessRestore writes the saved values back to hardware via axctl,
+// flushes any coalesced pending write (best-effort), then asks the running
+// shell to re-read each monitor via `brightness.pull` — axctl
+// Brightness.Get through the QML silentRefresh — which fires the OSD with
+// the values that actually landed.
 func runBrightnessRestore(monitor string) {
 	qsPid := readQsPidOrExit()
 	if monitor == "" {
@@ -141,6 +142,7 @@ func runBrightnessRestore(monitor string) {
 	} else {
 		axctlRun("brightness", "restore", monitor)
 	}
+	axctlFlushBestEffort(monitor)
 	notifyQsBrightness(qsPid, "pull", "", monitor)
 	if monitor == "" {
 		fmt.Println("Restored brightness for all monitors")
@@ -166,11 +168,29 @@ func axctlRun(args ...string) {
 	}
 }
 
+// axctlFlushBestEffort forces any coalesced pending brightness write to
+// apply now. Best-effort: older axctl daemons lack the flush subcommand,
+// and a restore must not fail because of it.
+func axctlFlushBestEffort(monitor string) {
+	args := []string{"brightness", "flush"}
+	if monitor != "" {
+		args = append(args, monitor)
+	}
+	cmd := exec.Command("axctl", args...)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		if detail := strings.TrimSpace(string(out)); detail != "" {
+			fmt.Fprintf(os.Stderr, "Warning: axctl brightness flush: %v: %s\n", err, detail)
+		} else {
+			fmt.Fprintf(os.Stderr, "Warning: axctl brightness flush: %v\n", err)
+		}
+	}
+}
+
 // readQsPidOrExit returns the supervised Quickshell PID or exits with a
 // clear error. Mirrors the legacy bash script behavior where every
 // brightness invocation required a running Ambxst shell — we don't fall
-// back to axctl because that would re-introduce the duplicate ddcutil
-// write the CLI was specifically designed to avoid.
+// back to a direct axctl write because that would re-introduce the
+// duplicate hardware write the CLI was specifically designed to avoid.
 func readQsPidOrExit() int {
 	if !hasBinary("qs") {
 		fmt.Fprintln(os.Stderr, "Error: qs not found in PATH")
