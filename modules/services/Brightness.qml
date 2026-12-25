@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 // License: GPLv3
 
 import Quickshell
+import Quickshell.Io
 import qs.modules.services
 import QtQuick
 
