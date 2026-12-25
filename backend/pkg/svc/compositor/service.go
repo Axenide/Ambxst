@@ -252,6 +252,8 @@ func (s *Service) subscribeAxctl(sub *ipc.Subscriber) {
 					service = "tray.removed"
 				case "Event.IconThemeChanged":
 					service = "icons.changed"
+				case "Event.BrightnessChanged":
+					service = "brightness.changed"
 				}
 				var data any
 				if len(update.Params) > 0 {
