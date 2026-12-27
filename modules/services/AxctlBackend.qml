@@ -11,7 +11,9 @@ Singleton {
     property list<var> applications: []
     property bool applicationsReady: false
     property var iconPaths: ({})
-    property int applicationLoadSerial: 0
+    property var pendingApplicationCallbacks: []
+    property bool applicationLoadInFlight: false
+    property bool applicationReloadPending: false
     property int requestSerial: 0
     property int subscriptionHandle: -1
 
@@ -37,13 +39,27 @@ Singleton {
         root.iconPaths = Object.assign({}, root.iconPaths, normalized);
     }
 
+    Timer {
+        id: applicationReloadTimer
+        interval: 1000
+        onTriggered: root.loadApplications()
+    }
+
     function loadApplications(callback) {
-        const serial = ++root.applicationLoadSerial;
+        if (callback) root.pendingApplicationCallbacks.push(callback);
+        if (root.applicationLoadInFlight) {
+            root.applicationReloadPending = true;
+            return;
+        }
+        root.beginApplicationLoad();
+    }
+
+    function beginApplicationLoad() {
+        root.applicationLoadInFlight = true;
         call("Application.Top", {limit: 0}, (entries, error) => {
-            if (serial !== root.applicationLoadSerial) return;
             if (error) {
                 console.warn("AxctlBackend: failed to list applications:", error);
-                if (callback) callback([], error);
+                root.finishApplicationLoad([], error);
                 return;
             }
             const names = [...new Set((entries || []).map(entry => entry.icon).filter(icon => !!icon))];
@@ -52,15 +68,31 @@ Singleton {
                 size: 48,
                 scale: 1
             }, (paths, iconError) => {
-                if (serial !== root.applicationLoadSerial) return;
                 if (iconError) console.warn("AxctlBackend: failed to resolve application icons:", iconError);
                 root.mergeIconPaths(paths);
                 const mapped = (entries || []).map(entry => root.mapApplication(entry));
                 root.applications = mapped;
                 root.applicationsReady = true;
-                if (callback) callback(mapped, "");
+                root.finishApplicationLoad(mapped, "");
             });
         });
+    }
+
+    function finishApplicationLoad(apps, error) {
+        root.applicationLoadInFlight = false;
+        const callbacks = root.pendingApplicationCallbacks;
+        root.pendingApplicationCallbacks = [];
+        for (let i = 0; i < callbacks.length; i++) {
+            try {
+                callbacks[i](apps, error);
+            } catch (e) {
+                console.warn("AxctlBackend: application load callback failed:", e);
+            }
+        }
+        if (root.applicationReloadPending) {
+            root.applicationReloadPending = false;
+            if (!applicationReloadTimer.running) applicationReloadTimer.start();
+        }
     }
 
     function searchApplications(query, callback) {
@@ -133,7 +165,8 @@ Singleton {
 
     Component.onCompleted: {
         subscriptionHandle = BackendService.addSubscription(["axctl"], (service, data) => {
-            if (service === "applications.changed") root.loadApplications();
+            if (service === "applications.changed" && !applicationReloadTimer.running)
+                applicationReloadTimer.start();
             root.eventReceived(service, data);
         });
         Qt.callLater(() => root.loadApplications());
