@@ -1207,4 +1207,6 @@ sys.stdout.write(json.dumps(out))
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') close();
   });
+
+  loadCatalog().catch(() => {});
 })();
