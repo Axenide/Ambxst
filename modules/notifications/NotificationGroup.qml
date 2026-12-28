@@ -95,7 +95,10 @@ Item {
             // Verificar si la notificación que va a hacer timeout pertenece a este grupo
             const notifExists = root.notifications.some(notif => notif.id === id);
             if (notifExists && root.popup) {
-                root.destroyWithAnimation();
+                // Timeout: animate out but keep the entry in history.
+                // finishTimeout() flips popup=false; only explicit
+                // discard (middle-click) deletes via Notification.Delete.
+                root.destroyWithAnimation(true);
             }
         }
     }
