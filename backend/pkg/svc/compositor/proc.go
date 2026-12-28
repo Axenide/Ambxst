@@ -96,13 +96,13 @@ func (m *Manager) Start() error {
 		return err
 	}
 
-	m.daemonMu.Lock()
-	ownsDaemon := m.daemonCmd != nil
-	m.daemonMu.Unlock()
-	if ownsDaemon {
-		m.wg.Add(1)
-		go m.daemonLoop()
-	}
+	// Always supervise: when we adopted an externally started daemon,
+	// daemonLoop polls socket liveness and respawns it if it dies.
+	// Without this, a daemon death after adoption (e.g. during a
+	// reload handoff) leaves the shell frozen against a dead socket
+	// until Ambxst itself is restarted.
+	m.wg.Add(1)
+	go m.daemonLoop()
 	m.wg.Add(1)
 	go m.subscribeLoop()
 
@@ -192,6 +192,16 @@ func (m *Manager) daemonLoop() {
 		m.daemonMu.Lock()
 		cmd := m.daemonCmd
 		m.daemonMu.Unlock()
+		if cmd == nil && socketAlive(axctlSocketPath()) {
+			// Externally started daemon we adopted: supervise by
+			// polling instead of spawning a competing instance.
+			select {
+			case <-m.stopCh:
+				return
+			case <-time.After(time.Second):
+			}
+			continue
+		}
 		if cmd == nil {
 			if err := m.startDaemon(); err != nil {
 				fmt.Fprintf(os.Stderr, "[compositor] %v\n", err)
@@ -267,7 +277,9 @@ func (m *Manager) waitForSocket() error {
 			return fmt.Errorf("axctl subscription stopped")
 		default:
 		}
-		if info, err := os.Stat(axctlSocketPath()); err == nil && info.Mode()&os.ModeSocket != 0 {
+		// Probe with a real dial: a stale socket file left by a dead
+		// daemon passes Stat forever and would spin the retry loop.
+		if socketAlive(axctlSocketPath()) {
 			return nil
 		}
 		time.Sleep(socketWaitStep)
@@ -482,24 +494,39 @@ func (m *Manager) dialRPC() (net.Conn, error) {
 func (m *Manager) Call(method string, params any) (json.RawMessage, error) {
 	m.rpcMu.Lock()
 	defer m.rpcMu.Unlock()
-	if m.rpcConn == nil {
-		conn, err := m.dialRPC()
-		if err != nil {
+	request := map[string]any{"id": 1, "method": method, "params": params}
+	// Retry once on a fresh connection when the write fails: the
+	// persistent conn points at a dead daemon (killed/respawned
+	// during a reload handoff), so the request never reached it and
+	// re-sending cannot double-execute. Read failures are NOT
+	// retried — the request may already have run.
+	var conn net.Conn
+	for attempt := 0; ; attempt++ {
+		if m.rpcConn == nil {
+			fresh, err := m.dialRPC()
+			if err != nil {
+				return nil, err
+			}
+			m.rpcConn = fresh
+		}
+		conn = m.rpcConn
+		if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
+			conn.Close()
+			m.rpcConn = nil
+			if attempt == 0 {
+				continue
+			}
 			return nil, err
 		}
-		m.rpcConn = conn
-	}
-	conn := m.rpcConn
-	if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
-		conn.Close()
-		m.rpcConn = nil
-		return nil, err
-	}
-	request := map[string]any{"id": 1, "method": method, "params": params}
-	if err := json.NewEncoder(conn).Encode(request); err != nil {
-		conn.Close()
-		m.rpcConn = nil
-		return nil, err
+		if err := json.NewEncoder(conn).Encode(request); err != nil {
+			conn.Close()
+			m.rpcConn = nil
+			if attempt == 0 {
+				continue
+			}
+			return nil, err
+		}
+		break
 	}
 	var response struct {
 		Result json.RawMessage `json:"result"`
