@@ -45,7 +45,7 @@ Singleton {
         }
 
         function stop() {
-            root.call("Notification.Dismiss", {id: id});
+            root.call("Notification.Hide", {id: id});
         }
     }
 
@@ -56,6 +56,17 @@ Singleton {
 
         onTriggered: {
             root.finishTimeout(notificationId);
+            destroy();
+        }
+    }
+
+    component PopupHiddenAnimationTimer: Timer {
+        required property int notificationId
+        interval: Config.animDuration
+        repeat: false
+
+        onTriggered: {
+            root.finishPopupHidden(notificationId);
             destroy();
         }
     }
@@ -100,6 +111,11 @@ Singleton {
     }
 
     Component {
+        id: popupHiddenAnimationComponent
+        PopupHiddenAnimationTimer {}
+    }
+
+    Component {
         id: discardAnimationComponent
         Timer {
             required property var ids
@@ -137,6 +153,7 @@ Singleton {
             if (service === "notifications.received") root.handleEvent(data);
             else if (service === "notifications.action") root.handleEvent(data);
             else if (service === "notifications.closed") root.handleEvent(data);
+            else if (service === "notifications.popup-hidden") root.handleEvent(data);
             else if (service === "notifications.deleted") root.handleEvent(data);
             else if (service === "notifications.cleared") root.loadHistory();
             else if (service === "notifications.dnd") root.loadDND();
@@ -260,6 +277,18 @@ Singleton {
             }
             return;
         }
+        if (event.type === "popup-hidden") {
+            const current = list.find(item => item.id === id);
+            if (current) {
+                if (current.timer) current.timer.destroy();
+                current.timer = null;
+                if (current.animationTimer) current.animationTimer.destroy();
+                current.animationTimer = popupHiddenAnimationComponent.createObject(root, {notificationId: id});
+                current.animationTimer.start();
+                timeoutWithAnimation(id);
+            }
+            return;
+        }
         if (event.type === "deleted") removeFromList(id);
     }
 
@@ -380,7 +409,7 @@ Singleton {
     function hideAllPopups() {
         const ids = popupList.map(notification => notification.id);
         for (let i = 0; i < ids.length; i++)
-            call("Notification.Dismiss", {id: ids[i]});
+            call("Notification.Hide", {id: ids[i]});
     }
 
     function triggerListChange() {
@@ -404,7 +433,16 @@ Singleton {
             list = list.slice();
         }
         timeout(id);
-        call("Notification.Dismiss", {id: Number(id)});
+    }
+
+    function finishPopupHidden(id) {
+        const notification = list.find(item => item.id === Number(id));
+        if (notification) {
+            notification.animationTimer = null;
+            notification.popup = false;
+            list = list.slice();
+        }
+        timeout(id);
     }
 
     function timeoutAll() {
