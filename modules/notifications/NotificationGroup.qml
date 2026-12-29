@@ -73,12 +73,9 @@ Item {
         dismissOvershoot: root.dismissOvershoot
         parentWidth: root.width
 
-        onDestroyFinished: {
-            if (!notificationAnimation.isDiscardAll) {
-                // Usar discard masivo para mejor rendimiento
-                const ids = root.notifications.map(notif => notif.id);
-                Notifications.discardNotifications(ids);
-            }
+        onDestroyStarted: {
+            if (!notificationAnimation.isDiscardAll)
+                Notifications.discardAfterAnimation(root.notifications);
         }
     }
 

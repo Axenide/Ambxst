@@ -10,8 +10,7 @@ Item {
     property real parentWidth: 0
     property bool isDiscardAll: false
 
-    // Señales para diferentes tipos de animación
-    signal destroyFinished
+    signal destroyStarted
 
     // Animación de destrucción
     ParallelAnimation {
@@ -45,9 +44,7 @@ Item {
             easing.type: Easing.OutQuad
         }
 
-        onFinished: {
-            root.destroyFinished();
-        }
+        onStarted: root.destroyStarted()
     }
 
     // Función pública para ejecutar animación de destrucción

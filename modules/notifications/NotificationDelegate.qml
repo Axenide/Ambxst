@@ -46,15 +46,7 @@ Item {
         dismissOvershoot: 20
         parentWidth: root.width
 
-        onDestroyFinished: {
-            if (root.notifications.length > 0) {
-                // Discard multiple
-                const ids = root.notifications.map(notif => notif.id);
-                Notifications.discardNotifications(ids);
-            } else if (root.notificationObject) {
-                Notifications.discardNotification(root.notificationObject.id);
-            }
-        }
+        onDestroyStarted: Notifications.discardAfterAnimation(root.notifications.length ? root.notifications : [root.notificationObject])
     }
 
     MouseArea {

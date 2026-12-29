@@ -99,6 +99,19 @@ Singleton {
         TimeoutAnimationTimer {}
     }
 
+    Component {
+        id: discardAnimationComponent
+        Timer {
+            required property var ids
+            interval: Config.animDuration
+            running: true
+            onTriggered: {
+                root.discardNotifications(ids);
+                destroy();
+            }
+        }
+    }
+
     onSilentChanged: {
         if (initialized)
             root.call("Notification.SetDND", {enabled: silent});
@@ -312,12 +325,18 @@ Singleton {
     }
 
     function discardNotification(id) {
-		call("Notification.Delete", {id: Number(id)});
+        call("Notification.Delete", {id: Number(id)});
     }
 
     function discardNotifications(ids) {
         for (let i = 0; i < (ids || []).length; i++)
-            call("Notification.Delete", {id: Number(ids[i])});
+            discardNotification(ids[i]);
+    }
+
+    function discardAfterAnimation(notifications) {
+        const ids = notifications.filter(item => item != null).map(item => item.id);
+        if (ids.length)
+            discardAnimationComponent.createObject(root, {ids: ids});
     }
 
     function discardAllNotifications() {
