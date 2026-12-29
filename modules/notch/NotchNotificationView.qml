@@ -238,6 +238,10 @@ Item {
                     // Solo activo cuando el componente es visible para evitar trabajo duplicado
                     Connections {
                         target: root.visible ? Notifications : null
+                        function onNotify(notification) {
+                            if (root.hovered && notification?.timer)
+                                notification.timer.pause();
+                        }
                         function onPopupListChanged() {
                             if (Notifications.popupList.length === 0) {
                                 notificationStack.clear();
