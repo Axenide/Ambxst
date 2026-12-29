@@ -237,14 +237,13 @@ Singleton {
                     current.animationTimer.start();
                 } else {
                     current.popup = false;
+                    if (event.reason === 3) current.actions = [];
                     list = list.slice();
                 }
             }
             if (event.reason === 1) {
                 timeoutWithAnimation(id);
                 if (!current) timeout(id);
-            } else if (event.reason === 3) {
-                call("Notification.Delete", {id: id});
             }
             return;
         }
