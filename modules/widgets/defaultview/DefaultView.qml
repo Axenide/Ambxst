@@ -185,13 +185,10 @@ Item {
             NotchNotificationView {
                 id: notificationView
                 anchors.fill: parent
-                // Invert padding based on position? Or keep as is?
-                // If bottom, "top" margin is visually the one close to mainRow?
-                // Let's keep padding consistent for now, but ensure proper spacing.
-                anchors.topMargin: notificationPaddingTop
-                anchors.leftMargin: notificationPadding
-                anchors.rightMargin: notificationPadding
-                anchors.bottomMargin: notificationPaddingBottom
+                paddingTop: notificationPaddingTop
+                paddingBottom: notificationPaddingBottom
+                paddingLeft: notificationPadding
+                paddingRight: notificationPadding
                 visible: hasActiveNotifications
                 opacity: visible ? 1 : 0
                 notchHovered: expandedState

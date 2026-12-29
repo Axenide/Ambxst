@@ -401,7 +401,10 @@ Item {
             NotchNotificationView {
                 id: notificationPopup
                 anchors.fill: parent
-                anchors.margins: 16
+                paddingTop: 16
+                paddingBottom: 16
+                paddingLeft: 16
+                paddingRight: 16
                 visible: notificationPopupContainer.shouldShowNotificationPopup
                 opacity: visible ? 1 : 0
                 notchHovered: notificationPopupContainer.popupHovered

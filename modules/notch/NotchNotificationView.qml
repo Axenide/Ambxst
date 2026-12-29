@@ -15,6 +15,11 @@ import "../notifications/notification_utils.js" as NotificationUtils
 Item {
     id: root
 
+    property real paddingTop: 0
+    property real paddingBottom: 0
+    property real paddingLeft: 0
+    property real paddingRight: 0
+
     implicitWidth: hovered ? 420 : 320
     implicitHeight: mainColumn.implicitHeight
 
@@ -61,7 +66,6 @@ Item {
         anchors.fill: parent
         hoverEnabled: false
         acceptedButtons: Qt.MiddleButton
-        propagateComposedEvents: true
         z: 50
 
         // Navegación con rueda del ratón cuando hay múltiples notificaciones
@@ -85,8 +89,10 @@ Item {
                     navigationHoverTimer.restart();
                 }
                 Notifications.discardNotification(currentNotification.id);
+                mouse.accepted = true;
+            } else {
+                mouse.accepted = false;
             }
-            mouse.accepted = false;
         }
     }
 
@@ -164,6 +170,10 @@ Item {
     Column {
         id: mainColumn
         anchors.fill: parent
+        anchors.topMargin: root.paddingTop
+        anchors.bottomMargin: root.paddingBottom
+        anchors.leftMargin: root.paddingLeft
+        anchors.rightMargin: root.paddingRight
         spacing: 0
 
         // ÁREA DE CONTENIDO CON SCROLL: Combina contenido y botones de acción
