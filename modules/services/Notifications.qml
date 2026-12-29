@@ -27,7 +27,9 @@ Singleton {
         property string ownerToken: ""
         property var localActionHandlers: ({})
         property var timer: null
+        property var popupTimer: null
         property var animationTimer: null
+        property bool holdOpen: false
         property string cachedAppIcon: ""
         property string cachedImage: ""
         property bool isCached: false
@@ -45,7 +47,7 @@ Singleton {
         }
 
         function stop() {
-            root.call("Notification.Hide", {id: id});
+            root.call("Notification.Dismiss", {id: id});
         }
     }
 
@@ -60,13 +62,12 @@ Singleton {
         }
     }
 
-    component PopupHiddenAnimationTimer: Timer {
+    component PopupHideTimer: Timer {
         required property int notificationId
-        interval: Config.animDuration
         repeat: false
 
         onTriggered: {
-            root.finishPopupHidden(notificationId);
+            root.hidePopupLocal(notificationId);
             destroy();
         }
     }
@@ -111,8 +112,8 @@ Singleton {
     }
 
     Component {
-        id: popupHiddenAnimationComponent
-        PopupHiddenAnimationTimer {}
+        id: popupHideTimerComponent
+        PopupHideTimer {}
     }
 
     Component {
@@ -153,7 +154,6 @@ Singleton {
             if (service === "notifications.received") root.handleEvent(data);
             else if (service === "notifications.action") root.handleEvent(data);
             else if (service === "notifications.closed") root.handleEvent(data);
-            else if (service === "notifications.popup-hidden") root.handleEvent(data);
             else if (service === "notifications.deleted") root.handleEvent(data);
             else if (service === "notifications.cleared") root.loadHistory();
             else if (service === "notifications.dnd") root.loadDND();
@@ -201,6 +201,17 @@ Singleton {
             notification.timer.destroy();
             notification.timer = null;
         }
+        notification.holdOpen = notification.actions.length > 0 && !isCached;
+        if (notification.holdOpen && notification.timer)
+            notification.timer.pause();
+        if (!notification.popup && notification.popupTimer) {
+            notification.popupTimer.destroy();
+            notification.popupTimer = null;
+        }
+        if (notification.popup && !notification.popupTimer && Number(raw.timeout) > 0)
+            notification.popupTimer = popupHideTimerComponent.createObject(root, {notificationId: notification.id, interval: Number(raw.timeout)});
+        if (notification.popupTimer && notification.popup)
+            notification.popupTimer.start();
         notification.appIcon = icon;
         notification.cachedAppIcon = icon;
         notification.cachedImage = notification.image;
@@ -238,6 +249,7 @@ Singleton {
     function destroyNotification(notification) {
         if (!notification) return;
         if (notification.timer) notification.timer.destroy();
+        if (notification.popupTimer) notification.popupTimer.destroy();
         if (notification.animationTimer) notification.animationTimer.destroy();
         notification.destroy();
     }
@@ -261,6 +273,8 @@ Singleton {
             if (current) {
                 if (current.timer) current.timer.destroy();
                 current.timer = null;
+                if (current.popupTimer) current.popupTimer.destroy();
+                current.popupTimer = null;
                 if (event.reason === 1) {
                     if (current.animationTimer) current.animationTimer.destroy();
                     current.animationTimer = timeoutAnimationComponent.createObject(root, {notificationId: id});
@@ -274,18 +288,6 @@ Singleton {
             if (event.reason === 1) {
                 timeoutWithAnimation(id);
                 if (!current) timeout(id);
-            }
-            return;
-        }
-        if (event.type === "popup-hidden") {
-            const current = list.find(item => item.id === id);
-            if (current) {
-                if (current.timer) current.timer.destroy();
-                current.timer = null;
-                if (current.animationTimer) current.animationTimer.destroy();
-                current.animationTimer = popupHiddenAnimationComponent.createObject(root, {notificationId: id});
-                current.animationTimer.start();
-                timeoutWithAnimation(id);
             }
             return;
         }
@@ -391,25 +393,49 @@ Singleton {
     }
 
     function pauseGroupTimers(appName) {
-        popupList.filter(notification => notification.appName === appName && notification.timer).forEach(notification => notification.timer.pause());
+        popupList.filter(notification => notification.appName === appName).forEach(notification => {
+            notification.timer?.pause();
+            notification.popupTimer?.stop();
+        });
     }
 
     function resumeGroupTimers(appName) {
-        popupList.filter(notification => notification.appName === appName && notification.timer).forEach(notification => notification.timer.resume());
+        popupList.filter(notification => notification.appName === appName).forEach(notification => {
+            if (!notification.holdOpen) notification.timer?.resume();
+            if (notification.popupTimer) notification.popupTimer.start();
+        });
     }
 
     function pauseAllTimers() {
-        popupList.forEach(notification => notification.timer?.pause());
+        popupList.forEach(notification => {
+            notification.timer?.pause();
+            notification.popupTimer?.stop();
+        });
     }
 
     function resumeAllTimers() {
-        popupList.forEach(notification => notification.timer?.resume());
+        popupList.forEach(notification => {
+            if (!notification.holdOpen) notification.timer?.resume();
+            if (notification.popupTimer) notification.popupTimer.start();
+        });
+    }
+
+    function hidePopupLocal(id) {
+        const notification = list.find(item => item.id === Number(id));
+        if (!notification || !notification.popup) return;
+        notification.popup = false;
+        if (notification.popupTimer) {
+            notification.popupTimer.destroy();
+            notification.popupTimer = null;
+        }
+        list = list.slice();
+        timeout(id);
     }
 
     function hideAllPopups() {
-        const ids = popupList.map(notification => notification.id);
-        for (let i = 0; i < ids.length; i++)
-            call("Notification.Hide", {id: ids[i]});
+        const hiding = popupList.slice();
+        for (let i = 0; i < hiding.length; i++)
+            hidePopupLocal(hiding[i].id);
     }
 
     function triggerListChange() {
@@ -426,16 +452,6 @@ Singleton {
     }
 
     function finishTimeout(id) {
-        const notification = list.find(item => item.id === Number(id));
-        if (notification) {
-            notification.animationTimer = null;
-            notification.popup = false;
-            list = list.slice();
-        }
-        timeout(id);
-    }
-
-    function finishPopupHidden(id) {
         const notification = list.find(item => item.id === Number(id));
         if (notification) {
             notification.animationTimer = null;
