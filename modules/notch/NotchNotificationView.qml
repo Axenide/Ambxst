@@ -133,6 +133,7 @@ Item {
 
     // Manejo del hover - pausa/reanuda timers de timeout de todas las notificaciones
     onHoveredChanged: {
+        Notifications.popupHovered = hovered;
         if (hovered) {
             // Pausar todos los timers de notificaciones activas
             Notifications.pauseAllTimers();

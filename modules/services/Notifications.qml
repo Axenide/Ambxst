@@ -28,6 +28,7 @@ Singleton {
         property var localActionHandlers: ({})
         property var timer: null
         property var popupTimer: null
+        property int popupTimeoutMs: 0
         property var animationTimer: null
         property bool holdOpen: false
         property string cachedAppIcon: ""
@@ -74,6 +75,7 @@ Singleton {
 
     property bool initialized: false
     property bool silent: false
+    property bool popupHovered: false
     property list<Notif> list: []
     readonly property var notifications: list
     readonly property var popupList: list.filter(notification => notification.popup)
@@ -208,10 +210,9 @@ Singleton {
             notification.popupTimer.destroy();
             notification.popupTimer = null;
         }
-        if (notification.popup && !notification.popupTimer && Number(raw.timeout) > 0)
-            notification.popupTimer = popupHideTimerComponent.createObject(root, {notificationId: notification.id, interval: Number(raw.timeout)});
-        if (notification.popupTimer && notification.popup)
-            notification.popupTimer.start();
+        notification.popupTimeoutMs = Number(raw.timeout) || 0;
+        if (notification.popup && !root.popupHovered)
+            root.startPopupTimer(notification);
         notification.appIcon = icon;
         notification.cachedAppIcon = icon;
         notification.cachedImage = notification.image;
@@ -399,10 +400,17 @@ Singleton {
         });
     }
 
+    function startPopupTimer(notification) {
+        if (!notification.popup || !(notification.popupTimeoutMs > 0)) return;
+        if (!notification.popupTimer)
+            notification.popupTimer = popupHideTimerComponent.createObject(root, {notificationId: notification.id, interval: notification.popupTimeoutMs});
+        notification.popupTimer.start();
+    }
+
     function resumeGroupTimers(appName) {
         popupList.filter(notification => notification.appName === appName).forEach(notification => {
             if (!notification.holdOpen) notification.timer?.resume();
-            if (notification.popupTimer) notification.popupTimer.start();
+            root.startPopupTimer(notification);
         });
     }
 
@@ -416,7 +424,7 @@ Singleton {
     function resumeAllTimers() {
         popupList.forEach(notification => {
             if (!notification.holdOpen) notification.timer?.resume();
-            if (notification.popupTimer) notification.popupTimer.start();
+            root.startPopupTimer(notification);
         });
     }
 
