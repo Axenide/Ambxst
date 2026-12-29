@@ -240,8 +240,6 @@ func (s *Service) subscribeAxctl(sub *ipc.Subscriber) {
 					service = "notifications.action"
 				case "Event.NotificationClosed":
 					service = "notifications.closed"
-				case "Event.NotificationPopupHidden":
-					service = "notifications.popup-hidden"
 				case "Event.NotificationDeleted":
 					service = "notifications.deleted"
 				case "Event.NotificationHistoryCleared":
