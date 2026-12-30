@@ -33,6 +33,20 @@ const subscribeRetryDelay = 500 * time.Millisecond
 const socketWaitStep = 100 * time.Millisecond
 const socketWaitTimeout = 5 * time.Second
 
+// TEMP DEBUG PROBE: append-only timing log for axctl calls (remove after diagnosis).
+var timingLogMu sync.Mutex
+
+func timingLog(format string, args ...any) {
+	timingLogMu.Lock()
+	defer timingLogMu.Unlock()
+	f, err := os.OpenFile("/tmp/opencode/go-timing.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, time.Now().Format("15:04:05.000")+" "+format+"\n", args...)
+}
+
 // Manager connects Ambxst to axctl and exposes its compositor state. It may
 // start axctl when needed, but axctl outlives the shell process that started it.
 type Manager struct {
@@ -496,17 +510,27 @@ func (m *Manager) dialRPC() (net.Conn, error) {
 }
 
 func (m *Manager) Call(method string, params any) (json.RawMessage, error) {
-	return m.callOn(&m.rpcMu, &m.rpcConn, method, params)
+	return m.callOn("main", &m.rpcMu, &m.rpcConn, method, params)
 }
 
 // CallNotifications is Call on the dedicated notification lane: same
 // retry semantics, but never queued behind other axctl RPCs.
 func (m *Manager) CallNotifications(method string, params any) (json.RawMessage, error) {
-	return m.callOn(&m.notifMu, &m.notifConn, method, params)
+	return m.callOn("notif", &m.notifMu, &m.notifConn, method, params)
 }
 
-func (m *Manager) callOn(mu *sync.Mutex, connSlot *net.Conn, method string, params any) (json.RawMessage, error) {
+func (m *Manager) callOn(lane string, mu *sync.Mutex, connSlot *net.Conn, method string, params any) (result json.RawMessage, retErr error) {
+	tEntry := time.Now()
 	mu.Lock()
+	tAcquired := time.Now()
+	defer func() {
+		if wait := tAcquired.Sub(tEntry); wait > 20*time.Millisecond {
+			timingLog("%s %s lockwait=%s", lane, method, wait)
+		}
+		if dur := time.Since(tAcquired); retErr != nil || dur > 20*time.Millisecond {
+			timingLog("%s %s dur=%s err=%v", lane, method, dur, retErr)
+		}
+	}()
 	defer mu.Unlock()
 	request := map[string]any{"id": 1, "method": method, "params": params}
 	// Retry once on a fresh connection when the write fails: the
