@@ -76,6 +76,8 @@ Singleton {
     property bool initialized: false
     property bool silent: false
     property bool popupHovered: false
+    property bool historyLoading: false
+    property string persistence: ""
     property list<Notif> list: []
     readonly property var notifications: list
     readonly property var popupList: list.filter(notification => notification.popup)
@@ -163,6 +165,19 @@ Singleton {
             else if (service === "notifications.deleted") root.handleEvent(data);
             else if (service === "notifications.cleared") root.loadHistory();
             else if (service === "notifications.dnd") root.loadDND();
+        }
+    }
+
+    Connections {
+        target: BackendService
+
+        function onSocketAvailableChanged() {
+            if (BackendService.socketAvailable && root.initialized) {
+                root.historyLoading = false;
+                root.loadHistory();
+                root.loadDND();
+                root.loadStatus();
+            }
         }
     }
 
@@ -307,28 +322,64 @@ Singleton {
     }
 
     function loadHistory() {
+        if (historyLoading) return;
+        historyLoading = true;
         call("Notification.History", {}, (history, error) => {
             if (error) {
+                historyLoading = false;
                 console.warn("Notifications: failed to load axctl history:", error);
                 return;
             }
-            const next = [];
-            for (let i = 0; i < (history || []).length; i++) {
-                const raw = history[i];
-                const activePopup = list.find(item => item.id === Number(raw.id) && item.popup);
-                const notification = activePopup || mapNotification(raw, false, true);
-                if (!next.some(item => item.id === notification.id)) next.push(notification);
-            }
-            const previous = list;
-            list = next;
-            previous.filter(notification => !next.includes(notification)).forEach(notification => Qt.callLater(() => root.destroyNotification(notification)));
-            initDone();
+            call("Notification.Active", {}, (active, activeError) => {
+                historyLoading = false;
+                if (activeError)
+                    console.warn("Notifications: failed to load axctl active notifications:", activeError);
+                const actives = activeError ? [] : (active || []);
+                const activeById = {};
+                actives.forEach(raw => { activeById[Number(raw.id)] = raw; });
+                const next = [];
+                const seen = {};
+                const pushMapped = (raw, popupOverride, isCached) => {
+                    const id = Number(raw.id);
+                    if (seen[id]) return;
+                    seen[id] = true;
+                    next.push(mapNotification(raw, popupOverride, isCached));
+                };
+                for (let i = 0; i < (history || []).length; i++) {
+                    const raw = history[i];
+                    const local = list.find(item => item.id === Number(raw.id));
+                    const activeRaw = activeById[Number(raw.id)];
+                    if (activeRaw && local)
+                        pushMapped(activeRaw, local.popup, false);
+                    else if (activeRaw)
+                        pushMapped(activeRaw, undefined, false);
+                    else
+                        pushMapped(raw, false, true);
+                }
+                for (let i = 0; i < actives.length; i++) {
+                    const local = list.find(item => item.id === Number(actives[i].id));
+                    pushMapped(actives[i], local ? local.popup : undefined, false);
+                }
+                const previous = list;
+                list = next;
+                previous.filter(notification => !next.includes(notification)).forEach(notification => Qt.callLater(() => root.destroyNotification(notification)));
+                initDone();
+            });
         });
     }
 
     function loadDND() {
         call("Notification.DND", {}, (result, error) => {
             if (!error) silent = !!result?.enabled;
+        });
+    }
+
+    function loadStatus() {
+        call("Notification.Status", {}, (result, error) => {
+            if (error) return;
+            persistence = result?.persistence || "";
+            if (persistence === "degraded")
+                console.warn("Notifications: axctl history persistence is degraded (in-memory only)");
         });
     }
 
@@ -577,6 +628,7 @@ Singleton {
         });
         root.loadHistory();
         root.loadDND();
+        root.loadStatus();
         root.initialized = true;
     }
 
