@@ -73,10 +73,26 @@ Singleton {
         }
     }
 
+    component LoadRetryTimer: Timer {
+        repeat: false
+        running: true
+
+        onTriggered: {
+            destroy();
+            root.loadHistory();
+        }
+    }
+
+    Component {
+        id: loadRetryTimerComponent
+        LoadRetryTimer {}
+    }
+
     property bool initialized: false
     property bool silent: false
     property bool popupHovered: false
     property bool historyLoading: false
+    property int historyRetries: 0
     property string persistence: ""
     property list<Notif> list: []
     readonly property var notifications: list
@@ -329,10 +345,15 @@ Singleton {
             if (error) {
                 historyLoading = false;
                 console.warn("Notifications: failed to load axctl history:", error);
+                if (historyRetries < 3) {
+                    historyRetries++;
+                    loadRetryTimerComponent.createObject(root, {interval: 1000 * historyRetries});
+                }
                 return;
             }
             call("Notification.Active", {}, (active, activeError) => {
                 historyLoading = false;
+                historyRetries = 0;
                 if (activeError)
                     console.warn("Notifications: failed to load axctl active notifications:", activeError);
                 const actives = activeError ? [] : (active || []);
@@ -365,7 +386,7 @@ Singleton {
                 }
                 for (let i = 0; i < list.length; i++) {
                     const item = list[i];
-                    if (!seen[item.id] && (item.popup || item.timer)) {
+                    if (!seen[item.id]) {
                         seen[item.id] = true;
                         next.push(item);
                     }
