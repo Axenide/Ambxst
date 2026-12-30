@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.config
 import qs.modules.services
@@ -204,8 +205,74 @@ Singleton {
         }
     }
 
+    readonly property string axctlSocketPath: Quickshell.env("AXCTL_SOCKET") || (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/axctl.sock"
+    property var directPending: ({})
+    property var directQueue: []
+    property int directNextId: 1
+
+    Timer {
+        id: directRetryTimer
+        interval: 500
+        repeat: true
+        running: true
+        onTriggered: {
+            if (!directSocket.connected)
+                directSocket.connected = true;
+        }
+    }
+
+    Socket {
+        id: directSocket
+        path: root.axctlSocketPath
+        connected: false
+
+        parser: SplitParser {
+            onRead: data => {
+                try {
+                    const msg = JSON.parse(data);
+                    if (typeof msg.id === "number" && msg.id !== 0) {
+                        const cb = root.directPending[msg.id];
+                        delete root.directPending[msg.id];
+                        if (cb) cb(msg.result, msg.error);
+                    }
+                } catch (e) {
+                    console.warn("Notifications: failed to parse axctl response:", e);
+                }
+            }
+        }
+
+        onConnectionStateChanged: {
+            if (directSocket.connected)
+                root.drainDirectQueue();
+        }
+    }
+
+    function drainDirectQueue() {
+        while (directQueue.length > 0 && directSocket.connected) {
+            const item = directQueue.shift();
+            directSocket.write(item.msg + "\n");
+            directSocket.flush();
+        }
+    }
+
+    function directCall(method, params, callback) {
+        const id = directNextId++;
+        const msg = JSON.stringify({id: id, method: method, params: params || {}});
+        if (callback !== undefined)
+            directPending[id] = callback;
+        if (directSocket.connected) {
+            directSocket.write(msg + "\n");
+            directSocket.flush();
+        } else {
+            directQueue.push({msg: msg});
+        }
+    }
+
     function call(method, params, callback) {
-        AxctlBackend.call(method, params || {}, callback);
+        if (String(method).startsWith("Notification."))
+            directCall(method, params || {}, callback);
+        else
+            AxctlBackend.call(method, params || {}, callback);
     }
 
     function callToleratingNotFound(method, params) {
@@ -663,6 +730,7 @@ Singleton {
             if (service === "notify.request") root.handleNotifyRequest(data);
             else if (service === "notify.send") root.handleNotifyRequest(data);
         });
+        directSocket.connected = true;
         root.loadHistory();
         if (StateService.initialized)
             root.silent = !!StateService.get("notificationsSilent", false);
