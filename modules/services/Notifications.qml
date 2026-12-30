@@ -223,13 +223,13 @@ Singleton {
         notification.ownerToken = raw.ownerToken || "";
         notification.localActionHandlers = root.pendingActionHandlers[notification.ownerToken] || notification.localActionHandlers || {};
         notification.popup = popupOverride === undefined ? !!raw.popup : popupOverride;
-        if (!notification.timer && notification.popup)
+        notification.holdOpen = notification.actions.length > 0 && !isCached;
+        if (!notification.timer && (notification.popup || notification.holdOpen))
             notification.timer = notifTimerComponent.createObject(root, {id: notification.id});
-        if (!notification.popup && notification.timer) {
+        if (!notification.popup && !notification.holdOpen && notification.timer) {
             notification.timer.destroy();
             notification.timer = null;
         }
-        notification.holdOpen = notification.actions.length > 0 && !isCached;
         if (notification.holdOpen && notification.timer)
             notification.timer.pause();
         if (!notification.popup && notification.popupTimer) {
@@ -353,12 +353,21 @@ Singleton {
                         pushMapped(activeRaw, local.popup, false);
                     else if (activeRaw)
                         pushMapped(activeRaw, undefined, false);
+                    else if (activeError && local && (local.timer || local.popup))
+                        pushMapped(local.notification || raw, local.popup, false);
                     else
                         pushMapped(raw, false, true);
                 }
                 for (let i = 0; i < actives.length; i++) {
                     const local = list.find(item => item.id === Number(actives[i].id));
                     pushMapped(actives[i], local ? local.popup : undefined, false);
+                }
+                for (let i = 0; i < list.length; i++) {
+                    const item = list[i];
+                    if (!seen[item.id] && (item.popup || item.timer)) {
+                        seen[item.id] = true;
+                        next.push(item);
+                    }
                 }
                 const previous = list;
                 list = next;
