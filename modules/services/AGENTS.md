@@ -14,7 +14,7 @@ Backend singletons bridging Wayland protocols, CLI tools (nmcli, upower, wpctl, 
 | **AI Assistant** | `Ai.qml` + `ai/strategies/` | Multi-provider (OpenAI, Gemini, Mistral). Strategy pattern |
 | **Clipboard** | `ClipboardService.qml` | Persistent clipboard via the Go daemon. The daemon runs a native `wlr-data-control` client (watch + serve; no wl-clipboard dependency — all copies route through `clipboard.copyText/copyData/copyFile`); image caches are keyed by `id|hash` |
 | **Media** | `MprisController.qml` | MPRIS D-Bus player control |
-| **Notifications** | `Notifications.qml` | D-Bus notification server with persistence |
+| **Notifications** | `Notifications.qml` | Client of the axctl notification daemon (D-Bus server, history, DND, actions via IPC); owns local popup presentation only (hide ≠ dismiss ≠ delete) |
 | **System Monitor** | `SystemResources.qml` | CPU, RAM, GPU, temps via Python script |
 | **Compositor** | `AxctlService.qml` | Compositor abstraction. State arrives via `BackendService` subscription to the Go-owned `compositor` service; `dispatch()` is an IPC call to the backend that runs `axctl` one-shots |
 | **Visibility** | `Visibilities.qml` | Per-screen UI visibility/layering orchestration |

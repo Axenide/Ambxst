@@ -1,7 +1,7 @@
 # AGENTS.md: modules/notifications/
 
 ## OVERVIEW
-Notification popup system built on Quickshell.Services.Notifications. Handles display, grouping, dismissal, and action invocation for notifications.
+Notification popup UI for the axctl notification daemon. axctl owns the data (D-Bus reception, actions, expiry, persistent history, image cache); this layer owns presentation only. Hiding a popup is local (`hidePopupLocal`, no RPC); dismissing closes the active session but keeps history (`Notification.Dismiss`); deleting removes history (`Notification.Delete`). The `Quickshell.Services.Notifications` import only provides the `NotificationUrgency` enum — there is no server there. State lives in the `Notifications` singleton (`modules/services/Notifications.qml`).
 
 ## STRUCTURE
 ```
@@ -44,4 +44,4 @@ modules/notifications/
 - **Hardcoded animation durations**: Use `Config.animDuration`
 - **Missing urgency checks**: Always check `urgency === NotificationUrgency.Critical` for special styling
 - **No fallback for missing icons**: Chain `image` -> `appIcon` -> `Icons.*` fallback
-- **Direct notification removal**: Use `Notifications.discardNotification(id)` through animation callback
+- **Direct notification removal**: Route through the animation callback. Popup surfaces (`popupMode: true`) dismiss and keep history; the history panel deletes. Never reintroduce `Notification.Hide` / `popup-hidden` — hiding is local, the daemon has no such operation
