@@ -55,6 +55,10 @@ type Manager struct {
 	subConn net.Conn
 	rpcMu   sync.Mutex
 	rpcConn net.Conn
+	// Dedicated lane for Notification.* calls so their latency never
+	// depends on other services' RPC traffic queued on rpcMu.
+	notifMu   sync.Mutex
+	notifConn net.Conn
 }
 
 // NewManager constructs a Manager. nil defaults to the same XDG layout the
@@ -492,8 +496,18 @@ func (m *Manager) dialRPC() (net.Conn, error) {
 }
 
 func (m *Manager) Call(method string, params any) (json.RawMessage, error) {
-	m.rpcMu.Lock()
-	defer m.rpcMu.Unlock()
+	return m.callOn(&m.rpcMu, &m.rpcConn, method, params)
+}
+
+// CallNotifications is Call on the dedicated notification lane: same
+// retry semantics, but never queued behind other axctl RPCs.
+func (m *Manager) CallNotifications(method string, params any) (json.RawMessage, error) {
+	return m.callOn(&m.notifMu, &m.notifConn, method, params)
+}
+
+func (m *Manager) callOn(mu *sync.Mutex, connSlot *net.Conn, method string, params any) (json.RawMessage, error) {
+	mu.Lock()
+	defer mu.Unlock()
 	request := map[string]any{"id": 1, "method": method, "params": params}
 	// Retry once on a fresh connection when the write fails: the
 	// persistent conn points at a dead daemon (killed/respawned
@@ -502,17 +516,17 @@ func (m *Manager) Call(method string, params any) (json.RawMessage, error) {
 	// retried — the request may already have run.
 	var conn net.Conn
 	for attempt := 0; ; attempt++ {
-		if m.rpcConn == nil {
+		if *connSlot == nil {
 			fresh, err := m.dialRPC()
 			if err != nil {
 				return nil, err
 			}
-			m.rpcConn = fresh
+			*connSlot = fresh
 		}
-		conn = m.rpcConn
+		conn = *connSlot
 		if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 			conn.Close()
-			m.rpcConn = nil
+			*connSlot = nil
 			if attempt == 0 {
 				continue
 			}
@@ -520,7 +534,7 @@ func (m *Manager) Call(method string, params any) (json.RawMessage, error) {
 		}
 		if err := json.NewEncoder(conn).Encode(request); err != nil {
 			conn.Close()
-			m.rpcConn = nil
+			*connSlot = nil
 			if attempt == 0 {
 				continue
 			}
@@ -534,7 +548,7 @@ func (m *Manager) Call(method string, params any) (json.RawMessage, error) {
 	}
 	if err := json.NewDecoder(conn).Decode(&response); err != nil {
 		conn.Close()
-		m.rpcConn = nil
+		*connSlot = nil
 		return nil, err
 	}
 	_ = conn.SetDeadline(time.Time{})
@@ -569,6 +583,12 @@ func (m *Manager) Close() {
 		m.rpcConn = nil
 	}
 	m.rpcMu.Unlock()
+	m.notifMu.Lock()
+	if m.notifConn != nil {
+		_ = m.notifConn.Close()
+		m.notifConn = nil
+	}
+	m.notifMu.Unlock()
 
 	done := make(chan struct{})
 	go func() { m.wg.Wait(); close(done) }()

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"ambxst/backend/pkg/ipc"
 )
@@ -213,6 +214,9 @@ func (s *Service) callAxctl(params json.RawMessage) (any, error) {
 	}
 	if request.Params == nil {
 		request.Params = map[string]any{}
+	}
+	if strings.HasPrefix(request.Method, "Notification.") {
+		return s.mgr.CallNotifications(request.Method, request.Params)
 	}
 	return s.mgr.Call(request.Method, request.Params)
 }
