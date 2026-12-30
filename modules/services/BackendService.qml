@@ -80,6 +80,10 @@ Singleton {
     function tryConnect() {
         if (root.socketAvailable) return;
         reqSocket.connected = true;
+        if (reqSocket.connected) {
+            root.socketAvailable = true;
+            root._drainQueue();
+        }
         const keys = Object.keys(root.subscriptions);
         for (let i = 0; i < keys.length; i++) {
             const sub = root.subscriptions[keys[i]];
