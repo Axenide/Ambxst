@@ -83,6 +83,7 @@ Item {
 
         // Middle-click para descartar notificación
         onPressed: mouse => {
+            BackendService.dbg("notch press button=" + mouse.button + " currentId=" + (currentNotification?.id || ""));
             if (mouse.button === Qt.MiddleButton && currentNotification) {
                 if (Notifications.popupList.length > 1) {
                     root.isNavigating = true;
@@ -133,6 +134,7 @@ Item {
 
     // Manejo del hover - pausa/reanuda timers de timeout de todas las notificaciones
     onHoveredChanged: {
+        BackendService.dbg("notch hovered=" + hovered);
         Notifications.popupHovered = hovered;
         if (hovered) {
             // Pausar todos los timers de notificaciones activas
@@ -240,6 +242,7 @@ Item {
                     Connections {
                         target: root.visible ? Notifications : null
                         function onNotify(notification) {
+                            BackendService.dbg("notch onNotify id=" + (notification?.id || "") + " hovered=" + root.hovered);
                             if (root.hovered && notification?.timer)
                                 notification.timer.pause();
                         }
@@ -681,6 +684,7 @@ Item {
                                                 }
 
                                                 onClicked: {
+                                                    BackendService.dbg("notch dismiss click id=" + (notification?.id || ""));
                                                     if (notification) {
                                                         Notifications.discardNotification(notification.id);
                                                     }
@@ -756,6 +760,7 @@ Item {
                                             }
 
                                             onClicked: {
+                                                BackendService.dbg("notch action click id=" + (notification?.id || "") + " action=" + modelData.identifier);
                                                 Notifications.attemptInvokeAction(notification.id, modelData.identifier);
                                             }
                                         }
