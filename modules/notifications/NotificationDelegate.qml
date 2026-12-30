@@ -458,7 +458,7 @@ Item {
 
                         onClicked: {
                             if (latestNotification) {
-                                Notifications.attemptInvokeAction(latestNotification.id, modelData.identifier, false);
+                                Notifications.attemptInvokeAction(latestNotification.id, modelData.identifier);
                                 root.destroyRequested();
                             }
                         }

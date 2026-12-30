@@ -308,7 +308,8 @@ Singleton {
                     current.animationTimer.start();
                 } else {
                     current.popup = false;
-                    if (event.reason === 3) current.actions = [];
+                    current.actions = [];
+                    current.holdOpen = false;
                     list = list.slice();
                 }
             }
@@ -476,12 +477,15 @@ Singleton {
         const handler = notification.localActionHandlers?.[identifier];
         if (typeof handler === "function") {
             handler(Number(id));
-            if (autoDiscard) callToleratingNotFound("Notification.Dismiss", {id: Number(id)});
+            if (autoDiscard) callToleratingNotFound("Notification.Delete", {id: Number(id)});
             return;
         }
         callToleratingNotFound("Notification.Action", {id: Number(id), actionId: identifier});
         if (autoDiscard) {
+            callToleratingNotFound("Notification.Delete", {id: Number(id)});
             notification.popup = false;
+            notification.actions = [];
+            notification.holdOpen = false;
             list = list.slice();
         }
     }
@@ -557,6 +561,8 @@ Singleton {
         if (notification) {
             notification.animationTimer = null;
             notification.popup = false;
+            notification.actions = [];
+            notification.holdOpen = false;
             list = list.slice();
         }
         timeout(id);
