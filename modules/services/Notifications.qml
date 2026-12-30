@@ -154,8 +154,8 @@ Singleton {
     }
 
     onSilentChanged: {
-        if (initialized)
-            root.call("Notification.SetDND", {enabled: silent});
+        if (StateService.initialized)
+            StateService.set("notificationsSilent", silent);
     }
 
     onListChanged: {
@@ -180,7 +180,15 @@ Singleton {
             else if (service === "notifications.closed") root.handleEvent(data);
             else if (service === "notifications.deleted") root.handleEvent(data);
             else if (service === "notifications.cleared") root.loadHistory();
-            else if (service === "notifications.dnd") root.loadDND();
+        }
+    }
+
+    Connections {
+        target: StateService
+
+        function onInitializedChanged() {
+            if (StateService.initialized)
+                root.silent = !!StateService.get("notificationsSilent", false);
         }
     }
 
@@ -191,7 +199,6 @@ Singleton {
             if (BackendService.socketAvailable && root.initialized) {
                 root.historyLoading = false;
                 root.loadHistory();
-                root.loadDND();
                 root.loadStatus();
             }
         }
@@ -238,7 +245,7 @@ Singleton {
         notification.replaceKey = raw.replaceKey || "";
         notification.ownerToken = raw.ownerToken || "";
         notification.localActionHandlers = root.pendingActionHandlers[notification.ownerToken] || notification.localActionHandlers || {};
-        notification.popup = popupOverride === undefined ? !!raw.popup : popupOverride;
+        notification.popup = popupOverride === undefined ? (!!raw.popup && !root.silent) : popupOverride;
         notification.holdOpen = notification.actions.length > 0 && !isCached;
         if (!notification.timer && (notification.popup || notification.holdOpen))
             notification.timer = notifTimerComponent.createObject(root, {id: notification.id});
@@ -396,12 +403,6 @@ Singleton {
                 previous.filter(notification => !next.includes(notification)).forEach(notification => Qt.callLater(() => root.destroyNotification(notification)));
                 initDone();
             });
-        });
-    }
-
-    function loadDND() {
-        call("Notification.DND", {}, (result, error) => {
-            if (!error) silent = !!result?.enabled;
         });
     }
 
@@ -663,7 +664,8 @@ Singleton {
             else if (service === "notify.send") root.handleNotifyRequest(data);
         });
         root.loadHistory();
-        root.loadDND();
+        if (StateService.initialized)
+            root.silent = !!StateService.get("notificationsSilent", false);
         root.loadStatus();
         root.initialized = true;
     }
