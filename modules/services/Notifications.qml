@@ -154,7 +154,6 @@ Singleton {
     }
 
     onSilentChanged: {
-        BackendService.dbg("silent=" + silent);
         if (StateService.initialized)
             StateService.set("notificationsSilent", silent);
     }
@@ -176,7 +175,6 @@ Singleton {
         target: AxctlBackend
 
         function onEventReceived(service, data) {
-            BackendService.dbg("event " + service + " type=" + (data?.type || "") + " id=" + (data?.notification?.id || "") + " reason=" + (data?.reason || ""));
             if (service === "notifications.received") root.handleEvent(data);
             else if (service === "notifications.action") root.handleEvent(data);
             else if (service === "notifications.closed") root.handleEvent(data);
@@ -207,8 +205,6 @@ Singleton {
     }
 
     function call(method, params, callback) {
-        if (String(method).startsWith("Notification."))
-            BackendService.dbg("rpc " + method + " " + JSON.stringify(params || {}));
         AxctlBackend.call(method, params || {}, callback);
     }
 
@@ -287,7 +283,6 @@ Singleton {
         if (index === -1) next.push(notification);
         else next[index] = notification;
         list = next;
-        BackendService.dbg("upsert id=" + notification.id + " popup=" + notification.popup + " holdOpen=" + notification.holdOpen + " actions=" + notification.actions.length);
         notify(notification);
         return notification;
     }
@@ -351,7 +346,6 @@ Singleton {
     }
 
     function loadHistory() {
-        BackendService.dbg("loadHistory start");
         if (historyLoading) return;
         historyLoading = true;
         call("Notification.History", {}, (history, error) => {
@@ -369,7 +363,6 @@ Singleton {
                 historyRetries = 0;
                 if (activeError)
                     console.warn("Notifications: failed to load axctl active notifications:", activeError);
-                BackendService.dbg("loadHistory snapshots history=" + (history || []).length + " activeError=" + !!activeError);
                 const actives = activeError ? [] : (active || []);
                 const activeById = {};
                 actives.forEach(raw => { activeById[Number(raw.id)] = raw; });
@@ -502,7 +495,6 @@ Singleton {
 
     function attemptInvokeAction(id, identifier, autoDiscard = true) {
         const notification = list.find(item => item.id === Number(id));
-        BackendService.dbg("attemptInvokeAction id=" + id + " action=" + identifier + " autoDiscard=" + autoDiscard + " found=" + !!notification);
         if (!notification) return;
         const handler = notification.localActionHandlers?.[identifier];
         if (typeof handler === "function") {
@@ -556,7 +548,6 @@ Singleton {
     }
 
     function hidePopupLocal(id) {
-        BackendService.dbg("hidePopupLocal id=" + id);
         const notification = list.find(item => item.id === Number(id));
         if (!notification || !notification.popup) return;
         notification.popup = false;
@@ -675,7 +666,6 @@ Singleton {
         root.loadHistory();
         if (StateService.initialized)
             root.silent = !!StateService.get("notificationsSilent", false);
-        BackendService.dbg("Notifications init silent=" + root.silent);
         root.loadStatus();
         root.initialized = true;
     }

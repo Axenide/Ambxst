@@ -38,7 +38,6 @@ Item {
     implicitHeight: mainNotificationColumn.implicitHeight
 
     function destroyWithAnimation() {
-        BackendService.dbg("delegate destroyWithAnimation popupMode=" + popupMode + " count=" + notifications.length + " objId=" + (notificationObject?.id || ""));
         notificationAnimation.startDestroy();
     }
 
@@ -458,7 +457,6 @@ Item {
                         }
 
                         onClicked: {
-                            BackendService.dbg("delegate action click id=" + (latestNotification?.id || "") + " action=" + modelData.identifier);
                             if (latestNotification) {
                                 Notifications.attemptInvokeAction(latestNotification.id, modelData.identifier);
                                 root.destroyRequested();

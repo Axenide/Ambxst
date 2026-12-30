@@ -43,14 +43,6 @@ Singleton {
         onTriggered: root.tryConnect()
     }
 
-    // TEMP DEBUG PROBE: per-session timing log under /tmp (remove after diagnosis).
-    property string debugLogPath: "/tmp/opencode/notif-debug/session-" + Qt.formatDateTime(new Date(), "yyyyMMdd-hhmmss") + ".log"
-
-    function dbg(msg) {
-        const line = Qt.formatDateTime(new Date(), "hh:mm:ss.zzz") + " " + String(msg).replace(/'/g, "?");
-        Quickshell.execDetached(["/bin/sh", "-c", "mkdir -p /tmp/opencode/notif-debug && printf '%s\\n' '" + line + "' >> '" + debugLogPath + "'"]);
-    }
-
     // If the socket isn't connected yet, queue the request and drain it
     // once connected — otherwise requests fired during startup are
     // silently dropped ("device not open").
@@ -58,7 +50,6 @@ Singleton {
 
     function _drainQueue() {
         if (!root.socketAvailable) return;
-        if (root.pendingQueue.length > 0) root.dbg("drain queue n=" + root.pendingQueue.length);
         while (root.pendingQueue.length > 0) {
             const item = root.pendingQueue.shift();
             if (item.callback !== undefined) root.pending[item.id] = item.callback;
@@ -77,7 +68,6 @@ Singleton {
             reqSocket.flush();
             root._drainQueue();
         } else {
-            root.dbg("queue " + method);
             root.pendingQueue.push({id, msg, callback});
         }
     }
@@ -103,7 +93,6 @@ Singleton {
 
     property bool socketAvailable: false
     onSocketAvailableChanged: {
-        root.dbg("socketAvailable=" + socketAvailable);
         if (!socketAvailable) probeTimer.running = true;
     }
 
@@ -172,7 +161,6 @@ Singleton {
             }
 
             onConnectionStateChanged: {
-                root.dbg("subSocket connected=" + sub.connected);
                 if (sub.connected) {
                     sub.write(JSON.stringify({id: 1, method: "subscribe", params: {services: sub.services}}) + "\n");
                     sub.flush();
@@ -181,7 +169,6 @@ Singleton {
 
             onError: (error) => {
                 console.warn("BackendService: subscription socket error", error);
-                root.dbg("subSocket error " + error);
                 root.onSocketDown();
             }
         }
@@ -215,7 +202,6 @@ Singleton {
         }
 
         onConnectionStateChanged: {
-            root.dbg("reqSocket connected=" + reqSocket.connected);
             root.socketAvailable = reqSocket.connected;
             if (reqSocket.connected) {
                 root._drainQueue();
