@@ -82,11 +82,7 @@ Item {
         if (index < 0 || index >= itemsModel.count)
             return;
 
-        // Calculate Y position of the item
-        var itemY = 0;
-        for (var i = 0; i < index; i++) {
-            itemY += 48; // All items before are collapsed (base height)
-        }
+        var itemY = resultsList.itemTop(index);
 
         // Calculate expanded item height
         var itemData = itemsModel.get(index).itemData;
@@ -96,9 +92,6 @@ Item {
         }
         var listHeight = 36 * Math.min(3, optionsCount);
         var expandedHeight = 48 + 4 + listHeight + 8;
-
-        // Calculate max valid scroll position
-        var maxContentY = Math.max(0, resultsList.contentHeight - resultsList.height);
 
         // Current viewport bounds
         var viewportTop = resultsList.contentY;
@@ -112,7 +105,7 @@ Item {
             resultsList.contentY = itemY;
         } else if (itemBottom > viewportBottom) {
             // Item bottom is below viewport - scroll down to show it
-            resultsList.contentY = Math.min(itemBottom - resultsList.height, maxContentY);
+            resultsList.contentY = itemBottom - resultsList.height;
         }
     // Otherwise, item is already fully visible - no scroll needed
     }
@@ -545,7 +538,22 @@ Item {
         }
     }
 
+    // Keyboard scrolling slides items under a resting cursor; that must not
+    // count as hover until the mouse really moves.
+    property bool hoverSuspended: false
+    property point lastHoverPos: Qt.point(-1, -1)
+
+    function hoverMoved(area) {
+        var pos = area.mapToItem(root, area.mouseX, area.mouseY);
+        var moved = Math.abs(pos.x - lastHoverPos.x) > 0.5 || Math.abs(pos.y - lastHoverPos.y) > 0.5;
+        lastHoverPos = Qt.point(pos.x, pos.y);
+        if (moved)
+            hoverSuspended = false;
+        return moved;
+    }
+
     function onDownPressed() {
+        root.hoverSuspended = true;
         if (!root.hasNavigatedFromSearch) {
             root.hasNavigatedFromSearch = true;
             if (resultsList.count > 0) {
@@ -565,6 +573,7 @@ Item {
     }
 
     function onUpPressed() {
+        root.hoverSuspended = true;
         if (root.selectedIndex > 0) {
             root.selectedIndex--;
             resultsList.currentIndex = root.selectedIndex;
@@ -997,6 +1006,32 @@ Item {
                         }
                     }
 
+                    // Top of an item in content coordinates. originY moves away from 0
+                    // when items are inserted/moved above the viewport, and is only an
+                    // estimate while heights differ, so ask the delegate first.
+                    function itemTop(index) {
+                        var item = itemAtIndex(index);
+                        return item ? item.y : originY + index * 48;
+                    }
+
+                    // Model changes can leave contentY (or a running scroll animation's
+                    // target) outside the new content range, showing an empty list.
+                    function clampToBounds() {
+                        if (dragging || flicking)
+                            return;
+                        var minY = originY;
+                        var maxY = minY + Math.max(0, contentHeight - height);
+                        var y = Math.max(minY, Math.min(contentY, maxY));
+                        if (Math.abs(y - contentY) > 0.5) {
+                            enableScrollAnimation = false;
+                            contentY = y;
+                            enableScrollAnimation = true;
+                        }
+                    }
+                    onContentYChanged: Qt.callLater(clampToBounds)
+                    onOriginYChanged: Qt.callLater(clampToBounds)
+                    onContentHeightChanged: Qt.callLater(clampToBounds)
+
                     onCurrentIndexChanged: {
                         if (currentIndex !== root.selectedIndex) {
                             root.selectedIndex = currentIndex;
@@ -1004,20 +1039,7 @@ Item {
 
                         // Manual smooth auto-scroll (simplified for variable height items)
                         if (currentIndex >= 0) {
-                            var itemY = 0;
-                            for (var i = 0; i < currentIndex && i < itemsModel.count; i++) {
-                                var itemData = itemsModel.get(i).itemData;
-                                var itemHeight = 48;
-                                if (i === root.expandedItemIndex && !root.deleteMode && !root.aliasMode) {
-                                    var optionsCount = 4;
-                                    if (itemData.isFile || itemData.isImage || ClipboardUtils.isUrl(itemData.preview)) {
-                                        optionsCount++;
-                                    }
-                                    var listHeight = 36 * Math.min(3, optionsCount);
-                                    itemHeight = 48 + 4 + listHeight + 8;
-                                }
-                                itemY += itemHeight;
-                            }
+                            var itemY = itemTop(currentIndex);
 
                             var currentItemHeight = 48;
                             if (currentIndex === root.expandedItemIndex && !root.deleteMode && !root.aliasMode && currentIndex < itemsModel.count) {
@@ -1188,6 +1210,8 @@ Item {
                             property bool isVerticalDrag: false
 
                             onEntered: {
+                                if (!root.hoverMoved(mouseArea) && root.hoverSuspended)
+                                    return;
                                 // Don't change selection if there's an expanded menu open or dragging or scrolling
                                 if (!root.deleteMode && root.expandedItemIndex === -1 && !isDraggingForReorder && !resultsList.isScrolling) {
                                     root.selectedIndex = index;
@@ -1243,6 +1267,7 @@ Item {
                             }
 
                             onPositionChanged: mouse => {
+                                root.hoverMoved(mouseArea);
                                 if (pressed && mouse.button !== Qt.RightButton) {
                                     let deltaX = mouse.x - startX;
                                     let deltaY = mouse.y - startY;
@@ -2293,7 +2318,7 @@ Item {
                             return false;
 
                         // Calculate Y position of the item
-                        var itemY = activeIndex * 48;
+                        var itemY = resultsList.itemTop(activeIndex);
 
                         // Calculate item height
                         var itemHeight = 48;
