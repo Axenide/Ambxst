@@ -24,6 +24,7 @@ Item {
     property real padding: onlyNotification || expanded ? 8 : 0
     property bool onlyNotification: false
     property bool appNameAlreadyShown: false
+    property bool popupMode: false
 
     // Computed properties
     property var sortedNotifications: notifications.slice().sort((a, b) => a.time - b.time) // antiguo a reciente
@@ -46,7 +47,13 @@ Item {
         dismissOvershoot: 20
         parentWidth: root.width
 
-        onDestroyStarted: Notifications.discardAfterAnimation(root.notifications.length ? root.notifications : [root.notificationObject])
+        onDestroyStarted: {
+            const items = root.notifications.length ? root.notifications : [root.notificationObject];
+            if (root.popupMode)
+                Notifications.discardAfterAnimation(items);
+            else
+                Notifications.deleteAfterAnimation(items);
+        }
     }
 
     MouseArea {

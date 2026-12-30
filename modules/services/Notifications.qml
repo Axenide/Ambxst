@@ -40,15 +40,15 @@ Singleton {
         required property int id
 
         function pause() {
-            root.call("Notification.Pause", {id: id});
+            root.callToleratingNotFound("Notification.Pause", {id: id});
         }
 
         function resume() {
-            root.call("Notification.Resume", {id: id});
+            root.callToleratingNotFound("Notification.Resume", {id: id});
         }
 
         function stop() {
-            root.call("Notification.Dismiss", {id: id});
+            root.callToleratingNotFound("Notification.Dismiss", {id: id});
         }
     }
 
@@ -122,10 +122,14 @@ Singleton {
         id: discardAnimationComponent
         Timer {
             required property var ids
+            property bool deleteFromHistory: false
             interval: Config.animDuration
             running: true
             onTriggered: {
-                root.discardNotifications(ids);
+                if (deleteFromHistory)
+                    root.deleteNotifications(ids);
+                else
+                    root.discardNotifications(ids);
                 destroy();
             }
         }
@@ -164,6 +168,13 @@ Singleton {
 
     function call(method, params, callback) {
         AxctlBackend.call(method, params || {}, callback);
+    }
+
+    function callToleratingNotFound(method, params) {
+        call(method, params || {}, (_result, error) => {
+            if (error && !String(error).includes("notification not found"))
+                console.warn("Notifications:", method, "failed:", error);
+        });
     }
 
     function urgencyValue(value) {
@@ -357,7 +368,7 @@ Singleton {
     }
 
     function discardNotification(id) {
-        call("Notification.Delete", {id: Number(id)});
+        callToleratingNotFound("Notification.Dismiss", {id: Number(id)});
     }
 
     function discardNotifications(ids) {
@@ -365,15 +376,35 @@ Singleton {
             discardNotification(ids[i]);
     }
 
+    function deleteNotification(id) {
+        callToleratingNotFound("Notification.Delete", {id: Number(id)});
+    }
+
+    function deleteNotifications(ids) {
+        for (let i = 0; i < (ids || []).length; i++)
+            deleteNotification(ids[i]);
+    }
+
     function discardAfterAnimation(notifications) {
+        animateRemoval(notifications, false);
+    }
+
+    function deleteAfterAnimation(notifications) {
+        animateRemoval(notifications, true);
+    }
+
+    function animateRemoval(notifications, deleteFromHistory) {
         const ids = notifications.filter(item => item != null).map(item => item.id);
         if (ids.length)
-            discardAnimationComponent.createObject(root, {ids: ids});
+            discardAnimationComponent.createObject(root, {ids: ids, deleteFromHistory: deleteFromHistory});
     }
 
     function discardAllNotifications() {
         const previous = list;
-        call("Notification.Clear");
+        call("Notification.Clear", {}, (_result, error) => {
+            if (error)
+                console.warn("Notifications: Notification.Clear failed:", error);
+        });
         list = [];
         previous.forEach(notification => Qt.callLater(() => root.destroyNotification(notification)));
         discardAll();
@@ -385,12 +416,14 @@ Singleton {
         const handler = notification.localActionHandlers?.[identifier];
         if (typeof handler === "function") {
             handler(Number(id));
-            if (autoDiscard) call("Notification.Delete", {id: Number(id)});
+            if (autoDiscard) callToleratingNotFound("Notification.Dismiss", {id: Number(id)});
             return;
         }
-        call("Notification.Action", {id: Number(id), actionId: identifier});
-        if (autoDiscard) call("Notification.Delete", {id: Number(id)});
-        if (autoDiscard) notification.popup = false;
+        callToleratingNotFound("Notification.Action", {id: Number(id), actionId: identifier});
+        if (autoDiscard) {
+            notification.popup = false;
+            list = list.slice();
+        }
     }
 
     function pauseGroupTimers(appName) {

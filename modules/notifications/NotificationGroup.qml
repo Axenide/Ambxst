@@ -74,8 +74,12 @@ Item {
         parentWidth: root.width
 
         onDestroyStarted: {
-            if (!notificationAnimation.isDiscardAll)
+            if (notificationAnimation.isDiscardAll)
+                return;
+            if (root.popup)
                 Notifications.discardAfterAnimation(root.notifications);
+            else
+                Notifications.deleteAfterAnimation(root.notifications);
         }
     }
 
@@ -93,8 +97,6 @@ Item {
             const notifExists = root.notifications.some(notif => notif.id === id);
             if (notifExists && root.popup) {
                 // Timeout: animate out but keep the entry in history.
-                // finishTimeout() flips popup=false; only explicit
-                // discard (middle-click) deletes via Notification.Delete.
                 root.destroyWithAnimation(true);
             }
         }
@@ -289,6 +291,7 @@ Item {
                         required property var modelData
                         notifications: modelData.notifications || modelData
                         summary: modelData.summary || ""
+                        popupMode: root.popup
                         expanded: root.expanded
                         onlyNotification: root.expanded ? (modelData.notifications ? modelData.notifications.length === 1 : modelData.length === 1) : false
                         appNameAlreadyShown: root.multipleNotifications

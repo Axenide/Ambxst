@@ -22,6 +22,7 @@ ListView {
         notificationObject: modelData
         expanded: true // Siempre expandidas para mostrar toda la información
         onlyNotification: true // Mostrar como notificación individual con header
+        popupMode: root.popup
 
         onDestroyRequested:
         // No necesitamos lógica especial aquí
