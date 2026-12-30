@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell.Widgets
@@ -163,6 +164,9 @@ Item {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             hoverEnabled: true
+                            ToolTip.text: I18n.t("notifications.clear_all")
+                            ToolTip.visible: containsMouse
+                            ToolTip.delay: 500
                             onClicked: discardAllWithAnimation()
                         }
                     }
