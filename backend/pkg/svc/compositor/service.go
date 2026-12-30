@@ -215,7 +215,6 @@ func (s *Service) callAxctl(params json.RawMessage) (any, error) {
 	if request.Params == nil {
 		request.Params = map[string]any{}
 	}
-	timingLog("recv %s", request.Method)
 	if strings.HasPrefix(request.Method, "Notification.") {
 		return s.mgr.CallNotifications(request.Method, request.Params)
 	}
