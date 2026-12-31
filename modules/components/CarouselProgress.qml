@@ -10,6 +10,7 @@ WavyLine {
     property real spacing: 6
     property real targetSpacing: 6
     property bool active: true
+    running: active
 
     // Map Carousel properties to WavyLine properties
     lineWidth: dotSize
