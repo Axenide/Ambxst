@@ -23,7 +23,14 @@ Canvas {
     // Rendering
     // =========================================================================
     readonly property bool shouldAnimate: running && animationsEnabled && 
-                                          visible && width > 0 && opacity > 0
+                                          visible && width > 0 && opacity > 0 &&
+                                          Window.visibility !== Window.Hidden
+
+    // A stopped wave still follows its look, so it settles flat instead of freezing mid-wave.
+    onColorChanged: requestPaint()
+    onLineWidthChanged: requestPaint()
+    onFrequencyChanged: requestPaint()
+    onAmplitudeMultiplierChanged: requestPaint()
 
     onPaint: {
         var ctx = getContext("2d");
